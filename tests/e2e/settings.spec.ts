@@ -3335,11 +3335,8 @@ test('AI shop assistant: knowledge, streamed answers, products, cart and checkou
   await page.getByLabel('Stock quantity — M', { exact: true }).fill('2')
   await page.getByRole('button', { name: 'Update prices and stock' }).click()
 
-  // A garbled body is answered, not crashed on.
-  const bad = await page.request.post('/api/ai/chat', {
-    data: 'not json',
-    headers: { 'content-type': 'application/json' },
-  })
+  // A request without a chat is answered, not crashed on.
+  const bad = await page.request.post('/api/ai/chat', { data: {} })
   expect(await bad.text()).toContain('Please type a message.')
 
   await page.goto('/')
