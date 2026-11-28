@@ -15,8 +15,8 @@ export const POST = async (req: Request) => {
       const send = (v: unknown) => c.enqueue(enc.encode(`${JSON.stringify(v)}\n`))
       try {
         limits.chat.assert(`${store.id}:${ip}`)
-        const { history } = (await req.json()) as { history?: unknown }
-        const r = await shopChat.reply(store.id, history, (d) => send({ t: 'text', d }))
+        const { history, cart } = (await req.json()) as { history?: unknown; cart?: unknown }
+        const r = await shopChat.reply(store.id, history, (d) => send({ t: 'text', d }), cart)
         send({ t: 'done', ...r })
       } catch (e) {
         send({ t: 'error', message: actionError(t, e, 'ai-chat').error })

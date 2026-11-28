@@ -36,6 +36,24 @@ export const createScriptedChat = (): ChatModelPort => ({
       say(o.status ? `Your order is ${o.status}.` : 'I could not find that order.')
       return done
     }
+    // "order name=…; phone=…; address=…; area=…; district=…; zone=…" (I2)
+    if (text.startsWith('order ')) {
+      const f = Object.fromEntries(
+        turns
+          .at(-1)!
+          .text.slice(6)
+          .split(';')
+          .map((kv) => kv.split('=').map((x) => x.trim())),
+      ) as Record<string, string>
+      const r = (await call(tools, 'prepare_order', { ...f, zone_id: f.zone })) as {
+        total?: string
+        error?: string
+      }
+      say(
+        r.total ? `Here is your order: ${r.total}. Tap Confirm to place it.` : `Sorry: ${r.error}.`,
+      )
+      return done
+    }
     if (text.includes('checkout')) {
       await call(tools, 'start_order', {})
       say('Taking you to checkout — please check and confirm your order there.')

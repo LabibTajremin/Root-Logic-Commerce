@@ -261,6 +261,16 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
             person: t('chat.person'),
             close: t('common.close'),
             chips: [t('chat.chipDelivery'), t('chat.chipCod'), t('chat.chipTrack')],
+            order: {
+              summary: t('chat.order.summary'),
+              zone: t('chat.order.zone'),
+              delivery: t('chat.order.delivery'),
+              total: t('chat.order.total'),
+              confirm: t('chat.order.confirm'),
+              code: t('chat.order.code'),
+              codeSent: t('chat.order.codeSent'),
+              placing: t('chat.order.placing'),
+            },
           }}
         />
       )}

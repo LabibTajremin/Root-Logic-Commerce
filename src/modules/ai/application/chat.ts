@@ -1,11 +1,15 @@
 import { z } from 'zod'
-import { DomainError } from '@/modules/shared'
+import { DomainError, isDomainError } from '@/modules/shared'
 import {
+  chatCart,
   chatHistory,
   chatRules,
   recentTurns,
   type ChatAction,
+  type ChatCartLine,
   type ChatProduct,
+  type OrderDraft,
+  type OrderPreview,
   type ChatTurn,
   type ShopFacts,
 } from '../domain/chat'
@@ -49,7 +53,9 @@ export type ShopLookups = {
   >
   delivery(
     storeId: string,
-  ): Promise<{ zones: { label: string; charge: string }[]; freeAbove: string | null }>
+  ): Promise<{ zones: { id: string; label: string; charge: string }[]; freeAbove: string | null }>
+  /** I2: checkout's own quote for these details and cart; throws its DomainErrors. */
+  quote(storeId: string, draft: OrderDraft, cart: ChatCartLine[]): Promise<OrderPreview>
   track(
     storeId: string,
     orderNo: number,
@@ -69,9 +75,15 @@ export const createShopChat = ({
   usage: AiUsage
   shop: ShopLookups
 }) => ({
-  async reply(storeId: string, history: unknown, onText: (delta: string) => void) {
+  async reply(
+    storeId: string,
+    history: unknown,
+    onText: (delta: string) => void,
+    cartInput: unknown = [],
+  ) {
     const parsed = chatHistory.safeParse(history)
-    if (!parsed.success) throw new DomainError('ai.bad_chat')
+    const cart = chatCart.safeParse(cartInput)
+    if (!parsed.success || !cart.success) throw new DomainError('ai.bad_chat')
     const period = await usage.reserve(storeId, 'chat')
     const actions: ChatAction[] = []
     const json = (v: unknown) => JSON.stringify(v)
@@ -140,6 +152,39 @@ export const createShopChat = ({
             qty: Number(i.qty),
           })
           return json({ added: true })
+        },
+      },
+      {
+        name: 'prepare_order',
+        description:
+          'Show the shopper an order summary for the cart with the details they gave, and a Confirm button. It never places the order.',
+        input: z.object({
+          name: z.string().min(2).max(100),
+          phone: z.string().min(6).max(20),
+          address: z.string().min(5).max(300),
+          area: z.string().min(2).max(80),
+          district: z.string().min(2).max(80),
+          zone_id: z.string().min(1).max(60),
+        }),
+        async run(i) {
+          if (cart.data.length === 0) return json({ error: 'the cart is empty' })
+          const draft: OrderDraft = {
+            name: String(i.name),
+            phone: String(i.phone),
+            address: String(i.address),
+            area: String(i.area),
+            district: String(i.district),
+            zoneId: String(i.zone_id),
+          }
+          try {
+            const preview = await shop.quote(storeId, draft, cart.data)
+            actions.push({ type: 'order', draft, preview })
+            return json({ shown: true, ...preview })
+          } catch (e) {
+            // The model asks again for whatever checkout refused (phone, zone, stock…).
+            if (isDomainError(e)) return json({ error: e.code, ...e.params })
+            throw e
+          }
         },
       },
       {

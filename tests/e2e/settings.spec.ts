@@ -3416,3 +3416,72 @@ test('AI shop assistant: knowledge, streamed answers, products, cart and checkou
   await page.getByTestId('feature-aiChat').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-aiChat')).toContainText('Premium')
 })
+
+test('chat-to-order: the assistant prepares, the shopper confirms with a code (I2)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(120_000)
+  const id = uid()
+  const ghee = `Ghee ${id}`
+  const phone = `019${Date.now().toString().slice(-8)}`
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-aiChat').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-aiChat')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-aiChat').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-aiChat')).toContainText('On')
+  await createProduct(page, { name: ghee, price: '500', stock: '5' })
+  await otpToggles(page, true, false)
+
+  await page.goto('/#ask')
+  const chat = page.getByRole('dialog', { name: 'Shop assistant' })
+  const log = chat.getByRole('log')
+  const ask = async (q: string) => {
+    await chat.getByLabel('Type your question').fill(q)
+    await chat.getByRole('button', { name: 'Send' }).click()
+    await expect(chat.getByRole('button', { name: 'Send' })).toBeEnabled()
+  }
+  await expect(log).toContainText('Ask me about products')
+  // Nothing in the cart yet: there is nothing to order.
+  await ask(
+    `order name=Rahima Khatun; phone=${phone}; address=House 4, Road 2; area=Mirpur; district=Dhaka; zone=inside-dhaka`,
+  )
+  await expect(log).toContainText('Sorry: the cart is empty.')
+  await ask(`add ${ghee.toLowerCase()}`)
+  await expect(log).toContainText(`Added ${ghee} to your cart.`)
+  await page.keyboard.press('Escape')
+  // Checkout's own rules answer: a bad phone is refused before any summary.
+  await ask(
+    'order name=Rahima Khatun; phone=123; address=House 4, Road 2; area=Mirpur; district=Dhaka; zone=inside-dhaka',
+  )
+  await expect(log).toContainText('Sorry: validation.')
+  await ask(
+    `order name=Rahima Khatun; phone=${phone}; address=House 4, Road 2; area=Mirpur; district=Dhaka; zone=inside-dhaka`,
+  )
+  const card = log.getByRole('form', { name: 'Your order' })
+  await expect(card).toContainText(`1 × ${ghee}`)
+  await expect(card).toContainText('Inside Dhaka')
+  await expect(card).toContainText('৳560')
+  await a11y()
+  await card.getByRole('button', { name: 'Confirm order' }).click()
+  await expect(card).toContainText(`We sent a code to •••••••${phone.slice(-3)}`)
+  await card.getByLabel('Verification code').fill('000000')
+  await card.getByRole('button', { name: 'Confirm order' }).click()
+  await expect(card.getByRole('alert')).toBeVisible()
+  await card.getByLabel('Verification code').fill(lastCode(phone))
+  await card.getByRole('button', { name: 'Confirm order' }).click()
+  await page.waitForURL(/\/order\/\d+$/)
+  const no = (await page.getByTestId('order-no').textContent())!.replace('#', '')
+
+  await page.goto('/admin/orders?source=chat')
+  const row = page.getByRole('link').filter({ hasText: `#${no}` })
+  await expect(row.getByTestId('order-source')).toHaveText('Chat')
+  await otpToggles(page, false, false)
+  await page.goto('/admin/features')
+  await page.getByTestId('module-aiChat').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-aiChat').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-aiChat')).toContainText('Premium')
+})

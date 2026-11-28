@@ -1493,5 +1493,13 @@
   "ai.knowledge.file": "…অথবা .txt বা .md ফাইল আপলোড করুন",
   "ai.knowledge.save": "ডকুমেন্ট যোগ করুন",
   "error.ai.knowledge_full": "এতে সীমা ছাড়িয়ে যাবে। লেখাটি ছোট করুন বা আগে অন্য একটি ডকুমেন্ট সরান।",
-  "error.ai.bad_chat": "অনুগ্রহ করে একটি বার্তা লিখুন।"
+  "error.ai.bad_chat": "অনুগ্রহ করে একটি বার্তা লিখুন।",
+  "chat.order.summary": "আপনার অর্ডার",
+  "chat.order.zone": "ডেলিভারি এলাকা",
+  "chat.order.delivery": "ডেলিভারি চার্জ",
+  "chat.order.total": "মোট (ক্যাশ অন ডেলিভারি)",
+  "chat.order.confirm": "অর্ডার নিশ্চিত করুন",
+  "chat.order.code": "যাচাই কোড",
+  "chat.order.codeSent": "{{to}}-এ একটি কোড পাঠানো হয়েছে। এখানে লিখুন:",
+  "chat.order.placing": "আপনার অর্ডার হচ্ছে…"
 }

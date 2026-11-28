@@ -1,8 +1,10 @@
 import { searchProducts, type Catalog, type Product } from '@/modules/catalog'
 import type { Knowledge, ShopLookups } from '@/modules/ai'
 import type { Orders } from '@/modules/orders'
+import type { Features } from '@/modules/plans'
 import { formatMoney } from '@/modules/shared'
 import type { SiteSettings } from '@/modules/site-settings'
+import { activeModules, shopRulesOf } from './shop-rules'
 
 /** I1: what the shop chat may look up — public shop data only (no cost prices). */
 export const createShopLookups = ({
@@ -10,10 +12,12 @@ export const createShopLookups = ({
   orders,
   knowledge,
   settings,
+  features,
 }: {
   catalog: Catalog
   orders: Orders
   knowledge: Knowledge
+  features: Features
   settings: (storeId: string) => ReturnType<SiteSettings['get']>
 }): ShopLookups => {
   const money = async (storeId: string) => {
@@ -69,8 +73,32 @@ export const createShopLookups = ({
       const [{ business }, m] = await Promise.all([settings(storeId), money(storeId)])
       const free = business.freeShipping.minSubtotal
       return {
-        zones: business.deliveryZones.map((z) => ({ label: z.label, charge: m(z.charge) })),
+        zones: business.deliveryZones.map((z) => ({
+          id: z.id,
+          label: z.label,
+          charge: m(z.charge),
+        })),
         freeAbove: free === null ? null : m(free),
+      }
+    },
+    async quote(storeId, draft, cart) {
+      const [{ business }, list, m] = await Promise.all([
+        settings(storeId),
+        features.list(storeId),
+        money(storeId),
+      ])
+      const q = await orders.quote(
+        storeId,
+        { ...draft, items: cart },
+        shopRulesOf(business, activeModules(list)),
+      )
+      const names = await Promise.all(cart.map((l) => catalog.getProduct(storeId, l.productId)))
+      return {
+        // quote() refused any line it could not sell, so every product is here.
+        lines: cart.map((l, i) => ({ name: names[i]!.name, qty: l.quantity })),
+        zone: business.deliveryZones.find((z) => z.id === draft.zoneId)!.label,
+        delivery: m(q.deliveryCharge),
+        total: m(q.total),
       }
     },
     async track(storeId, orderNo, phone) {

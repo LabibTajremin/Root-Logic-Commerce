@@ -6,7 +6,7 @@ import { otpTarget } from '@/modules/messages'
 import { PLACED_COOKIE, previewValue } from '@/server/preview'
 import { runtime } from '@/server/runtime'
 import { actionError } from '../action-error'
-import { shopRulesOf } from '../shop-rules'
+import { shopRulesOf } from '@/server/shop-rules'
 import { currentIp } from '@/server/request'
 import { shopper } from '../shopper'
 
@@ -74,7 +74,12 @@ export const placeOrder = async (form: FormData): Promise<PlaceResult> => {
         items,
       },
       shopRulesOf(business, on),
-      { guard: { client: { ip, deviceId }, rules: business.fraud }, ...fromPage },
+      {
+        guard: { client: { ip, deviceId }, rules: business.fraud },
+        // I2: confirmed from the shop assistant's summary card.
+        ...(f('source') === 'chat' && { source: 'chat' as const }),
+        ...fromPage,
+      },
     )
     if (risk === 'hold')
       await orders.changeStatus(store.id, order.id, 'ON_HOLD', null, 'system: low courier score')

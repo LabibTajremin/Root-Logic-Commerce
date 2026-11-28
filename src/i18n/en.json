@@ -1493,5 +1493,13 @@
   "ai.knowledge.file": "…or upload a .txt or .md file",
   "ai.knowledge.save": "Add document",
   "error.ai.knowledge_full": "That would pass the size limit. Shorten it or remove another document first.",
-  "error.ai.bad_chat": "Please type a message."
+  "error.ai.bad_chat": "Please type a message.",
+  "chat.order.summary": "Your order",
+  "chat.order.zone": "Delivery area",
+  "chat.order.delivery": "Delivery charge",
+  "chat.order.total": "Total (cash on delivery)",
+  "chat.order.confirm": "Confirm order",
+  "chat.order.code": "Verification code",
+  "chat.order.codeSent": "We sent a code to {{to}}. Type it here:",
+  "chat.order.placing": "Placing your order…"
 }

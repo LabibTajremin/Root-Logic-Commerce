@@ -47,6 +47,7 @@ const setup = async () => {
     orders: c.orders,
     knowledge: c.knowledge,
     settings: (id) => c.settings.get(id, { storeName: 'Attar House' }),
+    features: c.features,
   })
   return { db, c, store, rose: rose!, shop }
 }
@@ -143,7 +144,11 @@ describe('shop chat (I1)', () => {
     expect(detail).toMatchObject({ name: 'Rose Attar', description: 'Pure rose oil', options: [] })
     expect(draft).toEqual({ error: 'not found' })
     expect(delivery).toMatchObject({ freeAbove: null })
-    expect(delivery!.zones).toContainEqual({ label: 'Inside Dhaka', charge: '৳60' })
+    expect(delivery!.zones).toContainEqual({
+      id: 'inside-dhaka',
+      label: 'Inside Dhaka',
+      charge: '৳60',
+    })
     expect(tracked).toEqual({ status: 'PENDING', total: '৳1,260' })
     expect(wrongPhone).toEqual({ error: 'no order with that number and phone' })
     expect(options).toMatchObject({ page: '/p/oud-attar' })
@@ -228,5 +233,76 @@ describe('shop chat (I1)', () => {
     expect(await c.knowledge.text(store)).not.toContain('Care')
     await c.knowledge.remove(store, id)
     expect((await c.knowledge.list(store)).docs).toHaveLength(1)
+  })
+})
+
+describe('chat-to-order (I2)', () => {
+  const draft = {
+    name: 'Rahima',
+    phone: '01712345678',
+    address: 'House 1, Mirpur',
+    area: 'Mirpur',
+    district: 'Dhaka',
+    zone_id: 'inside-dhaka',
+  }
+
+  it('previews the cart with checkout’s own rules and leaves placing to the shopper', async () => {
+    const { c, store, rose, shop } = await setup()
+    const seen: string[] = []
+    const chat = createShopChat({
+      model: scripted(
+        [
+          ['prepare_order', draft],
+          ['prepare_order', { ...draft, phone: '12345' }],
+          ['prepare_order', { ...draft, zone_id: 'mars' }],
+        ],
+        seen,
+      ),
+      usage: c.aiUsage,
+      shop,
+    })
+    const turn = [{ role: 'user' as const, text: 'order it' }]
+    await chat.reply(store, turn, () => {})
+    expect(JSON.parse(seen[2]!)).toEqual({ error: 'the cart is empty' })
+    seen.length = 0
+    const r = await chat.reply(store, turn, () => {}, [{ productId: rose.id, quantity: 2 }])
+    const [ok, badPhone, badZone] = seen
+      .slice(2)
+      .map((s) => JSON.parse(s) as Record<string, unknown>)
+    const preview = {
+      lines: [{ name: 'Rose Attar', qty: 2 }],
+      zone: 'Inside Dhaka',
+      delivery: '৳60',
+      total: '৳2,460',
+    }
+    expect(ok).toEqual({ shown: true, ...preview })
+    expect(badPhone).toMatchObject({ error: 'validation' })
+    expect(badZone).toMatchObject({ error: 'checkout.zone_invalid' })
+    expect(r.actions).toEqual([
+      {
+        type: 'order',
+        draft: { ...draft, zone_id: undefined, zoneId: 'inside-dhaka' },
+        preview,
+      },
+    ])
+    // Nothing was ordered: only the shopper's Confirm places it.
+    expect((await c.orders.listOrders(store)).total).toBe(0)
+    await expect(
+      chat.reply(store, turn, () => {}, [{ productId: 'nope', quantity: 1 }]),
+    ).rejects.toThrow('ai.bad_chat')
+  })
+
+  it('passes on failures that are not the shopper’s to fix', async () => {
+    const { c, store, rose, shop } = await setup()
+    const chat = createShopChat({
+      model: scripted([['prepare_order', draft]]),
+      usage: c.aiUsage,
+      shop: { ...shop, quote: () => Promise.reject(new Error('database down')) },
+    })
+    await expect(
+      chat.reply(store, [{ role: 'user', text: 'order' }], () => {}, [
+        { productId: rose.id, quantity: 1 },
+      ]),
+    ).rejects.toThrow('database down')
   })
 })

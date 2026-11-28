@@ -253,7 +253,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
           ? createScriptedChat()
           : createAnthropicChat({ model: config.aiChatModel }),
       usage: aiUsage,
-      shop: createShopLookups({ catalog, orders, knowledge, settings: storeSettings }),
+      shop: createShopLookups({ catalog, orders, knowledge, settings: storeSettings, features }),
     }),
     pages: createPages({ repo: createPagesRepo(db) }),
     landing: createLanding({

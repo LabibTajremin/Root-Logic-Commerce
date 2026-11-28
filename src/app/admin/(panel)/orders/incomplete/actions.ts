@@ -1,7 +1,7 @@
 'use server'
 
 import { currentSettings } from '@/server/request'
-import { activeModules, shopRulesOf } from '@/app/(storefront)/shop-rules'
+import { activeModules, shopRulesOf } from '@/server/shop-rules'
 import { act, type ActionState } from '../../act'
 
 // id is an input of the draft forms, so `get` never returns null.

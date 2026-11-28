@@ -3,12 +3,19 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { ChatAction, ChatProduct } from '@/modules/ai'
+import type { ChatAction, ChatProduct, OrderDraft, OrderPreview } from '@/modules/ai'
 import { Icon } from '@/ui/icon'
 import { added } from './cart-buttons'
-import { openCart } from './cart-store'
+import { openCart, useCart } from './cart-store'
+import { ChatOrder, type ChatOrderLabels } from './chat-order'
 
-type Turn = { role: 'user' | 'assistant'; text: string; products?: ChatProduct[]; error?: boolean }
+type Turn = {
+  role: 'user' | 'assistant'
+  text: string
+  products?: ChatProduct[]
+  order?: { draft: OrderDraft; preview: OrderPreview }
+  error?: boolean
+}
 
 export type ChatLabels = {
   title: string
@@ -22,6 +29,7 @@ export type ChatLabels = {
   choose: string
   person: string
   chips: string[]
+  order: ChatOrderLabels
 }
 
 const KEY = 'rlc-chat'
@@ -49,6 +57,7 @@ export const ShopChat = ({
   const [open, setOpen] = useState(false)
   const [turns, setTurns] = useState<Turn[]>([])
   const [busy, setBusy] = useState(false)
+  const lines = useCart()
   const log = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // Opened by the help bubble's link; the chat so far comes back from this tab's storage.
@@ -69,6 +78,7 @@ export const ShopChat = ({
 
   const act = (a: ChatAction, reply: Turn) => {
     if (a.type === 'products') reply.products = a.items
+    else if (a.type === 'order') reply.order = { draft: a.draft, preview: a.preview }
     else if (a.type === 'cart') {
       added({ ...a.item, productId: a.item.id, variantId: null }, a.qty)
       openCart()
@@ -84,7 +94,14 @@ export const ShopChat = ({
     const res = await fetch('/api/ai/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ history: history.map(({ role, text: t }) => ({ role, text: t })) }),
+      body: JSON.stringify({
+        history: history.map(({ role, text: t }) => ({ role, text: t })),
+        cart: lines.map((l) => ({
+          productId: l.productId,
+          variantId: l.variantId,
+          quantity: l.qty,
+        })),
+      }),
     })
     const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
     let buffer = ''
@@ -159,6 +176,14 @@ export const ShopChat = ({
             >
               {m.text || labels.typing}
             </p>
+            {m.order && (
+              <ChatOrder
+                draft={m.order.draft}
+                preview={m.order.preview}
+                lines={lines}
+                labels={labels.order}
+              />
+            )}
             {m.products?.map((p) => (
               <div
                 key={p.id}

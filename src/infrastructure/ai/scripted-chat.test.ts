@@ -39,6 +39,7 @@ const say = async (
       tool('start_order', () => ({ ok: true })),
       tool('search_products', () => o.found ?? []),
       tool('add_to_cart', () => (o.added ? { added: true } : { error: 'size' })),
+      tool('prepare_order', (i) => (o.order ? { total: '৳360', got: i } : { error: 'validation' })),
     ],
     onText: (d) => out.push(d),
   })
@@ -71,6 +72,10 @@ describe('scripted chat stand-in (AI_TRANSPORT=log)', () => {
       'Please choose a size for Rose Attar.',
     )
     expect((await say('returns?', { first: true })).r.usage.cacheRead).toBe(0)
+    expect(
+      (await say('order name=Rahim; phone=01712345678; zone=inside-dhaka', { order: {} })).text,
+    ).toBe('Here is your order: ৳360. Tap Confirm to place it.')
+    expect((await say('order name=Rahim')).text).toBe('Sorry: validation.')
     const refused = await say('please refuse')
     expect(refused.r).toMatchObject({ refused: true, usage: { cacheRead: 1000 } })
   })

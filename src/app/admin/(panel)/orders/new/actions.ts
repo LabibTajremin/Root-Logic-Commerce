@@ -3,7 +3,7 @@
 import { authorize } from '@/modules/access'
 import type { OrderSource } from '@/modules/orders'
 import { currentSettings } from '@/server/request'
-import { activeModules, shopRulesOf } from '@/app/(storefront)/shop-rules'
+import { activeModules, shopRulesOf } from '@/server/shop-rules'
 import { act, type ActionState } from '../../act'
 import { adminContext } from '../../context'
 
