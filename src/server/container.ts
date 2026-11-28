@@ -5,11 +5,20 @@ import { createCatalog } from '@/modules/catalog'
 import { createLanding } from '@/modules/landing'
 import { createReels } from '@/modules/promotions'
 import { createNewsletter } from '@/modules/newsletter'
-import { createAiUsage, createCopy, createKnowledge, createShopChat } from '@/modules/ai'
+import {
+  createAiUsage,
+  createAssistant,
+  createCopy,
+  createKnowledge,
+  createShopChat,
+} from '@/modules/ai'
 import { createAnthropicChat } from '@/infrastructure/ai/anthropic-chat'
 import { createScriptedChat } from '@/infrastructure/ai/scripted-chat'
 import { createAnthropicText } from '@/infrastructure/ai/anthropic-text'
 import { createScriptedText } from '@/infrastructure/ai/scripted-text'
+import { createScriptedAssistant } from '@/infrastructure/ai/scripted-assistant'
+import { createAiActionsRepo } from '@/infrastructure/db/repositories/ai-actions-repo'
+import { createAdminLookups } from './admin-lookups'
 import { createKnowledgeRepo } from '@/infrastructure/db/repositories/knowledge-repo'
 import { createShopLookups } from './shop-lookups'
 import { createInsights } from '@/modules/insights'
@@ -116,6 +125,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     budgetUsd: config.aiBudgetUsd,
   })
   const knowledge = createKnowledge({ repo: createKnowledgeRepo(db) })
+  const stock = createStock({ repo: createStockRepo(db) })
   const catalog = createCatalog({
     repo: createCatalogRepo(db),
     shortId: () => randomBytes(3).toString('hex'),
@@ -244,11 +254,20 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
       allow: createRateLimiter({ limit: 60, windowMs: 10 * 60_000 }).allow,
     }),
     coupons,
-    stock: createStock({ repo: createStockRepo(db) }),
+    stock,
     plans,
     features,
     aiUsage,
     knowledge,
+    assistant: createAssistant({
+      model:
+        config.aiTransport === 'log'
+          ? createScriptedAssistant()
+          : createAnthropicChat({ model: config.aiChatModel, effort: 'medium' }),
+      usage: aiUsage,
+      actions: createAiActionsRepo(db),
+      admin: createAdminLookups({ catalog, orders, insights, stock, settings: storeSettings }),
+    }),
     copy: createCopy({
       model:
         config.aiTransport === 'log'

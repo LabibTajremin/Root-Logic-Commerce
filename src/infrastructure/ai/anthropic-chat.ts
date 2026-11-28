@@ -51,9 +51,12 @@ const MAX_ROUNDS = 6
 export const createAnthropicChat = ({
   client,
   model,
+  effort = 'low',
 }: {
   client?: StreamingClient
   model: string
+  /** Spec §14: low for the shop chat, medium for "Do it with AI". */
+  effort?: 'low' | 'medium'
 }): ChatModelPort => ({
   async converse({ rules, knowledge, turns, tools, onText }) {
     // Built on first use, so a shop without AI never needs ANTHROPIC_API_KEY.
@@ -73,7 +76,7 @@ export const createAnthropicChat = ({
         system,
         tools: tools.map(toolDefinition),
         messages,
-        output_config: { effort: 'low' },
+        output_config: { effort },
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
       })

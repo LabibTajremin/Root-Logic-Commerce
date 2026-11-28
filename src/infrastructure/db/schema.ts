@@ -18,7 +18,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import type { ProductContent, ProductOptions, VariantOptions } from '@/modules/catalog'
 import type { LandingBlock, LandingDesign } from '@/modules/landing'
-import type { AiFeature } from '@/modules/ai'
+import type { AiActionKind, AiActionPayload, AiFeature } from '@/modules/ai'
 
 const id = () => uuid().primaryKey().defaultRandom()
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
@@ -913,4 +913,17 @@ export const aiKnowledgeDocs = pgTable('ai_knowledge_docs', {
   text: text().notNull(),
   enabled: boolean().notNull().default(true),
   createdAt: createdAt(),
+})
+
+// I5: changes the assistant proposed; run only when the owner confirms.
+export const aiActions = pgTable('ai_actions', {
+  id: id(),
+  storeId: storeId(),
+  kind: text().$type<AiActionKind>().notNull(),
+  payload: jsonb().$type<AiActionPayload>().notNull(),
+  summary: text().notNull(),
+  status: text().$type<'pending' | 'done' | 'cancelled'>().notNull().default('pending'),
+  createdBy: uuid(),
+  createdAt: createdAt(),
+  doneAt: timestamp({ withTimezone: true }),
 })

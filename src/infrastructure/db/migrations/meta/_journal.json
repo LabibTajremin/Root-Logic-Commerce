@@ -225,6 +225,13 @@
       "when": 1795887229833,
       "tag": "0031_ai_knowledge",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795899826296,
+      "tag": "0032_ai_actions",
+      "breakpoints": true
     }
   ]
 }

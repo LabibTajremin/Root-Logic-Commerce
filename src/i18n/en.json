@@ -1510,5 +1510,16 @@
   "ai.write.seo": "Write SEO with AI",
   "ai.write.rewrite": "Write another way (AI)",
   "error.ai.copy_empty": "Type a name or some notes first — the AI works from them.",
-  "error.ai.refused": "The AI could not write this. Please try different words."
+  "error.ai.refused": "The AI could not write this. Please try different words.",
+  "ai.assistant.title": "Do it with AI",
+  "ai.assistant.locked": "Ask about sales, stock and orders in plain words, and let AI prepare changes for you to check. It is a premium feature — ask Root Logic Lab to turn it on.",
+  "ai.assistant.help": "Ask in Bangla or English. Answers come with tables. Anything that changes your shop is shown first as a card — nothing happens until you press Confirm.",
+  "ai.assistant.placeholder": "e.g. How were sales today?",
+  "ai.assistant.check": "Check before it is done",
+  "ai.assistant.confirm": "Confirm",
+  "ai.assistant.done": "Done",
+  "ai.assistant.chipSales": "How were sales today?",
+  "ai.assistant.chipStock": "Which products are low stock?",
+  "ai.assistant.chipPending": "Show pending orders",
+  "error.ai.action_gone": "This change was already done or cancelled."
 }

@@ -43,6 +43,7 @@ describe('container', () => {
       'access',
       'activity',
       'aiUsage',
+      'assistant',
       'bus',
       'catalog',
       'copy',

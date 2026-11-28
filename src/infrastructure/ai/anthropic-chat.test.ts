@@ -124,7 +124,11 @@ describe('Claude chat adapter (I1, spec §14)', () => {
   it('stops on a refusal, on max_tokens, and after six tool rounds', async () => {
     const run = (replies: BetaMessage[]) => {
       const { c, sent } = client(replies)
-      const p = createAnthropicChat({ client: c, model: 'claude-haiku-5-5' }).converse({
+      const p = createAnthropicChat({
+        client: c,
+        model: 'claude-haiku-5-5',
+        effort: 'medium',
+      }).converse({
         rules: 'R',
         knowledge: '',
         turns,
@@ -135,6 +139,7 @@ describe('Claude chat adapter (I1, spec §14)', () => {
     }
     const refused = run([message('refusal', [], null, null)])
     expect(await refused.p).toMatchObject({ refused: true })
+    expect(refused.sent[0]!.output_config).toEqual({ effort: 'medium' })
     expect(refused.sent[0]!.system).toEqual([
       { type: 'text', text: 'R', cache_control: { type: 'ephemeral' } },
     ])
