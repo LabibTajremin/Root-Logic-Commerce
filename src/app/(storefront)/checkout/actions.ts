@@ -8,7 +8,7 @@ import { runtime } from '@/server/runtime'
 import { actionError } from '../action-error'
 import { shopRulesOf } from '../shop-rules'
 import { currentIp } from '@/server/request'
-import { storefront } from '../storefront'
+import { shopper } from '../shopper'
 
 export type PlaceResult = { error: string } | { otp: string } | { orderNo: number }
 export type Quote = { error: string } | { discount: number; couponCode: string | null }
@@ -20,7 +20,7 @@ const field = (form: FormData, k: string) => String(form.get(k) ?? '')
 
 export const placeOrder = async (form: FormData): Promise<PlaceResult> => {
   const [{ orders, drafts, otp, fraud, on, store, business, limits, landing, t }, ip] =
-    await Promise.all([storefront(), currentIp()])
+    await Promise.all([shopper(), currentIp()])
   const f = (k: string) => field(form, k)
   try {
     limits.checkout.assert(`${store.id}:${ip}`)
@@ -94,7 +94,7 @@ export const placeOrder = async (form: FormData): Promise<PlaceResult> => {
 
 /** C2: the discount a code (or, with none typed, the best automatic coupon) gives this cart. */
 export const quoteOrder = async (form: FormData): Promise<Quote> => {
-  const { orders, store, business, on, t } = await storefront()
+  const { orders, store, business, on, t } = await shopper()
   // Every key read is an input of the checkout form.
   const f = (k: string) => String(form.get(k))
   try {
@@ -121,7 +121,7 @@ export const quoteOrder = async (form: FormData): Promise<Quote> => {
 
 /** C1: what the shopper has typed so far (only once the phone is valid; skipped quietly otherwise). */
 export const saveDraft = async (form: FormData): Promise<void> => {
-  const [{ drafts, store }, ip] = await Promise.all([storefront(), currentIp()])
+  const [{ drafts, store }, ip] = await Promise.all([shopper(), currentIp()])
   const f = (k: string) => field(form, k)
   await drafts.save(store.id, ip, {
     phone: f('phone'),

@@ -2,7 +2,7 @@
 
 import { actionError } from '../action-error'
 import { currentIp } from '@/server/request'
-import { storefront } from '../storefront'
+import { shopper } from '../shopper'
 
 export type Reviewable = {
   items?: { id: string; name: string }[]
@@ -14,7 +14,7 @@ export type Reviewable = {
 
 // POST, like tracking: the phone never lands in a URL.
 export const findReviewable = async (_: Reviewable, form: FormData): Promise<Reviewable> => {
-  const [{ reviews, catalog, store, limits }, ip] = await Promise.all([storefront(), currentIp()])
+  const [{ reviews, catalog, store, limits }, ip] = await Promise.all([shopper(), currentIp()])
   // Echoed back so a retry starts from what the shopper typed (React resets the form).
   const no = String(form.get('no'))
   const phone = String(form.get('phone'))
@@ -34,7 +34,7 @@ export const findReviewable = async (_: Reviewable, form: FormData): Promise<Rev
 }
 
 export const submitReview = async (_: unknown, form: FormData) => {
-  const { reviews, store, t } = await storefront()
+  const { reviews, store, t } = await shopper()
   try {
     await reviews.submit(store.id, {
       orderNo: Number(form.get('no')),

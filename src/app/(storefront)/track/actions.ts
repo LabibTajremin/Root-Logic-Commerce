@@ -2,7 +2,7 @@
 
 import { formatDate } from '@/modules/shared'
 import { currentIp } from '@/server/request'
-import { storefront } from '../storefront'
+import { shopper } from '../shopper'
 import { lineName } from '@/modules/orders'
 
 export type Tracked = {
@@ -17,7 +17,7 @@ export type TrackState = { order?: Tracked; notFound?: boolean; limited?: boolea
 // POST (not a GET query) so the shopper's phone never lands in URLs or access logs.
 export const trackOrder = async (_: TrackState, form: FormData): Promise<TrackState> => {
   const [{ orders, store, money, t, locale, limits, business }, ip] = await Promise.all([
-    storefront(),
+    shopper(),
     currentIp(),
   ])
   try {
