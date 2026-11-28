@@ -51,6 +51,7 @@ describe('container', () => {
       'features',
       'fraud',
       'insights',
+      'knowledge',
       'landing',
       'limits',
       'media',
@@ -66,6 +67,7 @@ describe('container', () => {
       'reviews',
       'secrets',
       'settings',
+      'shopChat',
       'stock',
       'stores',
     ])

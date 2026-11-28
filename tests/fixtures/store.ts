@@ -13,6 +13,8 @@ export const testConfig = (
 ) => ({
   entitlements: [],
   aiBudgetUsd: 50,
+  aiTransport: 'log' as const,
+  aiChatModel: 'claude-opus-5-5',
   storage: {
     driver: 'local' as const,
     quotaBytes: 10 * 1024 ** 2,

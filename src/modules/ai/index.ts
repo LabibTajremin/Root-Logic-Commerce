@@ -1,2 +1,6 @@
 export * from './domain/usage'
+export * from './domain/knowledge'
+export * from './domain/chat'
 export * from './application/usage'
+export * from './application/knowledge'
+export * from './application/chat'

@@ -904,3 +904,13 @@ export const aiQuotas = pgTable(
   },
   (t) => [primaryKey({ columns: [t.storeId, t.feature] })],
 )
+
+// I1: the owner's shop documents the chat may quote.
+export const aiKnowledgeDocs = pgTable('ai_knowledge_docs', {
+  id: id(),
+  storeId: storeId(),
+  title: text().notNull(),
+  text: text().notNull(),
+  enabled: boolean().notNull().default(true),
+  createdAt: createdAt(),
+})

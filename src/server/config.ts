@@ -70,6 +70,10 @@ const envSchema = z.object({
   // 'log' writes Meta / TikTok server events to NOTIFY_LOG_FILE instead of sending them (dev/e2e).
   TRACKING_TRANSPORT: z.enum(['live', 'log']).default('live'),
   // I7: once every store together has spent this much on AI this month, AI stops (fail closed).
+  // 'log' answers with a scripted stand-in instead of calling the model (dev/e2e).
+  AI_TRANSPORT: z.enum(['live', 'log']).default('live'),
+  // Spec §14: Opus 5.5 by default; an owner may pick claude-haiku-5-5 for cost.
+  AI_CHAT_MODEL: z.string().min(1).default('claude-opus-5-5'),
   AI_GLOBAL_MONTHLY_BUDGET_USD: z.coerce.number().min(0).default(50),
   // Bearer token Vercel Cron (or any scheduler) sends to /api/cron/outbox.
   CRON_SECRET: z.string().min(16).optional(),
@@ -136,6 +140,8 @@ export const loadConfig = (env: Record<string, string | undefined>, file: unknow
     trackingTransport: e.data.TRACKING_TRANSPORT,
     cronSecret: e.data.CRON_SECRET,
     aiBudgetUsd: e.data.AI_GLOBAL_MONTHLY_BUDGET_USD,
+    aiTransport: e.data.AI_TRANSPORT,
+    aiChatModel: e.data.AI_CHAT_MODEL,
     hostingProfile: e.data.HOSTING_PROFILE,
     storeMode: e.data.STORE_MODE,
     defaultStoreSlug: e.data.DEFAULT_STORE_SLUG ?? f.data.store.slug,

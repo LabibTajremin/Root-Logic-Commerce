@@ -5,7 +5,11 @@ import { createCatalog } from '@/modules/catalog'
 import { createLanding } from '@/modules/landing'
 import { createReels } from '@/modules/promotions'
 import { createNewsletter } from '@/modules/newsletter'
-import { createAiUsage } from '@/modules/ai'
+import { createAiUsage, createKnowledge, createShopChat } from '@/modules/ai'
+import { createAnthropicChat } from '@/infrastructure/ai/anthropic-chat'
+import { createScriptedChat } from '@/infrastructure/ai/scripted-chat'
+import { createKnowledgeRepo } from '@/infrastructure/db/repositories/knowledge-repo'
+import { createShopLookups } from './shop-lookups'
 import { createInsights } from '@/modules/insights'
 import { createPromotions } from '@/modules/promotions'
 import { createMedia } from '@/modules/media'
@@ -66,6 +70,8 @@ type Deps = {
     AppConfig,
     | 'entitlements'
     | 'aiBudgetUsd'
+    | 'aiTransport'
+    | 'aiChatModel'
     | 'storage'
     | 'mediaDir'
     | 's3'
@@ -100,6 +106,19 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
   const secrets = createSecretBox(config.settingsKey)
   const plans = createPlans({ repo: createEntitlementsRepo(db), configured: config.entitlements })
   const features = createFeatures({ repo: createFeaturesRepo(db), plans })
+  const aiUsage = createAiUsage({
+    repo: createAiUsageRepo(db),
+    // A module the owner switched off is as closed as one never bought (J5).
+    isOn: features.isOn,
+    imagePro: (storeId) => plans.has(storeId, 'aiImagePro'),
+    budgetUsd: config.aiBudgetUsd,
+  })
+  const knowledge = createKnowledge({ repo: createKnowledgeRepo(db) })
+  const catalog = createCatalog({
+    repo: createCatalogRepo(db),
+    shortId: () => randomBytes(3).toString('hex'),
+    audit,
+  })
   const storeSettings = (storeId: string) => settings.get(storeId, { storeName: config.store.name })
   const deliver = createDeliver({
     mode: config.messagesTransport,
@@ -211,14 +230,11 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     limits: {
       checkout: createRateLimiter({ limit: 10, windowMs: 10 * 60_000 }),
       track: createRateLimiter({ limit: 20, windowMs: 10 * 60_000 }),
+      chat: createRateLimiter({ limit: 30, windowMs: 10 * 60_000 }),
     },
     secrets,
     stores: createStoreDirectory(db),
-    catalog: createCatalog({
-      repo: createCatalogRepo(db),
-      shortId: () => randomBytes(3).toString('hex'),
-      audit,
-    }),
+    catalog,
     orders,
     fraud,
     drafts: createDrafts({
@@ -229,12 +245,15 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     stock: createStock({ repo: createStockRepo(db) }),
     plans,
     features,
-    aiUsage: createAiUsage({
-      repo: createAiUsageRepo(db),
-      // A module the owner switched off is as closed as one never bought (J5).
-      isOn: features.isOn,
-      imagePro: (storeId) => plans.has(storeId, 'aiImagePro'),
-      budgetUsd: config.aiBudgetUsd,
+    aiUsage,
+    knowledge,
+    shopChat: createShopChat({
+      model:
+        config.aiTransport === 'log'
+          ? createScriptedChat()
+          : createAnthropicChat({ model: config.aiChatModel }),
+      usage: aiUsage,
+      shop: createShopLookups({ catalog, orders, knowledge, settings: storeSettings }),
     }),
     pages: createPages({ repo: createPagesRepo(db) }),
     landing: createLanding({
