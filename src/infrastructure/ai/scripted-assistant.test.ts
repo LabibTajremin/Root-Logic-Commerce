@@ -32,7 +32,7 @@ const say = async (text: string, tools = all) => {
 
 describe('scripted assistant stand-in (AI_TRANSPORT=log)', () => {
   it('maps keywords to read and propose tools', async () => {
-    expect((await say('sales today?')).out).toBe('Here are today’s sales.')
+    expect((await say('sales today?')).out).toBe("Here are today's sales.")
     expect((await say('any low stock?')).out).toBe('These need restocking.')
     expect((await say('show pending orders')).out).toBe('Your pending orders.')
     expect((await say('confirm #1001 #1002')).out).toBe('Please check and confirm below.')
@@ -48,5 +48,6 @@ describe('scripted assistant stand-in (AI_TRANSPORT=log)', () => {
       'You are not allowed to change that.',
     )
     expect((await say('please refuse')).r.refused).toBe(true)
+    await expect(say('provider down')).rejects.toThrow('provider down')
   })
 })

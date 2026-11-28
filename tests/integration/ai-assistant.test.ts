@@ -50,8 +50,8 @@ const setup = async () => {
     stock: c.stock,
     settings: (id) => c.settings.get(id, { storeName: 'Tea House' }),
   })
-  const make = (model: ChatModelPort) =>
-    createAssistant({ model, usage: c.aiUsage, admin, actions: createAiActionsRepo(db) })
+  const make = (model: ChatModelPort, lookups = admin) =>
+    createAssistant({ model, usage: c.aiUsage, admin: lookups, actions: createAiActionsRepo(db) })
   return { c, store, tea: tea!, order, admin, make }
 }
 
@@ -170,7 +170,7 @@ describe('Do it with AI (I5)', () => {
   })
 
   it('offers only what the caller may change; refuses bad input, refusals and failures', async () => {
-    const { store, make } = await setup()
+    const { store, make, admin } = await setup()
     const offered: string[] = []
     await make(scripted([], [], offered)).ask(
       store,
@@ -185,6 +185,12 @@ describe('Do it with AI (I5)', () => {
     ])
     const ai = make(scripted([], []))
     await expect(ai.ask(store, owner, [])).rejects.toThrow('ai.bad_chat')
+    // A quiet day: the summary, and no best-sellers table.
+    const quiet = await make(scripted([['sales_summary', { range: '7d' }]], []), {
+      ...admin,
+      sales: async () => ({ summary: [['Orders placed', 0]], top: [] }),
+    }).ask(store, owner, turn)
+    expect(quiet.tables.map((t) => t.title)).toEqual(['Sales (7d)'])
     const refusing = make({ converse: async () => ({ model: 'x', usage: use, refused: true }) })
     await expect(refusing.ask(store, owner, turn)).rejects.toThrow('ai.refused')
     const down = make({ converse: () => Promise.reject(new Error('overloaded')) })

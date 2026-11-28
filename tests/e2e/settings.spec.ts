@@ -3633,6 +3633,8 @@ test('Do it with AI: answers as tables, changes only after Confirm (I5)', async 
   await expect(priceCard.getByRole('status')).toHaveText('Done')
   await ask('please refuse')
   await expect(log.getByRole('alert').last()).toContainText('could not write this')
+  await ask('provider down')
+  await expect(log.getByRole('alert').last()).toContainText('Something went wrong')
   await editProduct(page, rice)
   await expect(page.getByLabel('Price (৳)', { exact: true })).toHaveValue('120')
 
