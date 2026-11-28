@@ -3060,7 +3060,7 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
     'Product (for a product promo)': gift,
     'Show on': 'Product pages',
     When: 'After scrolling',
-    'Scroll depth (%)': '10',
+    'Scroll depth (%)': '100',
     'Show again after (days, 0 = every visit)': '0',
   })
   await popup({

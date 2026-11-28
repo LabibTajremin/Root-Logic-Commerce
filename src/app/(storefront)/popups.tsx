@@ -64,6 +64,8 @@ export const Popups = ({
         show()
       }
       addEventListener('scroll', seen, { passive: true })
+      // The shopper may already be past the depth (scrolled before the page woke up).
+      seen()
       return () => removeEventListener('scroll', seen)
     }
     const leave = (e: MouseEvent) => {
