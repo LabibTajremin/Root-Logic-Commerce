@@ -10,6 +10,8 @@ export const createScriptedText = (): TextModelPort => ({
     const name = /<product>(.*)<\/product>/.exec(prompt)?.[1] ?? ''
     const text = /<text>([\s\S]*)<\/text>/.exec(prompt)![1]!
     if (text.includes('refuse')) return { ...done, text: '', refused: true }
+    // Stands in for the provider being down (an error that is not the owner's to fix).
+    if (text.includes('provider down')) throw new Error('scripted provider down')
     if (schema)
       return {
         ...done,

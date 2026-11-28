@@ -3556,6 +3556,9 @@ test('writing help: description, SEO, translation and landing text with Undo (I6
   await banner.fill('please refuse this')
   await page.getByRole('button', { name: 'Write another way (AI)' }).first().click()
   await expect(page.getByRole('alert').filter({ hasText: 'could not write this' })).toBeVisible()
+  await banner.fill('provider down')
+  await page.getByRole('button', { name: 'Write another way (AI)' }).first().click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Something went wrong' })).toBeVisible()
 
   await page.goto('/admin/ai/usage')
   await expect(page.getByTestId('ai-copy')).toContainText(/\d+ of 200 this month/)

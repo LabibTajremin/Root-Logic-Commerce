@@ -20,5 +20,6 @@ describe('scripted writing stand-in (AI_TRANSPORT=log)', () => {
     expect((await write({ task: 'translate', text: 'চা', to: 'en' })).text).toBe('[English] চা')
     expect((await write({ task: 'rewrite', text: 'Fresh tea' })).text).toBe('Fresh take: Fresh tea')
     expect(await write({ task: 'rewrite', text: 'please refuse' })).toMatchObject({ refused: true })
+    await expect(write({ task: 'rewrite', text: 'provider down' })).rejects.toThrow('provider down')
   })
 })
