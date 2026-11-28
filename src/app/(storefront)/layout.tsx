@@ -16,6 +16,7 @@ import { CartButton, CartDrawer } from './cart-drawer'
 import { HelpBubble } from './help-bubble'
 import { WishlistLink } from './wishlist-buttons'
 import { helpLinks } from './help-links'
+import { CHAT_HASH, ShopChat } from './shop-chat'
 import { MiniCart } from './mini-cart'
 import { exitPreview } from './preview-actions'
 import { storefront } from './storefront'
@@ -115,6 +116,7 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
     })
   }
   const { Header, Footer } = theme.slots
+  const help = helpLinks(business.contact, d.floating, t)
   const k = (keys: string[]) => Object.fromEntries(keys.map((x) => [x, t(`shop.${x}`)]))
   return (
     // Style switches are data-* hooks styled in globals.css; colors/fonts are CSS variables.
@@ -206,7 +208,11 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
       />
       {on('helpBubble') && (
         <HelpBubble
-          links={helpLinks(business.contact, d.floating, t)}
+          links={[
+            // B9 + I1: the AI chat is the bubble's first choice when the shop has it.
+            ...(on('aiChat') ? [{ href: CHAT_HASH, label: t('chat.ask') }] : []),
+            ...help,
+          ]}
           label={t('shop.help')}
           top={d.floating.top ? t('shop.backToTop') : null}
           side={d.floating.side}
@@ -239,6 +245,24 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
       {on('popups') && <Popups popups={await popupViews()} labels={popupLabels} />}
       {on('socialProof') && (
         <SocialProof locale={locale} labels={{ text: t('proof.text'), close: t('common.close') }} />
+      )}
+      {on('aiChat') && (
+        <ShopChat
+          handoff={help}
+          labels={{
+            title: t('chat.title'),
+            hello: t('chat.hello'),
+            placeholder: t('chat.placeholder'),
+            send: t('chat.send'),
+            typing: t('chat.typing'),
+            refused: t('chat.refused'),
+            orderNow: t('chat.orderNow'),
+            choose: t('chat.choose'),
+            person: t('chat.person'),
+            close: t('common.close'),
+            chips: [t('chat.chipDelivery'), t('chat.chipCod'), t('chat.chipTrack')],
+          }}
+        />
       )}
       <Analytics tags={tagsOf(business)} />
     </div>

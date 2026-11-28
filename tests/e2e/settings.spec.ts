@@ -3235,13 +3235,13 @@ test('AI usage & limits page (I7)', async ({ page, a11y }) => {
   await page.goto('/admin/ai/usage')
   const chat = page.getByTestId('ai-chat')
   await expect(chat).toContainText('Premium')
-  await expect(chat).toContainText('0 of 1000 this month')
+  await expect(chat).toContainText(/\d+ of 1000 this month/)
   await expect(page.getByTestId('ai-image')).toContainText('0 of 20 pictures this month')
   await expect(chat.getByRole('link', { name: /Get more AI/ })).toHaveAttribute(
     'href',
     '/admin/plan',
   )
-  await expect(page.getByTestId('ai-total')).toContainText('$0.00')
+  await expect(page.getByTestId('ai-total')).toContainText(/\$\d+\.\d\d/)
   // Only Root Logic Lab sees the shared budget and can change a shop's limits.
   await expect(page.getByTestId('ai-budget')).toHaveCount(0)
   await expect(chat.getByLabel("This shop's monthly limit")).toHaveCount(0)
@@ -3270,8 +3270,145 @@ test('AI usage & limits page (I7)', async ({ page, a11y }) => {
   await limit.fill('')
   await chat.getByRole('button', { name: 'Save' }).click()
   await saved()
-  await expect(chat).toContainText('0 of 1000 this month')
+  await expect(chat).toContainText(/\d+ of 1000 this month/)
   await expect(limit).toHaveValue('')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-aiChat').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-aiChat').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-aiChat')).toContainText('Premium')
+})
+
+test('AI shop assistant: knowledge, streamed answers, products, cart and checkout (I1)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(120_000)
+  const id = uid()
+  const [tea, kurta] = [`Tea ${id}`, `Kurta ${id}`]
+  const saved = () => expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
+  await signedIn(page)
+  await page.goto('/admin/ai/knowledge')
+  await expect(page.getByText(/premium feature/)).toBeVisible()
+  // Closed while the module is off: no answers, whatever is sent.
+  expect((await page.request.post('/api/ai/chat', { data: {} })).status()).toBe(404)
+
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-aiChat').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-aiChat')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-aiChat').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-aiChat')).toContainText('On')
+
+  // Knowledge: paste one document, upload another, switch it off and on, remove it.
+  await page.goto('/admin/ai/knowledge')
+  await expect(page.getByText(/No documents yet/)).toBeVisible()
+  await page.getByLabel('Title (e.g. Return policy)').fill('Returns')
+  await page
+    .getByRole('textbox', { name: 'Paste the text' })
+    .fill('Return within 7 days of delivery.')
+  await page.getByRole('button', { name: 'Add document' }).click()
+  await saved()
+  await page.getByLabel('Title (e.g. Return policy)').fill('Care')
+  await page.getByLabel(/upload a \.txt or \.md file/).setInputFiles({
+    name: 'care.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Keep attar away from sunlight.'),
+  })
+  await page.getByRole('button', { name: 'Add document' }).click()
+  const care = page.getByTestId('doc-Care')
+  await expect(care).toContainText('about 8 tokens')
+  await care.getByRole('button', { name: 'Turn off' }).click()
+  await expect(care).toContainText('Not used')
+  await care.getByRole('button', { name: 'Turn on' }).click()
+  await expect(care).toContainText('Used by the assistant')
+  await a11y()
+  await care.getByRole('button', { name: 'Remove' }).click()
+  await expect(care).toHaveCount(0)
+  await createProduct(page, { name: tea, price: '300', stock: '5' })
+  await createProduct(page, { name: kurta, price: '900', stock: '0' })
+  await editProduct(page, kurta)
+  await page.getByLabel('Options', { exact: true }).fill('Size: M')
+  await page.getByRole('button', { name: 'Apply options' }).click()
+  await page.getByLabel('Stock quantity — M', { exact: true }).fill('2')
+  await page.getByRole('button', { name: 'Update prices and stock' }).click()
+
+  // A garbled body is answered, not crashed on.
+  const bad = await page.request.post('/api/ai/chat', {
+    data: 'not json',
+    headers: { 'content-type': 'application/json' },
+  })
+  expect(await bad.text()).toContain('Please type a message.')
+
+  await page.goto('/')
+  await page.evaluate(() => sessionStorage.setItem('rlc-chat', '{broken'))
+  const chat = page.getByRole('dialog', { name: 'Shop assistant' })
+  const log = chat.getByRole('log')
+  const ask = async (q: string) => {
+    await chat.getByLabel('Type your question').fill(q)
+    await chat.getByRole('button', { name: 'Send' }).click()
+    await expect(chat.getByRole('button', { name: 'Send' })).toBeEnabled()
+  }
+  await page.waitForLoadState('networkidle')
+  await page.locator('details > summary').filter({ hasText: 'Help' }).click()
+  await page.getByRole('link', { name: 'Ask us (AI assistant)' }).click()
+  await expect(log).toContainText('Ask me about products')
+  await a11y()
+  await chat.getByRole('button', { name: 'What is the delivery charge?' }).click()
+  await expect(log).toContainText('Delivery: Inside Dhaka ৳60')
+  await expect(chat.getByRole('button', { name: 'What is the delivery charge?' })).toHaveCount(0)
+  // Empty messages are not sent.
+  await chat.getByLabel('Type your question').press('Enter')
+  await ask('what about returns?')
+  await expect(log).toContainText('From the shop: Return within 7 days of delivery.')
+  await ask(id)
+  await expect(log).toContainText(`I found`)
+  await expect(log.getByRole('link', { name: `${kurta} · ৳900` })).toBeVisible()
+  await expect(log.getByRole('link', { name: 'Choose options' })).toHaveAttribute(
+    'href',
+    `/p/${slug(kurta)}`,
+  )
+  await ask(`add ${tea.toLowerCase()}`)
+  await expect(log).toContainText(`Added ${tea} to your cart.`)
+  const drawer = page.getByRole('dialog', { name: 'Cart' })
+  await expect(drawer).toContainText(tea)
+  await page.keyboard.press('Escape')
+  await ask('please refuse')
+  await expect(log).toContainText("Sorry, I can't help with that.")
+  // The chat survives a reload in this tab, and closes on ×.
+  await page.reload()
+  await expect(log).toContainText(`Added ${tea} to your cart.`)
+  await chat.getByRole('button', { name: 'Close' }).click()
+  await expect(chat).toHaveCount(0)
+  expect(page.url()).not.toContain('#ask')
+
+  // Limit reached: the shopper is told, and the next answer works once the limit is lifted.
+  await page.goto('/admin/ai/usage')
+  const usage = page.getByTestId('ai-chat')
+  await expect(usage).toContainText(/\d+ of 1000 this month/)
+  // Limit = what was used so far (other runs share this shop's month).
+  const used = /(\d+) of 1000/.exec((await usage.textContent())!)![1]!
+  await usage.getByLabel("This shop's monthly limit").fill(used)
+  await usage.getByRole('button', { name: 'Save' }).click()
+  await saved()
+  await page.goto('/#ask')
+  await ask('hello again')
+  await expect(log.getByRole('alert')).toContainText("This month's AI limit is used up")
+  await page.goto('/admin/ai/usage')
+  await usage.getByLabel("This shop's monthly limit").fill('')
+  await usage.getByRole('button', { name: 'Save' }).click()
+  await saved()
+  await page.goto('/#ask')
+  await ask('go to checkout')
+  await page.waitForURL(/\/checkout$/)
+  await page.goto('/#ask')
+  await ask(tea)
+  await log.getByRole('button', { name: 'Order now' }).last().click()
+  await page.waitForURL(/\/checkout$/)
+  await expect(page.getByRole('main')).toContainText(tea)
+
   await page.goto('/admin/features')
   await page.getByTestId('module-aiChat').getByRole('button', { name: 'Turn off' }).click()
   await page.goto('/admin/plan')

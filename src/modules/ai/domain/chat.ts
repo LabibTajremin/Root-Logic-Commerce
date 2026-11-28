@@ -17,7 +17,15 @@ export const recentTurns = (history: ChatTurn[], keep = 12) => {
 }
 
 /** Something the shopper's browser does after the reply (the model never places orders). */
-export type ChatProduct = { id: string; slug: string; name: string; price: number; plain: boolean }
+export type ChatProduct = {
+  id: string
+  slug: string
+  name: string
+  /** Minor units, for the cart; `priceText` is what the shopper and the model read. */
+  price: number
+  priceText: string
+  plain: boolean
+}
 export type ChatAction =
   | { type: 'products'; items: ChatProduct[] }
   | { type: 'cart'; item: ChatProduct; qty: number }

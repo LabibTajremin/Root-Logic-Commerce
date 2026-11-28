@@ -83,7 +83,11 @@ export const createShopChat = ({
         input: z.object({ query: z.string().min(1).max(100) }),
         async run(i) {
           const found = (await shop.search(storeId, String(i.query))).slice(0, 5)
-          if (found.length) actions.push({ type: 'products', items: found.slice(0, MAX_SHOWN) })
+          if (found.length)
+            actions.push({
+              type: 'products',
+              items: found.slice(0, MAX_SHOWN).map(({ stock: _s, ...p }) => p),
+            })
           return json(found.map(({ id: _id, price: _p, ...p }) => p))
         },
       },
@@ -128,9 +132,13 @@ export const createShopChat = ({
           if (!p.plain)
             return json({ error: 'pick the size/colour on the product page', page: `/p/${p.slug}` })
           if (p.stock < Number(i.qty)) return json({ error: 'not enough stock', stock: p.stock })
-          const { id, slug, name, price, plain } = p
+          const { id, slug, name, price, priceText, plain } = p
           // The cart takes the product as the shop sells it, never a price from the model.
-          actions.push({ type: 'cart', item: { id, slug, name, price, plain }, qty: Number(i.qty) })
+          actions.push({
+            type: 'cart',
+            item: { id, slug, name, price, priceText, plain },
+            qty: Number(i.qty),
+          })
           return json({ added: true })
         },
       },

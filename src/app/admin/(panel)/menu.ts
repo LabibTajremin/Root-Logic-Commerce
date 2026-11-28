@@ -42,7 +42,10 @@ export const menuGroups: MenuGroup[] = [
   },
   {
     key: 'nav.group.ai',
-    items: [{ href: '/admin/ai/usage', key: 'ai.usage.title', icon: 'chart' }],
+    items: [
+      { href: '/admin/ai/knowledge', key: 'ai.knowledge.title', icon: 'chat' },
+      { href: '/admin/ai/usage', key: 'ai.usage.title', icon: 'chart' },
+    ],
   },
   {
     key: 'nav.group.settings',

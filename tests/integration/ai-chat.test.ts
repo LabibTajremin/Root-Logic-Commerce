@@ -132,7 +132,7 @@ describe('shop chat (I1)', () => {
     expect(detail).toMatchObject({ name: 'Rose Attar', description: 'Pure rose oil', options: [] })
     expect(draft).toEqual({ error: 'not found' })
     expect(delivery).toMatchObject({ freeAbove: null })
-    expect(delivery.zones).toContainEqual({ label: 'Inside Dhaka', charge: '৳60' })
+    expect(delivery!.zones).toContainEqual({ label: 'Inside Dhaka', charge: '৳60' })
     expect(tracked).toEqual({ status: 'PENDING', total: '৳1,260' })
     expect(wrongPhone).toEqual({ error: 'no order with that number and phone' })
     expect(options).toMatchObject({ page: '/p/oud-attar' })
@@ -143,7 +143,14 @@ describe('shop chat (I1)', () => {
     expect(r.actions.map((a) => a.type)).toEqual(['products', 'cart', 'checkout'])
     expect(r.actions[1]).toEqual({
       type: 'cart',
-      item: { id: rose.id, slug: 'rose-attar', name: 'Rose Attar', price: 120000, plain: true },
+      item: {
+        id: rose.id,
+        slug: 'rose-attar',
+        name: 'Rose Attar',
+        price: 120000,
+        priceText: '৳1,200',
+        plain: true,
+      },
       qty: 2,
     })
     const usage = (await c.aiUsage.report(store)).features.find((f) => f.feature === 'chat')!
