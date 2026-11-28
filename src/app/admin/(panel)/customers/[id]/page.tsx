@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { isUuid } from '@/modules/shared'
 import { ActionForm } from '@/ui/action-form'
 import { Badge, Card } from '@/ui/primitives'
+import { dayOrDash, percentOrDash } from '@/modules/customers'
 import { adminContext } from '../../context'
 import { FollowUps } from '../../follow-ups/follow-ups'
 import { addFollowUp, addNote, blockCustomer, saveTags } from '../actions'
@@ -30,9 +31,9 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const stats: [string, string][] = [
     [t('crm.orders'), String(c.orders)],
     [t('crm.ltv'), money(c.ltv)],
-    [t('crm.last'), c.lastOrderAt?.toISOString().slice(0, 10) ?? '—'],
-    [t('crm.returns'), c.returnRate === null ? '—' : `${c.returnRate}%`],
-    [t('crm.courier'), score === null ? '—' : `${score}%`],
+    [t('crm.last'), dayOrDash(c.lastOrderAt)],
+    [t('crm.returns'), percentOrDash(c.returnRate)],
+    [t('crm.courier'), percentOrDash(score)],
   ]
   return (
     <>

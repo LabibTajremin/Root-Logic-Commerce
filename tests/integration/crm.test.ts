@@ -43,6 +43,8 @@ describe('CRM and follow-ups (F7, F5)', () => {
     const a2 = await place('Rahima', '01712345678')
     const a3 = await place('Rahima', '01712345678')
     await place('Karim', '01812345678')
+    const gone = await place('Salma', '01912345678')
+    await db.update(ordersTable).set({ deletedAt: new Date() }).where(eq(ordersTable.id, gone.id))
     const setStatus = (id: string, status: 'DELIVERED' | 'RETURNED') =>
       db.update(ordersTable).set({ status }).where(eq(ordersTable.id, id))
     await setStatus(a1.id, 'DELIVERED')
@@ -50,7 +52,10 @@ describe('CRM and follow-ups (F7, F5)', () => {
     // A trashed order is not part of anyone's history.
     await db.update(ordersTable).set({ deletedAt: new Date() }).where(eq(ordersTable.id, a3.id))
     const list = await c.crm.list(store)
-    expect(list.map((x) => x.name).sort()).toEqual(['Karim', 'Rahima'])
+    expect(list.map((x) => x.name).sort()).toEqual(['Karim', 'Rahima', 'Salma'])
+    // Only a trashed order: a customer with no history yet.
+    expect(list.find((x) => x.name === 'Salma')).toMatchObject({ orders: 0, lastOrderAt: null })
+    expect(c.crm.today()).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     const rahima = list.find((x) => x.name === 'Rahima')!
     expect(rahima).toMatchObject({
       orders: 2,

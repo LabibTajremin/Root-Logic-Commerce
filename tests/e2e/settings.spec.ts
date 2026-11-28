@@ -3723,6 +3723,7 @@ test('customers and follow-ups: numbers, tags, notes, reminders, block (F7, F5)'
   page,
   a11y,
 }) => {
+  test.info().annotations.push({ type: 'allow-status', description: '404' })
   test.setTimeout(120_000)
   const id = uid()
   const ghee = `Ghee ${id}`
@@ -3737,6 +3738,8 @@ test('customers and follow-ups: numbers, tags, notes, reminders, block (F7, F5)'
   await page.waitForURL(/\/order\/\d+$/)
   const no = (await page.getByTestId('order-no').textContent())!.replace('#', '')
 
+  for (const bad of ['not-a-customer', '00000000-0000-4000-8000-000000000000'])
+    expect((await page.goto(`/admin/customers/${bad}`))!.status()).toBe(404)
   await page.goto('/admin/customers?q=nobody-at-all')
   await expect(page.getByText('No customers yet.', { exact: false })).toBeVisible()
   await page.goto(`/admin/customers?q=${phone}`)

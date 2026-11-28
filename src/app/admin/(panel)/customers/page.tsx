@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Badge, Card } from '@/ui/primitives'
+import { dayOrDash, percentOrDash } from '@/modules/customers'
 import { adminContext } from '../context'
 
 export const metadata: Metadata = { title: 'Customers' }
@@ -76,11 +77,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
                   </td>
                   <td className="py-2 pr-3">{c.orders}</td>
                   <td className="py-2 pr-3">{money(c.ltv)}</td>
-                  <td className="py-2 pr-3">{c.lastOrderAt?.toISOString().slice(0, 10) ?? '—'}</td>
-                  <td className="py-2 pr-3">{c.returnRate === null ? '—' : `${c.returnRate}%`}</td>
-                  <td className="py-2 pr-3">
-                    {scores[c.phone]!.pct === null ? '—' : `${scores[c.phone]!.pct}%`}
-                  </td>
+                  <td className="py-2 pr-3">{dayOrDash(c.lastOrderAt)}</td>
+                  <td className="py-2 pr-3">{percentOrDash(c.returnRate)}</td>
+                  <td className="py-2 pr-3">{percentOrDash(scores[c.phone]!.pct)}</td>
                 </tr>
               ))}
             </tbody>

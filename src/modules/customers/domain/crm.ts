@@ -30,3 +30,7 @@ export type FollowUpInput = z.input<typeof followUpInput>
 /** Share of finished parcels that came back (null until something finished). */
 export const returnRate = (delivered: number, returned: number) =>
   delivered + returned === 0 ? null : Math.round((returned / (delivered + returned)) * 100)
+
+/** For the owner's tables: "40%", or a dash when there is nothing to show yet. */
+export const percentOrDash = (n: number | null) => (n === null ? '—' : `${n}%`)
+export const dayOrDash = (d: Date | null) => (d === null ? '—' : d.toISOString().slice(0, 10))
