@@ -36,7 +36,9 @@ export const Popups = ({
 }) => {
   const path = usePathname()
   const dialog = useRef<HTMLDialogElement>(null)
-  const [open, setOpen] = useState<PopupView | null>(null)
+  // A popup belongs to the page it opened on: moving on (e.g. Buy → checkout) closes it.
+  const [shown, setOpen] = useState<{ popup: PopupView; path: string } | null>(null)
+  const open = shown?.path === path ? shown.popup : null
   useEffect(() => {
     const mobile = matchMedia('(max-width: 767px)').matches
     const key = (id: string) => `rlc-popup-${id}`
@@ -46,7 +48,10 @@ export const Popups = ({
         popupDue(x.everyDays, Number(localStorage.getItem(key(x.id))) || null, Date.now()),
     )
     if (!p) return
-    const show = () => (localStorage.setItem(key(p.id), String(Date.now())), setOpen(p))
+    const show = () => (
+      localStorage.setItem(key(p.id), String(Date.now())),
+      setOpen({ popup: p, path })
+    )
     if (p.trigger === 'delay') {
       const timer = setTimeout(show, p.delay * 1000)
       return () => clearTimeout(timer)

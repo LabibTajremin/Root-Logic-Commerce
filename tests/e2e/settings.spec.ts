@@ -2985,3 +2985,196 @@ test('reels: link and upload sources, cover rules, order, cover-flow carousel, o
   await page.goto('/admin/layouts')
   await page.getByTestId('section-reels').getByRole('button', { name: 'Turn off' }).click()
 })
+
+test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async ({ page, a11y }) => {
+  test.setTimeout(150_000)
+  const id = uid()
+  const gift = `Gift ${id}`
+  const saved = () => expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
+  await signedIn(page)
+  await page.goto('/admin/popups')
+  await expect(page.getByText(/Popups are a paid feature/)).toBeVisible()
+  await page.goto('/admin/newsletter')
+  await expect(page.getByText('No sign-ups yet')).toBeVisible()
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  for (const feature of ['popups', 'socialProof']) {
+    await page.goto('/admin/plan')
+    await page.getByTestId(`feature-${feature}`).getByRole('button', { name: 'Grant' }).click()
+    await expect(page.getByTestId(`feature-${feature}`)).toContainText('Included')
+    await page.goto('/admin/features')
+    await page.getByTestId(`module-${feature}`).getByRole('button', { name: 'Turn on' }).click()
+    await expect(page.getByTestId(`module-${feature}`)).toContainText('On')
+  }
+  await createProduct(page, { name: gift, price: '300', stock: '9' })
+  await page.goto('/admin/layouts')
+  await page.getByTestId('section-newsletter').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('section-newsletter')).toContainText('On')
+
+  // B13: a bad contact is refused, an email with consent is kept.
+  await page.goto('/')
+  const signUp = page.getByRole('region', { name: 'Get offers first' })
+  await signUp.getByLabel('Mobile number or email').fill('not a contact')
+  await signUp.getByLabel(/I agree to get offers/).check()
+  await signUp.getByRole('button', { name: 'Sign me up' }).click()
+  await expect(signUp.getByRole('alert')).toContainText('Bangladeshi mobile number or an email')
+  await signUp.getByLabel('Mobile number or email').fill(`news-${id}@example.com`)
+  await signUp.getByRole('button', { name: 'Sign me up' }).click()
+  await expect(signUp.getByRole('status')).toHaveText("Thank you — you're on the list.")
+  await page.goto('/admin/newsletter')
+  await expect(page.getByTestId('subscribers')).toContainText(`news-${id}@example.com`)
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: /^Download \d+ sign-ups/ }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('newsletter.csv')
+  expect(readFileSync((await file.path())!, 'utf8')).toContain(`news-${id}@example.com,email,`)
+
+  // B8: popups in list order — the first that fits the page and screen and is due shows.
+  const popup = async (o: Record<string, string>) => {
+    await page.goto('/admin/popups')
+    for (const [label, value] of Object.entries(o)) {
+      const select = page.getByRole('combobox', { name: label, exact: true })
+      if ((await select.count()) > 0) {
+        const option = select.locator('option', { hasText: value })
+        await select.selectOption((await option.first().getAttribute('value'))!)
+      } else await page.getByLabel(label, { exact: true }).fill(value)
+    }
+    await page.getByRole('button', { name: 'Add popup' }).click()
+    await saved()
+  }
+  await page.goto('/admin/popups')
+  await expect(page.getByText('No popups yet.')).toBeVisible()
+  await a11y()
+  await popup({ Heading: `Phone ${id}`, Screens: 'Phones only', 'Delay (seconds)': '0' })
+  await popup({
+    Heading: `Welcome ${id}`,
+    'Show on': 'Home page',
+    'Delay (seconds)': '0',
+    'Button text (optional)': 'Shop now',
+    'Button link (e.g. /c/tea)': '/search',
+  })
+  await popup({
+    Type: 'Product promo',
+    Heading: `Treat ${id}`,
+    Text: 'Today only',
+    'Product (for a product promo)': gift,
+    'Show on': 'Product pages',
+    When: 'After scrolling',
+    'Scroll depth (%)': '10',
+    'Show again after (days, 0 = every visit)': '0',
+  })
+  await popup({
+    Type: "Your order isn't finished",
+    Heading: `Wait ${id}`,
+    'Show on': 'Checkout',
+    When: 'When leaving',
+    'Show again after (days, 0 = every visit)': '0',
+  })
+  await popup({
+    Type: 'Newsletter sign-up',
+    Heading: `News ${id}`,
+    'Delay (seconds)': '2',
+    'Show again after (days, 0 = every visit)': '0',
+    Screens: 'Computers only',
+  })
+  await expect(page.getByTestId(`popup-Wait ${id}`)).toContainText('Checkout')
+
+  const dialog = page.getByRole('dialog')
+  await page.goto('/')
+  await expect(dialog).toHaveAccessibleName(`Welcome ${id}`)
+  await expect(dialog.getByRole('link', { name: 'Shop now' })).toHaveAttribute('href', '/search')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toHaveCount(0)
+  // Seen today: the next fitting popup (newsletter, after 2 s) shows instead.
+  await page.goto('/')
+  await expect(dialog).toHaveAccessibleName(`News ${id}`)
+  await expect(dialog.getByLabel('Mobile number or email')).toBeVisible()
+  await page.keyboard.press('Escape')
+  // Leaving before the delay: nothing shows on the next page until its own trigger.
+  await page.goto('/')
+  await page.locator('main a[href^="/p/"]').first().click()
+  await page.waitForURL(/\/p\//)
+
+  await page.goto(`/p/${slug(gift)}`)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await expect(dialog).toHaveAccessibleName(`Treat ${id}`)
+  await expect(dialog).toContainText(gift)
+  await dialog.getByRole('button', { name: 'Buy' }).click()
+  await page.waitForURL(/\/checkout$/)
+  const leave = (y: number, related: boolean) =>
+    page.evaluate(
+      ([cy, r]) =>
+        document.dispatchEvent(
+          new MouseEvent('mouseout', {
+            clientY: cy as number,
+            relatedTarget: r ? document.body : null,
+          }),
+        ),
+      [y, related] as const,
+    )
+  await leave(200, false)
+  await leave(-5, true)
+  await expect(dialog).toHaveCount(0)
+  await leave(-5, false)
+  await expect(dialog).toHaveAccessibleName(`Wait ${id}`)
+  await a11y()
+  await dialog.getByRole('button', { name: 'Finish my order' }).click()
+  await expect(dialog).toHaveCount(0)
+  // Leaving the product page (client side) before scrolling stops its scroll watch.
+  const home = () => page.locator('header a[href="/"]').first()
+  await page.goto(`/p/${slug(gift)}`)
+  await home().click()
+  await page.waitForURL(/\/$/)
+  await page.goto('/checkout')
+  await home().click()
+  await page.waitForURL(/\/$/)
+
+  await page.goto('/admin/popups')
+  const news = page.getByTestId(`popup-News ${id}`)
+  await news.getByRole('button', { name: 'Turn off' }).click()
+  await expect(news).toContainText('Off')
+  await news.getByRole('button', { name: 'Turn on' }).click()
+  await expect(news).not.toContainText('Off')
+  for (const title of [`Phone ${id}`, `Welcome ${id}`, `Treat ${id}`, `Wait ${id}`, `News ${id}`])
+    await page.getByTestId(`popup-${title}`).getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByText('No popups yet.')).toBeVisible()
+
+  // B7: a confirmed order becomes a toast (first name, area, product); off on checkout; dismiss sticks.
+  await page.goto(`/p/${slug(gift)}`)
+  await page.getByRole('button', { name: 'Order now' }).click()
+  await page.waitForURL(/\/checkout$/)
+  await fillCheckout(page)
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+$/)
+  const no = (await page.getByTestId('order-no').textContent())!.replace('#', '')
+  await page.goto(`/admin/orders?q=${no}`)
+  await page.getByRole('link', { name: new RegExp(`#${no}`) }).click()
+  await page.getByRole('button', { name: 'Confirm order' }).click()
+  await expect(page.getByRole('button', { name: 'Confirm order' })).toHaveCount(0)
+  await page.clock.install()
+  await page.goto('/')
+  await page.clock.fastForward(8_500)
+  const toast = page.getByTestId('social-proof')
+  await expect(toast).toContainText('Rahim from Mirpur ordered')
+  await page.locator('main a[href^="/p/"]').first().click()
+  await page.waitForURL(/\/p\//)
+  await expect(toast).toBeVisible()
+  await page.goto('/checkout')
+  await page.clock.fastForward(8_500)
+  await expect(toast).toHaveCount(0)
+  await page.goto('/')
+  await page.clock.fastForward(8_500)
+  await expect(toast).toBeVisible()
+  await page.clock.fastForward(6_000)
+  await expect(toast).toHaveCount(0)
+  for (let i = 0; i < 3; i++) await page.clock.fastForward(26_000)
+  await page.goto('/')
+  await page.clock.fastForward(8_500)
+  await toast.getByRole('button', { name: 'Close' }).click()
+  await expect(toast).toHaveCount(0)
+  await page.reload()
+  await page.clock.fastForward(8_500)
+  await expect(toast).toHaveCount(0)
+  await page.goto('/admin/layouts')
+  await page.getByTestId('section-newsletter').getByRole('button', { name: 'Turn off' }).click()
+})

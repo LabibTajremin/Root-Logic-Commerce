@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState } from 'react'
+import { startTransition, useActionState, type FormEvent } from 'react'
 import { subscribeNewsletter } from './newsletter-actions'
 
 export type NewsletterLabels = { contact: string; consent: string; join: string; thanks: string }
@@ -15,7 +15,16 @@ export const NewsletterForm = ({ labels }: { labels: NewsletterLabels }) => {
       </p>
     )
   return (
-    <form action={run} aria-busy={pending} className="flex flex-col gap-3">
+    // Submitted by hand: a form action would clear what the shopper typed when it is refused.
+    <form
+      onSubmit={(e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault()
+        const data = new FormData(e.currentTarget)
+        startTransition(() => run(data))
+      }}
+      aria-busy={pending}
+      className="flex flex-col gap-3"
+    >
       <label className="flex flex-col gap-1.5 text-sm font-semibold">
         {labels.contact}
         <input
