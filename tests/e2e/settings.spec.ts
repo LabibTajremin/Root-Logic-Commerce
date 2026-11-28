@@ -2986,7 +2986,11 @@ test('reels: link and upload sources, cover rules, order, cover-flow carousel, o
   await page.getByTestId('section-reels').getByRole('button', { name: 'Turn off' }).click()
 })
 
-test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async ({ page, a11y }) => {
+test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async ({
+  page,
+  a11y,
+  playwright,
+}) => {
   test.setTimeout(150_000)
   const id = uid()
   const gift = `Gift ${id}`
@@ -2996,6 +3000,7 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await expect(page.getByText(/Popups are a paid feature/)).toBeVisible()
   await page.goto('/admin/newsletter')
   await expect(page.getByText('No sign-ups yet')).toBeVisible()
+  expect(await (await page.request.get('/api/social-proof')).json()).toEqual([])
   await page.context().clearCookies()
   await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
   for (const feature of ['popups', 'socialProof']) {
@@ -3028,6 +3033,9 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   const file = await download
   expect(file.suggestedFilename()).toBe('newsletter.csv')
   expect(readFileSync((await file.path())!, 'utf8')).toContain(`news-${id}@example.com,email,`)
+  const anon = await playwright.request.newContext({ baseURL: page.url() })
+  expect((await anon.get('/admin/newsletter/export')).status()).toBe(403)
+  await anon.dispose()
 
   // B8: popups in list order — the first that fits the page and screen and is due shows.
   const popup = async (o: Record<string, string>) => {
@@ -3092,6 +3100,7 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await page.keyboard.press('Escape')
   // Leaving before the delay: nothing shows on the next page until its own trigger.
   await page.goto('/')
+  await page.waitForLoadState('networkidle')
   await page.locator('main a[href^="/p/"]').first().click()
   await page.waitForURL(/\/p\//)
 
@@ -3123,9 +3132,11 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   // Leaving the product page (client side) before scrolling stops its scroll watch.
   const home = () => page.locator('header a[href="/"]').first()
   await page.goto(`/p/${slug(gift)}`)
+  await page.waitForLoadState('networkidle')
   await home().click()
   await page.waitForURL(/\/$/)
   await page.goto('/checkout')
+  await page.waitForLoadState('networkidle')
   await home().click()
   await page.waitForURL(/\/$/)
 
@@ -3135,7 +3146,30 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await expect(news).toContainText('Off')
   await news.getByRole('button', { name: 'Turn on' }).click()
   await expect(news).not.toContainText('Off')
-  for (const title of [`Phone ${id}`, `Welcome ${id}`, `Treat ${id}`, `Wait ${id}`, `News ${id}`])
+  // A product promo whose product leaves the shop is not shown.
+  await createProduct(page, { name: `Gone ${id}`, price: '100', stock: '3' })
+  await popup({
+    Type: 'Product promo',
+    Heading: `Gone ${id}`,
+    'Product (for a product promo)': `Gone ${id}`,
+    'Delay (seconds)': '0',
+    'Show again after (days, 0 = every visit)': '0',
+  })
+  await editProduct(page, `Gone ${id}`)
+  await page.locator('#status').selectOption('archived')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page).toHaveURL(/\/admin\/products$/)
+  await page.goto('/search')
+  await expect(page.getByRole('dialog').filter({ hasText: `Gone ${id}` })).toHaveCount(0)
+  await page.goto('/admin/popups')
+  for (const title of [
+    `Phone ${id}`,
+    `Welcome ${id}`,
+    `Treat ${id}`,
+    `Wait ${id}`,
+    `News ${id}`,
+    `Gone ${id}`,
+  ])
     await page.getByTestId(`popup-${title}`).getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByText('No popups yet.')).toBeVisible()
 
@@ -3177,7 +3211,8 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await toastShows()
   await page.clock.fastForward(6_000)
   await expect(toast).toHaveCount(0)
-  for (let i = 0; i < 3; i++) await page.clock.fastForward(26_000)
+  // At most three toasts a visit: after the third, the next turn does nothing.
+  for (let i = 0; i < 4; i++) await page.clock.fastForward(26_000)
   await page.goto('/')
   await toastShows()
   await toast.getByRole('button', { name: 'Close' }).click()

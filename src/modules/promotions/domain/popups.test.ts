@@ -1,3 +1,4 @@
+import * as client from '../client'
 import { describe, expect, it } from 'vitest'
 import { popupDue, popupFits } from './popup-rules'
 import { popupSchema } from './popups'
@@ -33,6 +34,8 @@ describe('popups (B8)', () => {
   })
 
   it('shows once per N days', () => {
+    expect(client.popupDue).toBe(popupDue)
+    expect(client.popupFits).toBe(popupFits)
     const day = 86_400_000
     expect(popupDue(1, null, 5 * day)).toBe(true)
     expect(popupDue(1, 4.5 * day, 5 * day)).toBe(false)
