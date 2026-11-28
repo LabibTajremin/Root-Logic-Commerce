@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { e2eEnv } from '../../scripts/e2e-env.mjs'
 import { signedIn } from './admin'
@@ -3098,10 +3098,16 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await expect(dialog).toHaveAccessibleName(`News ${id}`)
   await expect(dialog.getByLabel('Mobile number or email')).toBeVisible()
   await page.keyboard.press('Escape')
+  // A Link clicked before React has hydrated it is a full page load, not an in-app move.
+  const clientNav = async (link: Locator) => {
+    await expect
+      .poll(() => link.evaluate((a) => Object.keys(a).some((k) => k.startsWith('__reactProps'))))
+      .toBe(true)
+    await link.click()
+  }
   // Leaving before the delay: nothing shows on the next page until its own trigger.
   await page.goto('/')
-  await page.waitForLoadState('networkidle')
-  await page.locator('main a[href^="/p/"]').first().click()
+  await clientNav(page.locator('main a[href^="/p/"]').first())
   await page.waitForURL(/\/p\//)
 
   await page.goto(`/p/${slug(gift)}`)
@@ -3132,12 +3138,10 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   // Leaving the product page (client side) before scrolling stops its scroll watch.
   const home = () => page.locator('header a[href="/"]').first()
   await page.goto(`/p/${slug(gift)}`)
-  await page.waitForLoadState('networkidle')
-  await home().click()
+  await clientNav(home())
   await page.waitForURL(/\/$/)
   await page.goto('/checkout')
-  await page.waitForLoadState('networkidle')
-  await home().click()
+  await clientNav(home())
   await page.waitForURL(/\/$/)
 
   await page.goto('/admin/popups')
@@ -3212,7 +3216,8 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await page.clock.fastForward(6_000)
   await expect(toast).toHaveCount(0)
   // At most three toasts a visit: after the third, the next turn does nothing.
-  for (let i = 0; i < 4; i++) await page.clock.fastForward(26_000)
+  // runFor fires timers set along the way (fastForward fires each due timer once).
+  await page.clock.runFor(110_000)
   await page.goto('/')
   await toastShows()
   await toast.getByRole('button', { name: 'Close' }).click()
