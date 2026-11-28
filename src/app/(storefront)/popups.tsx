@@ -48,33 +48,32 @@ export const Popups = ({
         popupDue(x.everyDays, Number(localStorage.getItem(key(x.id))) || null, Date.now()),
     )
     if (!p) return
+    // One switch stops whichever trigger is armed: on leaving the page or once it fired.
+    const armed = new AbortController()
+    const { signal } = armed
     const show = () => (
+      armed.abort(),
       localStorage.setItem(key(p.id), String(Date.now())),
       setOpen({ popup: p, path })
     )
-    if (p.trigger === 'delay') {
-      const timer = setTimeout(show, p.delay * 1000)
-      return () => clearTimeout(timer)
-    }
-    if (p.trigger === 'scroll') {
+    if (p.trigger === 'delay') setTimeout(() => signal.aborted || show(), p.delay * 1000)
+    else if (p.trigger === 'scroll') {
       const seen = () => {
         const el = document.documentElement
-        if (((scrollY + innerHeight) / el.scrollHeight) * 100 < p.scroll) return
-        removeEventListener('scroll', seen)
-        show()
+        if (((scrollY + innerHeight) / el.scrollHeight) * 100 >= p.scroll) show()
       }
-      addEventListener('scroll', seen, { passive: true })
+      addEventListener('scroll', seen, { passive: true, signal })
       // The shopper may already be past the depth (scrolled before the page woke up).
       seen()
-      return () => removeEventListener('scroll', seen)
-    }
-    const leave = (e: MouseEvent) => {
-      if (e.clientY > 0 || e.relatedTarget) return
-      document.removeEventListener('mouseout', leave)
-      show()
-    }
-    document.addEventListener('mouseout', leave)
-    return () => document.removeEventListener('mouseout', leave)
+    } else
+      document.addEventListener(
+        'mouseout',
+        (e) => {
+          if (e.clientY <= 0 && !e.relatedTarget) show()
+        },
+        { signal },
+      )
+    return () => armed.abort()
   }, [path, popups])
   useEffect(() => {
     if (open) dialog.current!.showModal()

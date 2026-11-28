@@ -3081,7 +3081,7 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await popup({
     Type: 'Newsletter sign-up',
     Heading: `News ${id}`,
-    'Delay (seconds)': '2',
+    'Delay (seconds)': '6',
     'Show again after (days, 0 = every visit)': '0',
     Screens: 'Computers only',
   })
@@ -3093,9 +3093,9 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await expect(dialog.getByRole('link', { name: 'Shop now' })).toHaveAttribute('href', '/search')
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(dialog).toHaveCount(0)
-  // Seen today: the next fitting popup (newsletter, after 2 s) shows instead.
+  // Seen today: the next fitting popup (newsletter, after 6 s) shows instead.
   await page.goto('/')
-  await expect(dialog).toHaveAccessibleName(`News ${id}`)
+  await expect(dialog).toHaveAccessibleName(`News ${id}`, { timeout: 15_000 })
   await expect(dialog.getByLabel('Mobile number or email')).toBeVisible()
   await page.keyboard.press('Escape')
   // A Link clicked before React has hydrated it is a full page load, not an in-app move.
