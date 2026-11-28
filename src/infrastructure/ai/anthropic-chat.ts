@@ -24,7 +24,7 @@ export type StreamingClient = {
 
 // Strict tools accept a subset of JSON Schema; limits are checked with zod before running.
 const UNSUPPORTED = new Set(['$schema', 'minLength', 'maxLength', 'minimum', 'maximum'])
-const strictSchema = (v: unknown): unknown =>
+export const strictSchema = (v: unknown): unknown =>
   Array.isArray(v)
     ? v.map(strictSchema)
     : v && typeof v === 'object'

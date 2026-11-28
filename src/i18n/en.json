@@ -1501,5 +1501,14 @@
   "chat.order.confirm": "Confirm order",
   "chat.order.code": "Verification code",
   "chat.order.codeSent": "We sent a code to {{to}}. Type it here:",
-  "chat.order.placing": "Placing your order…"
+  "chat.order.placing": "Placing your order…",
+  "ai.write.working": "Writing…",
+  "ai.write.undo": "Undo",
+  "ai.write.description": "Write with AI",
+  "ai.write.toBn": "Translate to বাংলা",
+  "ai.write.toEn": "Translate to English",
+  "ai.write.seo": "Write SEO with AI",
+  "ai.write.rewrite": "Write another way (AI)",
+  "error.ai.copy_empty": "Type a name or some notes first — the AI works from them.",
+  "error.ai.refused": "The AI could not write this. Please try different words."
 }

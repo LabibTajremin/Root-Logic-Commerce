@@ -5,6 +5,7 @@ import type { Locale } from '@/i18n'
 import { translate } from '@/i18n'
 import { ActionForm } from '@/ui/action-form'
 import { Button, Card, Field, HelpHint } from '@/ui/primitives'
+import { AiWrite } from '../ai/ai-write'
 import { saveProduct } from './actions'
 
 const taka = (minor: number | null | undefined) =>
@@ -17,6 +18,7 @@ export const ProductForm = ({
   charts,
   others,
   locale,
+  ai,
 }: {
   product?: Product
   categories: Category[]
@@ -25,6 +27,8 @@ export const ProductForm = ({
   /** Other products, for the A8 related / bought-together picks. */
   others: { id: string; name: string }[]
   locale: Locale
+  /** I6: writing help, while "Do it with AI" is on for the shop. */
+  ai: boolean
 }) => {
   const t = (k: string) => translate(locale, k)
   const f = (id: string, label: string, props: Record<string, unknown> = {}) => (
@@ -42,6 +46,7 @@ export const ProductForm = ({
   )
   const select = 'min-h-11 rounded-control border border-line bg-surface px-3'
   const tabs = product && contentToText(product.content)
+  const aiLabels = { working: t('ai.write.working'), undo: t('ai.write.undo') }
   return (
     <ActionForm action={saveProduct} className="grid gap-5 lg:grid-cols-[1fr_360px]">
       {product && <input type="hidden" name="id" value={product.id} />}
@@ -67,6 +72,34 @@ export const ProductForm = ({
               defaultValue={product?.description}
               className="rounded-control border border-line bg-surface p-3"
             />
+            {ai && (
+              <div className="flex flex-wrap gap-2">
+                <AiWrite
+                  task="description"
+                  text="description"
+                  name="name"
+                  targets={['description']}
+                  to={locale}
+                  label={t('ai.write.description')}
+                  labels={aiLabels}
+                />
+                <AiWrite
+                  task="translate"
+                  text="description"
+                  targets={['description']}
+                  to="bn"
+                  label={t('ai.write.toBn')}
+                  labels={aiLabels}
+                />
+                <AiWrite
+                  task="translate"
+                  text="description"
+                  targets={['description']}
+                  label={t('ai.write.toEn')}
+                  labels={aiLabels}
+                />
+              </div>
+            )}
           </div>
         </Card>
         <Card className="flex flex-col gap-4">
@@ -99,6 +132,17 @@ export const ProductForm = ({
             defaultValue: product?.seoDescription ?? '',
             maxLength: 170,
           })}
+          {ai && (
+            <AiWrite
+              task="seo"
+              text="description"
+              name="name"
+              targets={['seoTitle', 'seoDescription']}
+              to={locale}
+              label={t('ai.write.seo')}
+              labels={aiLabels}
+            />
+          )}
         </Card>
       </div>
       <div className="flex flex-col gap-5">

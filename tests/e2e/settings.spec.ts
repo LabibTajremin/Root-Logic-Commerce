@@ -3485,3 +3485,83 @@ test('chat-to-order: the assistant prepares, the shopper confirms with a code (I
   await page.getByTestId('feature-aiChat').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-aiChat')).toContainText('Premium')
 })
+
+test('writing help: description, SEO, translation and landing text with Undo (I6)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(120_000)
+  const id = uid()
+  const tea = `Tea ${id}`
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  // Earlier tests may have left these on; switch on whatever is still off.
+  const ensureOn = async (feature: string) => {
+    await page.goto('/admin/plan')
+    const plan = page.getByTestId(`feature-${feature}`)
+    if (await plan.getByRole('button', { name: 'Grant' }).isVisible())
+      await plan.getByRole('button', { name: 'Grant' }).click()
+    await expect(plan).toContainText('Included')
+    await page.goto('/admin/features')
+    const mod = page.getByTestId(`module-${feature}`)
+    if (await mod.getByRole('button', { name: 'Turn on' }).isVisible())
+      await mod.getByRole('button', { name: 'Turn on' }).click()
+    await expect(mod.getByRole('button', { name: 'Turn off' })).toBeVisible()
+  }
+  await createProduct(page, { name: tea, price: '250', stock: '9' })
+  await editProduct(page, tea)
+  // Off until "Do it with AI" is on.
+  await expect(page.getByRole('button', { name: 'Write with AI' })).toHaveCount(0)
+  await ensureOn('aiAdmin')
+  await editProduct(page, tea)
+  const description = page.getByRole('textbox', { name: 'Description', exact: true })
+  await description.fill('')
+  await page.getByLabel('Product name', { exact: true }).fill('')
+  await page.getByRole('button', { name: 'Write with AI' }).click()
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Type a name or some notes first' }),
+  ).toBeVisible()
+  await page.getByLabel('Product name', { exact: true }).fill(tea)
+  await description.fill('fresh leaves from Sylhet')
+  await page.getByRole('button', { name: 'Write with AI' }).click()
+  await expect(description).toHaveValue(`${tea} — fresh leaves from Sylhet.`)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(description).toHaveValue('fresh leaves from Sylhet')
+  await page.getByRole('button', { name: 'Translate to বাংলা' }).click()
+  await expect(description).toHaveValue('[বাংলা] fresh leaves from Sylhet')
+  await page.getByRole('button', { name: 'Translate to English' }).click()
+  await expect(description).toHaveValue('[English] [বাংলা] fresh leaves from Sylhet')
+  await page.getByRole('button', { name: 'Write SEO with AI' }).click()
+  await expect(page.getByLabel('SEO title')).toHaveValue(`${tea} | Buy online`)
+  await expect(page.getByLabel('Meta description')).toHaveValue(
+    `Order ${tea} with cash on delivery.`,
+  )
+  await a11y()
+  // The answer is a draft: Save keeps it.
+  await page.getByRole('button', { name: 'Save' }).first().click()
+  await expect(page).toHaveURL(/\/admin\/products$/)
+  await editProduct(page, tea)
+  await expect(page.getByLabel('SEO title')).toHaveValue(`${tea} | Buy online`)
+
+  await ensureOn('landingPages')
+  await page.goto('/admin/landing')
+  await page.getByRole('combobox', { name: 'Product', exact: true }).selectOption({ label: tea })
+  await page.getByLabel('Page title').fill(`Tea offer ${id}`)
+  await page.getByLabel(/^Address \(after/).fill(slug(`tea ${id}`))
+  await page.getByRole('button', { name: 'Create page' }).click()
+  await page.waitForURL(/\/admin\/landing\/[0-9a-f-]{36}$/)
+  const banner = page.getByRole('textbox', { name: 'Top banner — text' })
+  await banner.fill('Fresh tea every morning')
+  await page.getByRole('button', { name: 'Write another way (AI)' }).first().click()
+  await expect(banner).toHaveValue('Fresh take: Fresh tea every morning')
+  await banner.fill('please refuse this')
+  await page.getByRole('button', { name: 'Write another way (AI)' }).first().click()
+  await expect(page.getByRole('alert').filter({ hasText: 'could not write this' })).toBeVisible()
+
+  await page.goto('/admin/ai/usage')
+  await expect(page.getByTestId('ai-copy')).toContainText(/\d+ of 200 this month/)
+  await page.goto('/admin/features')
+  await page.getByTestId('module-aiAdmin').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-aiAdmin').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-aiAdmin')).toContainText('Premium')
+})

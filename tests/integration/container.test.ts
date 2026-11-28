@@ -45,6 +45,7 @@ describe('container', () => {
       'aiUsage',
       'bus',
       'catalog',
+      'copy',
       'coupons',
       'courier',
       'drafts',

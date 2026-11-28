@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'Edit product' }
 export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!isUuid(id)) notFound()
-  const { catalog, store, locale, t } = await adminContext('products.manage')
+  const { catalog, features, store, locale, t } = await adminContext('products.manage')
   const product = await catalog.getProduct(store.id, id)
   if (!product) notFound()
   return (
@@ -24,6 +24,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
         charts={await catalog.listSizeCharts(store.id)}
         others={(await catalog.listProducts(store.id)).filter((o) => o.id !== product.id)}
         locale={locale}
+        ai={await features.isOn(store.id, 'aiAdmin')}
       />
       <ProductImages productId={product.id} />
       <ProductVariants

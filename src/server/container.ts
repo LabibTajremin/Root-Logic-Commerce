@@ -5,9 +5,11 @@ import { createCatalog } from '@/modules/catalog'
 import { createLanding } from '@/modules/landing'
 import { createReels } from '@/modules/promotions'
 import { createNewsletter } from '@/modules/newsletter'
-import { createAiUsage, createKnowledge, createShopChat } from '@/modules/ai'
+import { createAiUsage, createCopy, createKnowledge, createShopChat } from '@/modules/ai'
 import { createAnthropicChat } from '@/infrastructure/ai/anthropic-chat'
 import { createScriptedChat } from '@/infrastructure/ai/scripted-chat'
+import { createAnthropicText } from '@/infrastructure/ai/anthropic-text'
+import { createScriptedText } from '@/infrastructure/ai/scripted-text'
 import { createKnowledgeRepo } from '@/infrastructure/db/repositories/knowledge-repo'
 import { createShopLookups } from './shop-lookups'
 import { createInsights } from '@/modules/insights'
@@ -247,6 +249,13 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     features,
     aiUsage,
     knowledge,
+    copy: createCopy({
+      model:
+        config.aiTransport === 'log'
+          ? createScriptedText()
+          : createAnthropicText({ model: config.aiChatModel }),
+      usage: aiUsage,
+    }),
     shopChat: createShopChat({
       model:
         config.aiTransport === 'log'

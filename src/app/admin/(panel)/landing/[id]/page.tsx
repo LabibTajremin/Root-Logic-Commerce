@@ -6,6 +6,7 @@ import { isUuid } from '@/modules/shared'
 import { currentSettings } from '@/server/request'
 import { ActionForm } from '@/ui/action-form'
 import { Card } from '@/ui/primitives'
+import { AiWrite } from '../../ai/ai-write'
 import { adminContext } from '../../context'
 import { deleteLanding, saveLanding } from '../actions'
 
@@ -22,7 +23,7 @@ type Props = { params: Promise<{ id: string }> }
 /** H5: every block of the page in order — show or hide it, move it, change its words. */
 export default async function EditLanding({ params }: Props) {
   const { id } = await params
-  const [{ t, landing, store }, { business }] = await Promise.all([
+  const [{ t, landing, store, features }, { business }] = await Promise.all([
     adminContext('settings.manage'),
     currentSettings(),
   ])
@@ -35,11 +36,24 @@ export default async function EditLanding({ params }: Props) {
       <input name={name} type={type} defaultValue={value} className={field} />
     </label>
   )
-  const area = (name: string, label: string, value: string) => (
-    <label className="flex flex-col gap-1.5 text-sm font-semibold">
-      {label}
-      <textarea name={name} defaultValue={value} rows={3} className={`${field} py-2`} />
-    </label>
+  // I6: "Write another way" under block texts, while "Do it with AI" is on.
+  const ai = await features.isOn(store.id, 'aiAdmin')
+  const area = (name: string, label: string, value: string, rewrite = false) => (
+    <div className="flex flex-col gap-1.5">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
+        {label}
+        <textarea id={name} name={name} defaultValue={value} rows={3} className={`${field} py-2`} />
+      </label>
+      {ai && rewrite && (
+        <AiWrite
+          task="rewrite"
+          text={name}
+          targets={[name]}
+          label={t('ai.write.rewrite')}
+          labels={{ working: t('ai.write.working'), undo: t('ai.write.undo') }}
+        />
+      )}
+    </div>
   )
   const url = `/${business.landing.prefix}/${page.slug}`
   return (
@@ -126,7 +140,7 @@ export default async function EditLanding({ params }: Props) {
                 {b.kind === 'price' &&
                   input(k('endsAt'), t('landing.endsAt'), local(b.endsAt), 'datetime-local')}
               </div>
-              {area(k('text'), t('landing.blockText', { block: name }), b.text)}
+              {area(k('text'), t('landing.blockText', { block: name }), b.text, true)}
               {['whyUs', 'benefits', 'comparison', 'faq'].includes(b.kind) &&
                 area(k('items'), t('landing.items', { block: name }), b.items.join('\n'))}
               {b.kind === 'packs' && (

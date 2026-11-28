@@ -6,7 +6,7 @@ import { ProductForm } from '../product-form'
 export const metadata: Metadata = { title: 'New product' }
 
 export default async function NewProduct() {
-  const { catalog, store, locale, t } = await adminContext('products.manage')
+  const { catalog, features, store, locale, t } = await adminContext('products.manage')
   return (
     <>
       <h1 className="font-heading text-3xl">{t('products.new')}</h1>
@@ -16,6 +16,7 @@ export default async function NewProduct() {
         charts={await catalog.listSizeCharts(store.id)}
         others={await catalog.listProducts(store.id)}
         locale={locale}
+        ai={await features.isOn(store.id, 'aiAdmin')}
       />
       <Card className="flex flex-col gap-2">
         <h2 className="font-semibold">{t('media.title')}</h2>

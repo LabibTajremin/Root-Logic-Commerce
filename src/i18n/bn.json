@@ -1501,5 +1501,14 @@
   "chat.order.confirm": "অর্ডার নিশ্চিত করুন",
   "chat.order.code": "যাচাই কোড",
   "chat.order.codeSent": "{{to}}-এ একটি কোড পাঠানো হয়েছে। এখানে লিখুন:",
-  "chat.order.placing": "আপনার অর্ডার হচ্ছে…"
+  "chat.order.placing": "আপনার অর্ডার হচ্ছে…",
+  "ai.write.working": "লিখছে…",
+  "ai.write.undo": "আগের লেখা ফেরত",
+  "ai.write.description": "এআই দিয়ে লিখুন",
+  "ai.write.toBn": "বাংলায় অনুবাদ",
+  "ai.write.toEn": "ইংরেজিতে অনুবাদ",
+  "ai.write.seo": "এআই দিয়ে এসইও লিখুন",
+  "ai.write.rewrite": "অন্যভাবে লিখুন (এআই)",
+  "error.ai.copy_empty": "আগে একটি নাম বা কিছু নোট লিখুন — এআই সেগুলো থেকে লেখে।",
+  "error.ai.refused": "এআই এটি লিখতে পারেনি। অন্য শব্দে চেষ্টা করুন।"
 }
