@@ -12,6 +12,7 @@ export const testConfig = (
   over: { entitlements?: ('seoPro' | 'removeBranding')[]; notifyLogFile?: string } = {},
 ) => ({
   entitlements: [],
+  aiBudgetUsd: 50,
   storage: {
     driver: 'local' as const,
     quotaBytes: 10 * 1024 ** 2,

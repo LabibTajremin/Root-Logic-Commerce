@@ -5,6 +5,7 @@ import { createCatalog } from '@/modules/catalog'
 import { createLanding } from '@/modules/landing'
 import { createReels } from '@/modules/promotions'
 import { createNewsletter } from '@/modules/newsletter'
+import { createAiUsage } from '@/modules/ai'
 import { createInsights } from '@/modules/insights'
 import { createPromotions } from '@/modules/promotions'
 import { createMedia } from '@/modules/media'
@@ -31,6 +32,7 @@ import { createCatalogRepo } from '@/infrastructure/db/repositories/catalog-repo
 import { createLandingRepo } from '@/infrastructure/db/repositories/landing-repo'
 import { createReelsRepo } from '@/infrastructure/db/repositories/reels-repo'
 import { createSubscribersRepo } from '@/infrastructure/db/repositories/subscribers-repo'
+import { createAiUsageRepo } from '@/infrastructure/db/repositories/ai-usage-repo'
 import { createBannersRepo } from '@/infrastructure/db/repositories/banners-repo'
 import { createInsightsRepo } from '@/infrastructure/db/repositories/insights-repo'
 import { createMediaRepo } from '@/infrastructure/db/repositories/media-repo'
@@ -63,6 +65,7 @@ type Deps = {
   config: Pick<
     AppConfig,
     | 'entitlements'
+    | 'aiBudgetUsd'
     | 'storage'
     | 'mediaDir'
     | 's3'
@@ -96,6 +99,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
   const orders = createOrders({ repo: createOrdersRepo(db), bus, coupons, fraud })
   const secrets = createSecretBox(config.settingsKey)
   const plans = createPlans({ repo: createEntitlementsRepo(db), configured: config.entitlements })
+  const features = createFeatures({ repo: createFeaturesRepo(db), plans })
   const storeSettings = (storeId: string) => settings.get(storeId, { storeName: config.store.name })
   const deliver = createDeliver({
     mode: config.messagesTransport,
@@ -224,7 +228,14 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     coupons,
     stock: createStock({ repo: createStockRepo(db) }),
     plans,
-    features: createFeatures({ repo: createFeaturesRepo(db), plans }),
+    features,
+    aiUsage: createAiUsage({
+      repo: createAiUsageRepo(db),
+      // A module the owner switched off is as closed as one never bought (J5).
+      isOn: features.isOn,
+      imagePro: (storeId) => plans.has(storeId, 'aiImagePro'),
+      budgetUsd: config.aiBudgetUsd,
+    }),
     pages: createPages({ repo: createPagesRepo(db) }),
     landing: createLanding({
       repo: createLandingRepo(db),

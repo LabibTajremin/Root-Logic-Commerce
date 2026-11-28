@@ -42,6 +42,7 @@ describe('container', () => {
     expect(Object.keys(c).sort()).toEqual([
       'access',
       'activity',
+      'aiUsage',
       'bus',
       'catalog',
       'coupons',

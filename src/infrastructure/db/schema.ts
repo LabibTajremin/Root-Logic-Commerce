@@ -18,6 +18,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import type { ProductContent, ProductOptions, VariantOptions } from '@/modules/catalog'
 import type { LandingBlock, LandingDesign } from '@/modules/landing'
+import type { AiFeature } from '@/modules/ai'
 
 const id = () => uuid().primaryKey().defaultRandom()
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
@@ -876,4 +877,30 @@ export const subscribers = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('subscribers_store_contact_uq').on(t.storeId, t.contact)],
+)
+
+// I7: one row per store, AI feature and month (Bangladesh time).
+export const aiUsage = pgTable(
+  'ai_usage',
+  {
+    storeId: storeId(),
+    feature: text().$type<AiFeature>().notNull(),
+    period: text().notNull(),
+    units: integer().notNull().default(0),
+    inputTokens: bigint({ mode: 'number' }).notNull().default(0),
+    outputTokens: bigint({ mode: 'number' }).notNull().default(0),
+    costMicros: bigint({ mode: 'number' }).notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.feature, t.period] })],
+)
+
+// I7: a store's own monthly cap set by SUPER_ADMIN (no row = plan default).
+export const aiQuotas = pgTable(
+  'ai_quotas',
+  {
+    storeId: storeId(),
+    feature: text().$type<AiFeature>().notNull(),
+    monthlyCap: integer().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.feature] })],
 )
