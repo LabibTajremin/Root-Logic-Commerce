@@ -3092,7 +3092,8 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await expect(dialog).toHaveAccessibleName(`Welcome ${id}`)
   await expect(dialog.getByRole('link', { name: 'Shop now' })).toHaveAttribute('href', '/search')
   await dialog.getByRole('button', { name: 'Close' }).click()
-  await expect(dialog).toHaveCount(0)
+  // Gone from the page, not just hidden: the shop's close handler has run.
+  await expect(page.locator('dialog[aria-label^="Welcome"]')).toHaveCount(0)
   // Seen today: the next fitting popup (newsletter, after 6 s) shows instead.
   await page.goto('/')
   await expect(dialog).toHaveAccessibleName(`News ${id}`, { timeout: 15_000 })
