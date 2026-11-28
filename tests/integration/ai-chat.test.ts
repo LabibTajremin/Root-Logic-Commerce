@@ -30,7 +30,14 @@ const setup = async () => {
         ...o,
       })
       .returning()
-  const [rose] = await add('Rose Attar', { costPrice: 50000, description: 'Pure rose oil' })
+  const perfume = await c.catalog.createCategory(store, { name: 'Perfume' })
+  const brand = await c.catalog.createBrand(store, { name: 'Ajmal' })
+  const [rose] = await add('Rose Attar', {
+    costPrice: 50000,
+    description: 'Pure rose oil',
+    categoryId: perfume.id,
+    brandId: brand.id,
+  })
   await add('Oud Attar', { options: [{ name: 'Size', values: ['3ml', '6ml'] }] })
   await add('Musk Draft', { status: 'draft' })
   await c.plans.grant(store, 'aiChat')
@@ -81,6 +88,7 @@ describe('shop chat (I1)', () => {
         [
           ['search_products', { query: 'attar' }],
           ['search_products', { query: 'zzzz' }],
+          ['search_products', { query: 'ajmal perfume' }],
           ['get_product', { slug: 'rose-attar' }],
           ['get_product', { slug: 'musk-draft' }],
           ['get_delivery_info', {}],
@@ -110,6 +118,7 @@ describe('shop chat (I1)', () => {
     const [
       found,
       none,
+      byKeyword,
       detail,
       draft,
       delivery,
@@ -129,6 +138,8 @@ describe('shop chat (I1)', () => {
       ]),
     )
     expect(none).toEqual([])
+    // Category and brand names count as words of the product.
+    expect(byKeyword).toEqual([expect.objectContaining({ slug: 'rose-attar' })])
     expect(detail).toMatchObject({ name: 'Rose Attar', description: 'Pure rose oil', options: [] })
     expect(draft).toEqual({ error: 'not found' })
     expect(delivery).toMatchObject({ freeAbove: null })
@@ -140,8 +151,8 @@ describe('shop chat (I1)', () => {
     expect(gone).toEqual({ error: 'not found' })
     expect([added, checkout]).toEqual([{ added: true }, { ok: true }])
     expect(r.refused).toBe(false)
-    expect(r.actions.map((a) => a.type)).toEqual(['products', 'cart', 'checkout'])
-    expect(r.actions[1]).toEqual({
+    expect(r.actions.map((a) => a.type)).toEqual(['products', 'products', 'cart', 'checkout'])
+    expect(r.actions[2]).toEqual({
       type: 'cart',
       item: {
         id: rose.id,

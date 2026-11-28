@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { ChatAction, ChatProduct } from '@/modules/ai/client'
+import type { ChatAction, ChatProduct } from '@/modules/ai'
 import { Icon } from '@/ui/icon'
 import { added } from './cart-buttons'
 import { openCart } from './cart-store'
@@ -58,8 +58,8 @@ export const ShopChat = ({
       setOpen(true)
     }
     sync()
+    // Lives in the layout, which never unmounts: the listener needs no cleanup.
     addEventListener('hashchange', sync)
-    return () => removeEventListener('hashchange', sync)
   }, [])
   useEffect(() => {
     if (!open) return

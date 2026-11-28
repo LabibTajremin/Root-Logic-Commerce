@@ -13,8 +13,13 @@ const usage = {
   cache_read_input_tokens: 50,
   cache_creation_input_tokens: null,
 }
-const message = (stop: string, content: unknown[]) =>
-  ({ model: 'claude-opus-5-5', stop_reason: stop, content, usage }) as unknown as BetaMessage
+const message = (stop: string, content: unknown[], written: number | null = null) =>
+  ({
+    model: 'claude-opus-5-5',
+    stop_reason: stop,
+    content,
+    usage: { ...usage, cache_creation_input_tokens: written },
+  }) as unknown as BetaMessage
 
 /** Plays back one message per round, and keeps every request. */
 const client = (replies: BetaMessage[]) => {
@@ -54,7 +59,7 @@ describe('Claude chat adapter (I1, spec §14)', () => {
         { type: 'tool_use', id: 'b', name: 'search_products', input: { query: '' } },
         { type: 'tool_use', id: 'c', name: 'delete_shop', input: {} },
       ]),
-      message('end_turn', [{ type: 'text', text: 'We have none.' }]),
+      message('end_turn', [{ type: 'text', text: 'We have none.' }], 30),
     ])
     const text: string[] = []
     const r = await createAnthropicChat({ client: c, model: 'claude-opus-5-5' }).converse({
@@ -68,7 +73,7 @@ describe('Claude chat adapter (I1, spec §14)', () => {
     expect(r).toEqual({
       model: 'claude-opus-5-5',
       refused: false,
-      usage: { input: 200, output: 40, cacheRead: 100, cacheWrite: 0 },
+      usage: { input: 200, output: 40, cacheRead: 100, cacheWrite: 30 },
     })
     expect(ran).toEqual([{ query: 'attar' }])
     const first = sent[0]!

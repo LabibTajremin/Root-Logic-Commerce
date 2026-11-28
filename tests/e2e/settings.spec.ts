@@ -3340,7 +3340,6 @@ test('AI shop assistant: knowledge, streamed answers, products, cart and checkou
   expect(await bad.text()).toContain('Please type a message.')
 
   await page.goto('/')
-  await page.evaluate(() => sessionStorage.setItem('rlc-chat', '{broken'))
   const chat = page.getByRole('dialog', { name: 'Shop assistant' })
   const log = chat.getByRole('log')
   const ask = async (q: string) => {
@@ -3405,6 +3404,11 @@ test('AI shop assistant: knowledge, streamed answers, products, cart and checkou
   await log.getByRole('button', { name: 'Order now' }).last().click()
   await page.waitForURL(/\/checkout$/)
   await expect(page.getByRole('main')).toContainText(tea)
+  // A chat saved in a form this version can't read starts over.
+  await page.evaluate(() => sessionStorage.setItem('rlc-chat', '{broken'))
+  await page.goto('/#ask')
+  await expect(log).toContainText('Ask me about products')
+  await expect(log).not.toContainText('Added')
 
   await page.goto('/admin/features')
   await page.getByTestId('module-aiChat').getByRole('button', { name: 'Turn off' }).click()

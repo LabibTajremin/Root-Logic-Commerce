@@ -107,7 +107,6 @@ export const storefront = cache(async () => {
     promotions: container.promotions,
     reels: container.reels,
     newsletter: container.newsletter,
-    shopChat: container.shopChat,
     limits: container.limits,
   }
 })
