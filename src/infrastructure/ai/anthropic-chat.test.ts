@@ -13,12 +13,17 @@ const usage = {
   cache_read_input_tokens: 50,
   cache_creation_input_tokens: null,
 }
-const message = (stop: string, content: unknown[], written: number | null = null) =>
+const message = (
+  stop: string,
+  content: unknown[],
+  written: number | null = null,
+  read: number | null = 50,
+) =>
   ({
     model: 'claude-opus-5-5',
     stop_reason: stop,
     content,
-    usage: { ...usage, cache_creation_input_tokens: written },
+    usage: { ...usage, cache_read_input_tokens: read, cache_creation_input_tokens: written },
   }) as unknown as BetaMessage
 
 /** Plays back one message per round, and keeps every request. */
@@ -128,7 +133,7 @@ describe('Claude chat adapter (I1, spec §14)', () => {
       })
       return { p, sent }
     }
-    const refused = run([message('refusal', [])])
+    const refused = run([message('refusal', [], null, null)])
     expect(await refused.p).toMatchObject({ refused: true })
     expect(refused.sent[0]!.system).toEqual([
       { type: 'text', text: 'R', cache_control: { type: 'ephemeral' } },
