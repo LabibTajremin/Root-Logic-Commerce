@@ -1,0 +1,10 @@
+import type { ImageGenPort } from '@/modules/ai'
+
+/** AI_TRANSPORT=log (dev/e2e): "generates" by returning the product picture as it is. */
+export const createScriptedImage = (): ImageGenPort => ({
+  async compose({ prompt, product }) {
+    // Stands in for the provider failing (a product named "provider down …").
+    if (prompt.toLowerCase().includes('provider down')) throw new Error('scripted provider down')
+    return product
+  },
+})

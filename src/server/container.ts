@@ -11,6 +11,7 @@ import {
   createCopy,
   createKnowledge,
   createShopChat,
+  createTryOn,
 } from '@/modules/ai'
 import { createAnthropicChat } from '@/infrastructure/ai/anthropic-chat'
 import { createScriptedChat } from '@/infrastructure/ai/scripted-chat'
@@ -19,6 +20,10 @@ import { createScriptedText } from '@/infrastructure/ai/scripted-text'
 import { createScriptedAssistant } from '@/infrastructure/ai/scripted-assistant'
 import { createAiActionsRepo } from '@/infrastructure/db/repositories/ai-actions-repo'
 import { createAdminLookups } from './admin-lookups'
+import { cleanPhoto } from '@/infrastructure/ai/photo'
+import { createGeminiImage } from '@/infrastructure/ai/gemini-image'
+import { createScriptedImage } from '@/infrastructure/ai/scripted-image'
+import { createVisitorTriesRepo } from '@/infrastructure/db/repositories/visitor-tries-repo'
 import { createKnowledgeRepo } from '@/infrastructure/db/repositories/knowledge-repo'
 import { createShopLookups } from './shop-lookups'
 import { createInsights } from '@/modules/insights'
@@ -83,6 +88,9 @@ type Deps = {
     | 'aiBudgetUsd'
     | 'aiTransport'
     | 'aiChatModel'
+    | 'geminiApiKey'
+    | 'aiImageModel'
+    | 'aiImageCostUsd'
     | 'storage'
     | 'mediaDir'
     | 's3'
@@ -126,6 +134,20 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
   })
   const knowledge = createKnowledge({ repo: createKnowledgeRepo(db) })
   const stock = createStock({ repo: createStockRepo(db) })
+  const media = createMedia({
+    repo: createMediaRepo(db),
+    storage: {
+      local: () => createLocalStorage(config.mediaDir, config.storage.minFreeDiskBytes),
+      s3: () => createS3Storage(config.s3),
+      gdrive: () => unavailableStorage('gdrive'),
+    }[config.storage.driver](),
+    images: sharpImages,
+    drive: createDrive(),
+    quotaBytes: config.storage.quotaBytes,
+    videoMaxBytes: config.storage.videoMaxBytes,
+    newId: randomUUID,
+  })
+
   const catalog = createCatalog({
     repo: createCatalogRepo(db),
     shortId: () => randomBytes(3).toString('hex'),
@@ -268,6 +290,22 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
       actions: createAiActionsRepo(db),
       admin: createAdminLookups({ catalog, orders, insights, stock, settings: storeSettings }),
     }),
+    tryOn: createTryOn({
+      gen:
+        config.aiTransport === 'log'
+          ? createScriptedImage()
+          : createGeminiImage({ apiKey: config.geminiApiKey, model: config.aiImageModel }),
+      usage: aiUsage,
+      visitors: createVisitorTriesRepo(db),
+      async productPicture(storeId, productId) {
+        const p = await catalog.getProduct(storeId, productId)
+        const first = p?.status === 'active' && (await media.forProducts(storeId, [p.id]))[0]
+        const pic = first && (await media.read(storeId, first.media.id, 1024))
+        return pic ? { data: Buffer.from(pic.data), type: pic.type, name: p!.name } : null
+      },
+      clean: cleanPhoto,
+      costUsd: config.aiImageCostUsd,
+    }),
     copy: createCopy({
       model:
         config.aiTransport === 'log'
@@ -297,19 +335,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     activity,
     settings,
     access: createAccess({ repo: createUsersRepo(db), hash: hashPassword }),
-    media: createMedia({
-      repo: createMediaRepo(db),
-      storage: {
-        local: () => createLocalStorage(config.mediaDir, config.storage.minFreeDiskBytes),
-        s3: () => createS3Storage(config.s3),
-        gdrive: () => unavailableStorage('gdrive'),
-      }[config.storage.driver](),
-      images: sharpImages,
-      drive: createDrive(),
-      quotaBytes: config.storage.quotaBytes,
-      videoMaxBytes: config.storage.videoMaxBytes,
-      newId: randomUUID,
-    }),
+    media,
     otp: createOtp({
       repo: createOtpRepo(db),
       send: deliver,

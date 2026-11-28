@@ -72,6 +72,7 @@ describe('container', () => {
       'shopChat',
       'stock',
       'stores',
+      'tryOn',
     ])
   })
 

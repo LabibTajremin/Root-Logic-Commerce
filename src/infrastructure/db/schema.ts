@@ -927,3 +927,15 @@ export const aiActions = pgTable('ai_actions', {
   createdAt: createdAt(),
   doneAt: timestamp({ withTimezone: true }),
 })
+
+// I3: try-ons per visitor (a hashed device/IP key) per day.
+export const aiVisitorTries = pgTable(
+  'ai_visitor_tries',
+  {
+    storeId: storeId(),
+    visitor: text().notNull(),
+    day: text().notNull(),
+    tries: integer().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.visitor, t.day] })],
+)

@@ -15,6 +15,9 @@ export const testConfig = (
   aiBudgetUsd: 50,
   aiTransport: 'log' as const,
   aiChatModel: 'claude-opus-5-5',
+  geminiApiKey: undefined,
+  aiImageModel: 'gemini-2.5-flash-image',
+  aiImageCostUsd: 0.04,
   storage: {
     driver: 'local' as const,
     quotaBytes: 10 * 1024 ** 2,

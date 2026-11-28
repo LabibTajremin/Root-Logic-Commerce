@@ -74,6 +74,11 @@ const envSchema = z.object({
   AI_TRANSPORT: z.enum(['live', 'log']).default('live'),
   // Spec §14: Opus 5.5 by default; an owner may pick claude-haiku-5-5 for cost.
   AI_CHAT_MODEL: z.string().min(1).default('claude-opus-5-5'),
+  // I3 try-on pictures (Claude does not make images): Google Gemini's image model.
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  AI_IMAGE_MODEL: z.string().min(1).default('gemini-2.5-flash-image'),
+  // What one try-on picture costs, for the usage page and the global budget.
+  AI_IMAGE_COST_USD: z.coerce.number().min(0).default(0.04),
   AI_GLOBAL_MONTHLY_BUDGET_USD: z.coerce.number().min(0).default(50),
   // Bearer token Vercel Cron (or any scheduler) sends to /api/cron/outbox.
   CRON_SECRET: z.string().min(16).optional(),
@@ -142,6 +147,9 @@ export const loadConfig = (env: Record<string, string | undefined>, file: unknow
     aiBudgetUsd: e.data.AI_GLOBAL_MONTHLY_BUDGET_USD,
     aiTransport: e.data.AI_TRANSPORT,
     aiChatModel: e.data.AI_CHAT_MODEL,
+    geminiApiKey: e.data.GEMINI_API_KEY,
+    aiImageModel: e.data.AI_IMAGE_MODEL,
+    aiImageCostUsd: e.data.AI_IMAGE_COST_USD,
     hostingProfile: e.data.HOSTING_PROFILE,
     storeMode: e.data.STORE_MODE,
     defaultStoreSlug: e.data.DEFAULT_STORE_SLUG ?? f.data.store.slug,

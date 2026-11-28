@@ -232,6 +232,13 @@
       "when": 1795899826296,
       "tag": "0032_ai_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795903971862,
+      "tag": "0033_ai_visitor_tries",
+      "breakpoints": true
     }
   ]
 }

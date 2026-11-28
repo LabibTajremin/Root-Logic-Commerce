@@ -3645,3 +3645,67 @@ test('Do it with AI: answers as tables, changes only after Confirm (I5)', async 
   await page.getByTestId('feature-aiAdmin').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-aiAdmin')).toContainText('Premium')
 })
+
+test('try-on: consent, an AI preview, two a day, a failed try is not counted (I3)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(120_000)
+  const id = uid()
+  const [kurta, broken] = [`Kurta ${id}`, `Provider down ${id}`]
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  for (const name of [kurta, broken]) {
+    await createProduct(page, { name, price: '900', stock: '5' })
+    await editProduct(page, name)
+    await uploadPhoto(page)
+  }
+  const button = page.getByRole('button', { name: 'How will it look on me? (AI)' })
+  await page.goto(`/p/${slug(kurta)}`)
+  await expect(button).toHaveCount(0)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-aiImage').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-aiImage')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-aiImage').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-aiImage')).toContainText('On')
+
+  // A fresh browser for today's two tries (the shop counts per network address + browser).
+  await page.setExtraHTTPHeaders({ 'user-agent': `rlc-e2e ${id}` })
+  const dialog = page.getByRole('dialog', { name: 'See it on you' })
+  const make = async (file: { name: string; mimeType: string; buffer: Buffer }) => {
+    await dialog.getByLabel(/I agree to send this photo/).check()
+    await dialog.getByLabel('Your photo (or a photo of your room)').setInputFiles(file)
+    await dialog.getByRole('button', { name: 'Make my preview' }).click()
+  }
+  const preview = dialog.getByRole('img', { name: /^AI preview/ })
+  await page.goto(`/p/${slug(broken)}`)
+  await page.waitForLoadState('networkidle')
+  await button.click()
+  await make(await photo('#aa5533'))
+  await expect(dialog.getByRole('alert')).toContainText('Something went wrong')
+
+  await page.goto(`/p/${slug(kurta)}`)
+  await page.waitForLoadState('networkidle')
+  await button.click()
+  await a11y()
+  await make({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not an image') })
+  await expect(dialog.getByRole('alert')).toContainText('Please choose a photo')
+  await make(await photo('#aa5533'))
+  await expect(preview).toBeVisible()
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await make(await photo('#335577'))
+  await expect(preview).toBeVisible()
+  await make(await photo('#557733'))
+  await expect(dialog.getByRole('alert')).toContainText("You have used today's previews")
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.setExtraHTTPHeaders({})
+
+  await page.goto('/admin/ai/usage')
+  await expect(page.getByTestId('ai-image')).toContainText(/\d+ of 20 pictures this month/)
+  await page.goto('/admin/features')
+  await page.getByTestId('module-aiImage').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-aiImage').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-aiImage')).toContainText('Premium')
+})

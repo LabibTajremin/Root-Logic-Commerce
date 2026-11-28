@@ -17,6 +17,7 @@ import { Reels } from '../../reels/reels'
 import { ScreenshotStrip } from '../../screenshot-strip'
 import { TrustStrip } from '../../trust-strip'
 import { SizeChartButton } from './size-chart'
+import { TryOn } from './try-on'
 import { VariantPicker } from './variant-picker'
 import { variantLabel } from '@/modules/catalog'
 
@@ -211,6 +212,21 @@ export default async function ProductPage({ params }: Props) {
               <QtyBuy item={item} max={p.stock} qtyLabel={t('shop.qty')} paths={paths} />
             )}
           </>
+        )}
+        {on('aiImage') && images.length > 0 && (
+          <TryOn
+            productId={p.id}
+            labels={{
+              open: t('tryOn.open'),
+              title: t('tryOn.title'),
+              consent: t('tryOn.consent'),
+              photo: t('tryOn.photo'),
+              make: t('tryOn.make'),
+              wait: t('tryOn.wait'),
+              result: t('tryOn.result'),
+              close: t('common.close'),
+            }}
+          />
         )}
         {chart && (
           <SizeChartButton

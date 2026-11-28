@@ -1521,5 +1521,16 @@
   "ai.assistant.chipSales": "How were sales today?",
   "ai.assistant.chipStock": "Which products are low stock?",
   "ai.assistant.chipPending": "Show pending orders",
-  "error.ai.action_gone": "This change was already done or cancelled."
+  "error.ai.action_gone": "This change was already done or cancelled.",
+  "tryOn.open": "How will it look on me? (AI)",
+  "tryOn.title": "See it on you",
+  "tryOn.consent": "I agree to send this photo to make one AI preview. The shop does not keep it.",
+  "tryOn.photo": "Your photo (or a photo of your room)",
+  "tryOn.make": "Make my preview",
+  "tryOn.wait": "Making your preview… {{s}} s (usually 30–40 s)",
+  "tryOn.result": "AI preview — the real product may look a little different",
+  "error.ai.consent": "Please tick the box to agree first.",
+  "error.ai.photo": "Please choose a photo (JPG or PNG, up to 8 MB).",
+  "error.ai.no_product_picture": "This product has no photo to try on yet.",
+  "error.ai.visitor_cap": "You have used today's previews. Please try again tomorrow."
 }
