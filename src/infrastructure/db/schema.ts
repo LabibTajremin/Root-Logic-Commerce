@@ -360,6 +360,8 @@ export const customers = pgTable(
     phone: text().notNull(),
     name: text().notNull(),
     email: text(),
+    // F7: the owner's labels, e.g. "vip", "wholesale".
+    tags: text().array().notNull().default([]),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('customers_store_phone_uq').on(t.storeId, t.phone)],
@@ -938,4 +940,37 @@ export const aiVisitorTries = pgTable(
     tries: integer().notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.storeId, t.visitor, t.day] })],
+)
+
+// F7: the owner's notes on a customer.
+export const customerNotes = pgTable(
+  'customer_notes',
+  {
+    id: id(),
+    storeId: storeId(),
+    customerId: uuid()
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    text: text().notNull(),
+    createdBy: uuid(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('customer_notes_customer_idx').on(t.customerId)],
+)
+
+// F5: "call back on Friday" — a reminder on a customer or an order.
+export const followUps = pgTable(
+  'follow_ups',
+  {
+    id: id(),
+    storeId: storeId(),
+    customerId: uuid().references(() => customers.id, { onDelete: 'cascade' }),
+    orderId: uuid().references(() => orders.id, { onDelete: 'cascade' }),
+    dueOn: date({ mode: 'string' }).notNull(),
+    note: text().notNull(),
+    done: boolean().notNull().default(false),
+    createdBy: uuid(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('follow_ups_store_due_idx').on(t.storeId, t.done, t.dueOn)],
 )

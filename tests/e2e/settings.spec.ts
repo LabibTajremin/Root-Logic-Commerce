@@ -3718,3 +3718,90 @@ test('try-on: consent, an AI preview, two a day, a failed try is not counted (I3
   await page.getByTestId('feature-aiImage').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-aiImage')).toContainText('Premium')
 })
+
+test('customers and follow-ups: numbers, tags, notes, reminders, block (F7, F5)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(120_000)
+  const id = uid()
+  const ghee = `Ghee ${id}`
+  const phone = `017${Date.now().toString().slice(-8)}`
+  const saved = () =>
+    expect(page.getByRole('status').filter({ hasText: 'Saved' }).last()).toBeVisible()
+  await signedIn(page)
+  await createProduct(page, { name: ghee, price: '400', stock: '9' })
+  await cartWith(page, ghee)
+  await fillCheckout(page, phone)
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+$/)
+  const no = (await page.getByTestId('order-no').textContent())!.replace('#', '')
+
+  await page.goto('/admin/customers?q=nobody-at-all')
+  await expect(page.getByText('No customers yet.', { exact: false })).toBeVisible()
+  await page.goto(`/admin/customers?q=${phone}`)
+  const row = page.getByTestId('customers').getByRole('row').filter({ hasText: phone })
+  await expect(row).toContainText('Rahim Uddin')
+  await a11y()
+  await row.getByRole('link', { name: 'Rahim Uddin' }).click()
+  await expect(page.getByTestId('customer-stats')).toContainText('Orders1')
+  await expect(page.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
+    'href',
+    `https://wa.me/88${phone}`,
+  )
+  await expect(page.getByText('Nothing to follow up.', { exact: false })).toBeVisible()
+  const profile = page.url()
+
+  await page.getByLabel(/Tags, separated by commas/).fill('VIP, wholesale')
+  await page.getByRole('button', { name: 'Save' }).first().click()
+  await saved()
+  await page.getByRole('textbox', { name: 'New note' }).fill('Prefers evening delivery')
+  await page.getByRole('button', { name: 'Add note' }).click()
+  await expect(page.getByTestId('notes')).toContainText('Prefers evening delivery')
+  await page.getByLabel('What to do').fill(`Call ${id} about the next jar`)
+  await page.getByRole('button', { name: 'Add follow-up' }).click()
+  const mine = page
+    .getByTestId('follow-ups')
+    .getByRole('listitem')
+    .filter({ hasText: `Call ${id}` })
+  await expect(mine).toContainText('Due')
+  await a11y()
+  // The menu (Full mode) shows how many are due.
+  await page.goto(`/admin/mode?to=pro&back=${encodeURIComponent('/admin/follow-ups')}`)
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Admin' })
+      .getByRole('link', { name: /^Follow-ups \(\d+\)$/ }),
+  ).toBeVisible()
+
+  await page.goto('/admin/customers?tag=vip')
+  await expect(page.getByTestId('customers')).toContainText(phone)
+  await expect(page.getByRole('combobox', { name: 'Tag' })).toHaveValue('vip')
+
+  await page.goto('/admin/follow-ups')
+  await expect(page.getByTestId('due-count')).toContainText(/\d+ due today or earlier/)
+  const item = page
+    .getByTestId('follow-ups')
+    .getByRole('listitem')
+    .filter({ hasText: `Call ${id}` })
+  await item.getByRole('button', { name: 'Done' }).click()
+  await expect(item).toHaveCount(0)
+  await page.getByRole('link', { name: 'Show done' }).click()
+  await item.getByRole('button', { name: 'Not done' }).click()
+  await expect(item).toHaveCount(0)
+  await page.getByRole('link', { name: 'Show open' }).click()
+  await expect(item).toBeVisible()
+
+  // A reminder on the order itself.
+  await page.goto(`/admin/orders?q=${no}`)
+  await page.getByRole('link', { name: new RegExp(`#${no}`) }).click()
+  await page.getByLabel('What to do').fill(`Check parcel ${id}`)
+  await page.getByRole('button', { name: 'Add follow-up' }).click()
+  await expect(page.getByTestId('follow-ups')).toContainText(`Check parcel ${id}`)
+
+  await page.goto(profile)
+  await page.getByLabel(/Why block this phone/).fill('Fake orders')
+  await page.getByRole('button', { name: 'Block this phone' }).click()
+  await expect(page.getByText('Blocked', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Block this phone' })).toHaveCount(0)
+})

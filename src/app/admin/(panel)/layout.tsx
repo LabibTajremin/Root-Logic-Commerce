@@ -24,13 +24,21 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   // Role AND tenant: a user of another store is treated as signed out here.
   if (!actor || !isAllowed(actor, 'orders.manage', store.id)) redirect('/admin/login')
   const [{ design }, { container }] = await Promise.all([currentSettings(), runtime()])
-  const notices = await container.notifications.poll(store.id)
+  const [notices, due] = await Promise.all([
+    container.notifications.poll(store.id),
+    container.crm.due(store.id),
+  ])
   const t = (k: string) => translate(locale, k)
   const saved = (await cookies()).get('admin-mode')?.value
   const mode = isAdminMode(saved) ? saved : 'simple'
   const groups: NavGroup[] = adminMenu(mode).map((g) => ({
     label: t(g.key),
-    items: g.items.map((i) => ({ href: i.href, label: t(i.key), icon: i.icon })),
+    items: g.items.map((i) => ({
+      href: i.href,
+      // F5: open follow-ups due today or earlier, as a count on the menu item.
+      label: i.href === '/admin/follow-ups' && due > 0 ? `${t(i.key)} (${due})` : t(i.key),
+      icon: i.icon,
+    })),
   }))
   const item = (href: string) => groups.flatMap((g) => g.items).find((i) => i.href === href)!
   const bottom: NavItem[] = [

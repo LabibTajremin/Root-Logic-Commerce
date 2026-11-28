@@ -11,6 +11,8 @@ import { CourierCard } from './courier-card'
 import { CourierScore } from '../courier-score'
 import { changeStatus, editShipping, recordReturn, restoreOrder, trashOrder } from '../actions'
 import { addBlock } from '../../fraud/actions'
+import { addFollowUp } from '../../customers/actions'
+import { FollowUps } from '../../follow-ups/follow-ups'
 import { TONE } from '../tone'
 
 export const metadata: Metadata = { title: 'Order' }
@@ -18,17 +20,18 @@ export const metadata: Metadata = { title: 'Order' }
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!isUuid(id)) notFound()
-  const { orders, features, fraud, store, t, money } = await adminContext('orders.manage')
+  const { orders, features, fraud, crm, store, t, money } = await adminContext('orders.manage')
   const o = await orders.getOrder(store.id, id)
   if (!o) notFound()
   const wa = `https://wa.me/88${o.shipPhone}`
-  const [returns, history, scores] = await Promise.all([
+  const [returns, history, scores, reminders] = await Promise.all([
     orders.listReturns(store.id, o.id),
     orders.history(store.id, o),
     // D2: the phone's courier record, with the premium module on.
     features
       .isOn(store.id, 'fraudCheck')
       .then((on) => (on ? fraud.scores(store.id, [o.shipPhone]) : null)),
+    crm.followUps(store.id, { open: true, orderId: id }),
   ])
   const itemName = new Map(o.items.map((i) => [i.id, lineName(i)]))
   const field = 'min-h-11 rounded-control border border-line bg-surface px-3 font-normal'
@@ -416,6 +419,38 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               <p className="text-sm text-muted">{o.note}</p>
             </Card>
           )}
+          <Card className="flex flex-col gap-3">
+            <h2 className="font-semibold">{t('followUps.title')}</h2>
+            <ActionForm
+              action={addFollowUp}
+              saved={t('common.saved')}
+              className="flex flex-col gap-2"
+            >
+              <input type="hidden" name="orderId" value={o.id} />
+              <label className="flex flex-col gap-1 text-sm font-semibold">
+                {t('followUps.due')}
+                <input
+                  name="dueOn"
+                  type="date"
+                  required
+                  defaultValue={crm.today()}
+                  className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm font-semibold">
+                {t('followUps.note')}
+                <input
+                  name="note"
+                  required
+                  className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
+                />
+              </label>
+              <button className="min-h-11 w-fit rounded-control border border-line px-3 text-sm font-semibold">
+                {t('followUps.add')}
+              </button>
+            </ActionForm>
+            <FollowUps items={reminders} today={crm.today()} t={t} />
+          </Card>
         </div>
       </div>
     </>

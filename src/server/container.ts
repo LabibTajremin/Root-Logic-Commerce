@@ -5,6 +5,8 @@ import { createCatalog } from '@/modules/catalog'
 import { createLanding } from '@/modules/landing'
 import { createReels } from '@/modules/promotions'
 import { createNewsletter } from '@/modules/newsletter'
+import { createCrm } from '@/modules/customers'
+import { createCrmRepo } from '@/infrastructure/db/repositories/crm-repo'
 import {
   createAiUsage,
   createAssistant,
@@ -259,6 +261,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     insights,
     promotions: createPromotions({ repo: createBannersRepo(db) }),
     reels: createReels({ repo: createReelsRepo(db) }),
+    crm: createCrm({ repo: createCrmRepo(db) }),
     newsletter: createNewsletter({ repo: createSubscribersRepo(db) }),
     // Per store + client IP, per process (spec §8: rate-limit checkout and tracking).
     limits: {
