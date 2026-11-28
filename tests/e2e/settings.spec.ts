@@ -3662,6 +3662,9 @@ test('try-on: consent, an AI preview, two a day, a failed try is not counted (I3
   const button = page.getByRole('button', { name: 'How will it look on me? (AI)' })
   await page.goto(`/p/${slug(kurta)}`)
   await expect(button).toHaveCount(0)
+  expect(
+    (await page.request.post('/api/ai/try-on', { multipart: { consent: 'on' } })).status(),
+  ).toBe(404)
   await page.goto('/admin/plan')
   await page.getByTestId('feature-aiImage').getByRole('button', { name: 'Grant' }).click()
   await expect(page.getByTestId('feature-aiImage')).toContainText('Included')
@@ -3669,6 +3672,11 @@ test('try-on: consent, an AI preview, two a day, a failed try is not counted (I3
   await page.getByTestId('module-aiImage').getByRole('button', { name: 'Turn on' }).click()
   await expect(page.getByTestId('module-aiImage')).toContainText('On')
 
+  // Nothing sent but the tick: answered with what is missing.
+  const bare = await page.request.post('/api/ai/try-on', {
+    multipart: { consent: 'on', productId: 'x' },
+  })
+  expect(await bare.json()).toEqual({ error: 'Please choose a photo (JPG or PNG, up to 8 MB).' })
   // A fresh browser for today's two tries (the shop counts per network address + browser).
   await page.setExtraHTTPHeaders({ 'user-agent': `rlc-e2e ${id}` })
   const dialog = page.getByRole('dialog', { name: 'See it on you' })
@@ -3691,6 +3699,7 @@ test('try-on: consent, an AI preview, two a day, a failed try is not counted (I3
   await make({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not an image') })
   await expect(dialog.getByRole('alert')).toContainText('Please choose a photo')
   await make(await photo('#aa5533'))
+  await expect(dialog.getByRole('status')).toContainText(/Making your preview… [1-9] s/)
   await expect(preview).toBeVisible()
   await expect(dialog.getByRole('alert')).toHaveCount(0)
   await make(await photo('#335577'))
