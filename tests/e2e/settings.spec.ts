@@ -3237,7 +3237,10 @@ test('AI usage & limits page (I7)', async ({ page, a11y }) => {
   await expect(chat).toContainText('Premium')
   await expect(chat).toContainText('0 of 1000 this month')
   await expect(page.getByTestId('ai-image')).toContainText('0 of 20 pictures this month')
-  await expect(chat.getByRole('link', { name: /Get more AI/ })).toHaveAttribute('href', '/admin/plan')
+  await expect(chat.getByRole('link', { name: /Get more AI/ })).toHaveAttribute(
+    'href',
+    '/admin/plan',
+  )
   await expect(page.getByTestId('ai-total')).toContainText('$0.00')
   // Only Root Logic Lab sees the shared budget and can change a shop's limits.
   await expect(page.getByTestId('ai-budget')).toHaveCount(0)
