@@ -3153,8 +3153,19 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await expect(page.getByRole('button', { name: 'Confirm order' })).toHaveCount(0)
   await page.clock.install()
   await page.goto('/')
-  await page.clock.fastForward(8_500)
   const toast = page.getByTestId('social-proof')
+  // The toast's first timer starts once the page has hydrated: step the clock until it shows.
+  const toastShows = () =>
+    expect
+      .poll(
+        async () => {
+          await page.clock.fastForward(1_000)
+          return toast.isVisible()
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true)
+  await toastShows()
   await expect(toast).toContainText('Rahim from Mirpur ordered')
   await page.locator('main a[href^="/p/"]').first().click()
   await page.waitForURL(/\/p\//)
@@ -3163,13 +3174,12 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await page.clock.fastForward(8_500)
   await expect(toast).toHaveCount(0)
   await page.goto('/')
-  await page.clock.fastForward(8_500)
-  await expect(toast).toBeVisible()
+  await toastShows()
   await page.clock.fastForward(6_000)
   await expect(toast).toHaveCount(0)
   for (let i = 0; i < 3; i++) await page.clock.fastForward(26_000)
   await page.goto('/')
-  await page.clock.fastForward(8_500)
+  await toastShows()
   await toast.getByRole('button', { name: 'Close' }).click()
   await expect(toast).toHaveCount(0)
   await page.reload()
