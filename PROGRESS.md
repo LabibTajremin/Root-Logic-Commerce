@@ -1,5 +1,5 @@
-IN_PROGRESS: Phase 15 (Marketing) — spec docs/BUILD_SPEC.md
-Now: Phase 15 — H1/H2/H3, H10, research UX pass, H5, A9+B11, B4 reels done 307c804 (full gate 373/373 at 100%). NEXT: B7 social proof, B8 popups, B13 newsletter — then close Phase 15.
+IN_PROGRESS: Phase 16 (AI) — spec docs/BUILD_SPEC.md
+Now: Phase 15 closed d43f379 (full gate 389/389 at 100%). NEXT: Phase 16 — I7 usage & limits first, then I1, I2, I6, I5, I3; record ImageGen provider in Decisions.
 
 ## Owner requests queued for J1 (design editor) — 2026-11-21
 - DONE: background sliders (cream→white, warm↔cool, midnight→black).
