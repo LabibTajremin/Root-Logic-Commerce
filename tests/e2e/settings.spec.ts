@@ -3808,3 +3808,64 @@ test('customers and follow-ups: numbers, tags, notes, reminders, block (F7, F5)'
   await expect(page.getByText('Blocked', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Block this phone' })).toHaveCount(0)
 })
+
+test('expenses: one-off and monthly with a receipt, month breakdown, net profit (G1)', async ({
+  page,
+  a11y,
+}) => {
+  const id = uid()
+  await signedIn(page)
+  await page.goto('/admin/expenses')
+  await a11y()
+  const add = async (o: {
+    category: string
+    amount: string
+    note: string
+    monthly?: boolean
+    receipt?: boolean
+  }) => {
+    await page.getByRole('combobox', { name: 'Category' }).selectOption({ label: o.category })
+    await page.getByLabel('Amount (৳)').fill(o.amount)
+    await page.getByLabel('Note (optional)').fill(o.note)
+    if (o.monthly) await page.getByLabel('Every month on this date').check()
+    if (o.receipt) await page.getByLabel('Receipt photo (optional)').setInputFiles(await photo())
+    await page.getByRole('button', { name: 'Add expense' }).click()
+    await expect(page.getByTestId('expenses')).toContainText(o.note)
+  }
+  await add({ category: 'Ads', amount: '500', note: `Boost ${id}`, receipt: true })
+  await add({ category: 'Rent', amount: '12000', note: `Shop rent ${id}`, monthly: true })
+  const boost = page
+    .getByTestId('expenses')
+    .getByRole('listitem')
+    .filter({ hasText: `Boost ${id}` })
+  await expect(boost).toContainText('৳500')
+  await expect(boost.getByRole('link', { name: 'Receipt' })).toHaveAttribute(
+    'href',
+    /^\/api\/media\/[0-9a-f-]{36}\/1024$/,
+  )
+  await expect(
+    page
+      .getByTestId('expenses')
+      .getByRole('listitem')
+      .filter({ hasText: `Shop rent ${id}` }),
+  ).toContainText('Monthly')
+  await expect(page.getByTestId('by-category')).toContainText('Rent')
+  await a11y()
+
+  await page.goto('/admin')
+  await expect(page.getByText('Net profit', { exact: true })).toBeVisible()
+  await expect(page.getByText('Expenses', { exact: true }).first()).toBeVisible()
+
+  // Clean up: the next run starts from its own numbers.
+  await page.goto('/admin/expenses')
+  for (const note of [`Boost ${id}`, `Shop rent ${id}`])
+    await page
+      .getByTestId('expenses')
+      .getByRole('listitem')
+      .filter({ hasText: note })
+      .getByRole('button', { name: 'Remove' })
+      .click()
+  await expect(
+    page.getByTestId('expenses').getByRole('listitem').filter({ hasText: id }),
+  ).toHaveCount(0)
+})

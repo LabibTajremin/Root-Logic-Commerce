@@ -1,9 +1,12 @@
+import type { Expenses } from '@/modules/expenses'
 import { groups, rangeKeys, type Insights } from '@/modules/insights'
 import { Button, Card, LockBadge } from '@/ui/primitives'
 
 type Search = { range?: string; from?: string; to?: string; group?: string }
 type Props = {
   insights: Insights
+  /** G1: subtracted from gross profit for the same range. */
+  expenses: Expenses
   storeId: string
   search: Search
   ga4InAdmin: boolean
@@ -13,10 +16,19 @@ type Props = {
 
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`
 
-export const InsightsPanel = async ({ insights, storeId, search, ga4InAdmin, t, money }: Props) => {
+export const InsightsPanel = async ({
+  insights,
+  expenses,
+  storeId,
+  search,
+  ga4InAdmin,
+  t,
+  money,
+}: Props) => {
   const key = rangeKeys.find((k) => k === search.range) ?? '30d'
   const report = await insights.report(storeId, key, search)
   const s = report.summary
+  const spent = await expenses.total(storeId, report.range.from, report.range.to)
   const kpis: [string, string][] = [
     ['visitors', String(s.visitors)],
     ['pageViews', String(s.pageViews)],
@@ -28,6 +40,8 @@ export const InsightsPanel = async ({ insights, storeId, search, ga4InAdmin, t, 
     ['revenue', money(s.revenue)],
     ['cost', money(s.cost)],
     ['grossProfit', money(s.grossProfit)],
+    ['expenses', money(spent)],
+    ['netProfit', money(s.grossProfit - spent)],
     ['aov', money(s.aov)],
     ['conversion', pct(s.conversion)],
   ]

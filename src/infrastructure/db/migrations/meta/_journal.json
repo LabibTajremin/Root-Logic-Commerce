@@ -246,6 +246,13 @@
       "when": 1795906739454,
       "tag": "0034_crm",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1795909447028,
+      "tag": "0035_expenses",
+      "breakpoints": true
     }
   ]
 }

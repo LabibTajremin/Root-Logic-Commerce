@@ -51,6 +51,7 @@ describe('container', () => {
       'courier',
       'crm',
       'drafts',
+      'expenses',
       'features',
       'fraud',
       'insights',

@@ -76,6 +76,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Search
       </div>
       <InsightsPanel
         insights={container.insights}
+        expenses={container.expenses}
         storeId={store.id}
         search={search}
         ga4InAdmin={ga4InAdmin}

@@ -55,6 +55,7 @@ export const menuGroups: MenuGroup[] = [
     items: [
       { href: '/admin/store', key: 'store.title', icon: 'store' },
       { href: '/admin/notifications', key: 'notices.title', icon: 'alert' },
+      { href: '/admin/expenses', key: 'nav.expenses', icon: 'receipt' },
       { href: '/admin/tracking', key: 'tracking.title', icon: 'trend' },
       { href: '/admin/messages', key: 'nav.messages', icon: 'chat' },
       { href: '/admin/users', key: 'nav.users', icon: 'users' },

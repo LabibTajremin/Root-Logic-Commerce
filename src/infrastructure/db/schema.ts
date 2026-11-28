@@ -19,6 +19,7 @@ import {
 import type { ProductContent, ProductOptions, VariantOptions } from '@/modules/catalog'
 import type { LandingBlock, LandingDesign } from '@/modules/landing'
 import type { AiActionKind, AiActionPayload, AiFeature } from '@/modules/ai'
+import type { ExpenseCategory } from '@/modules/expenses'
 
 const id = () => uuid().primaryKey().defaultRandom()
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
@@ -973,4 +974,21 @@ export const followUps = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('follow_ups_store_due_idx').on(t.storeId, t.done, t.dueOn)],
+)
+
+// G1: the shop's running costs.
+export const expenses = pgTable(
+  'expenses',
+  {
+    id: id(),
+    storeId: storeId(),
+    category: text().$type<ExpenseCategory>().notNull(),
+    amount: integer().notNull(),
+    spentOn: date({ mode: 'string' }).notNull(),
+    note: text().notNull().default(''),
+    recurring: boolean().notNull().default(false),
+    receiptId: uuid().references(() => media.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('expenses_store_spent_idx').on(t.storeId, t.spentOn)],
 )
