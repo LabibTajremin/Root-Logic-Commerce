@@ -4,6 +4,7 @@ import { moveBlock, type BlockKind } from '@/modules/landing'
 import { toMinor } from '@/modules/shared'
 import { currentSettings } from '@/server/request'
 import { act, type ActionState } from '../act'
+import { writeFor } from '../ai/write'
 
 // Every key read is an input of the landing forms.
 const str = (f: FormData, k: string) => String(f.get(k) ?? '')
@@ -97,4 +98,9 @@ export async function saveLandingPrefix(_: ActionState, form: FormData) {
       version,
     )
   })
+}
+
+/** I6: writing help for this editor. */
+export async function writeLandingCopy(input: Record<string, string>) {
+  return writeFor(input)
 }

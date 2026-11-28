@@ -8,7 +8,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Card } from '@/ui/primitives'
 import { AiWrite } from '../../ai/ai-write'
 import { adminContext } from '../../context'
-import { deleteLanding, saveLanding } from '../actions'
+import { deleteLanding, saveLanding, writeLandingCopy } from '../actions'
 
 export const metadata: Metadata = { title: 'Edit landing page' }
 
@@ -46,6 +46,7 @@ export default async function EditLanding({ params }: Props) {
       </label>
       {ai && rewrite && (
         <AiWrite
+          action={writeLandingCopy}
           task="rewrite"
           text={name}
           targets={[name]}

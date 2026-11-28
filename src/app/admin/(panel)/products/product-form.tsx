@@ -6,7 +6,7 @@ import { translate } from '@/i18n'
 import { ActionForm } from '@/ui/action-form'
 import { Button, Card, Field, HelpHint } from '@/ui/primitives'
 import { AiWrite } from '../ai/ai-write'
-import { saveProduct } from './actions'
+import { saveProduct, writeProductCopy } from './actions'
 
 const taka = (minor: number | null | undefined) =>
   minor === null || minor === undefined ? '' : String(minor / 100)
@@ -75,6 +75,7 @@ export const ProductForm = ({
             {ai && (
               <div className="flex flex-wrap gap-2">
                 <AiWrite
+                  action={writeProductCopy}
                   task="description"
                   text="description"
                   name="name"
@@ -84,6 +85,7 @@ export const ProductForm = ({
                   labels={aiLabels}
                 />
                 <AiWrite
+                  action={writeProductCopy}
                   task="translate"
                   text="description"
                   targets={['description']}
@@ -92,6 +94,7 @@ export const ProductForm = ({
                   labels={aiLabels}
                 />
                 <AiWrite
+                  action={writeProductCopy}
                   task="translate"
                   text="description"
                   targets={['description']}
@@ -134,6 +137,7 @@ export const ProductForm = ({
           })}
           {ai && (
             <AiWrite
+              action={writeProductCopy}
               task="seo"
               text="description"
               name="name"

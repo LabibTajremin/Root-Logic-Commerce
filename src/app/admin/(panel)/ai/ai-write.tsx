@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import type { CopyTask } from '@/modules/ai'
-import { writeWithAi } from './write-actions'
+import type { Written } from './write'
 
 type Box = HTMLInputElement | HTMLTextAreaElement
 const box = (id: string) => document.getElementById(id) as Box
@@ -14,6 +14,7 @@ export type AiWriteLabels = { working: string; undo: string }
  * in the answer (saving is still the owner's Save) and offers Undo.
  */
 export const AiWrite = ({
+  action,
   task,
   text,
   name = null,
@@ -22,6 +23,8 @@ export const AiWrite = ({
   label,
   labels,
 }: {
+  /** The editor's own server action (see ./write). */
+  action: (input: Record<string, string>) => Promise<Written>
   task: CopyTask
   /** The field the AI works from. */
   text: string
@@ -39,7 +42,7 @@ export const AiWrite = ({
   const fill = (values: string[]) => targets.forEach((id, i) => (box(id).value = values[i]!))
   const run = () =>
     start(async () => {
-      const r = await writeWithAi({
+      const r = await action({
         task,
         text: box(text).value,
         name: name ? box(name).value : '',

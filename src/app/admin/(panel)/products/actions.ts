@@ -2,6 +2,7 @@
 
 import { contentFromText, type BadgeTone } from '@/modules/catalog'
 import { act, type ActionState } from '../act'
+import { writeFor } from '../ai/write'
 
 // Every key below is an input of the product form, so `get` never returns null here.
 const field = (f: FormData, k: string) => f.get(k) as string
@@ -54,4 +55,9 @@ export async function saveProduct(_: ActionState, form: FormData) {
 
 export async function reorderProducts(ids: string[]) {
   return act('products.manage', ({ catalog, store }) => catalog.reorderProducts(store.id, ids))
+}
+
+/** I6: writing help for this editor. */
+export async function writeProductCopy(input: Record<string, string>) {
+  return writeFor(input)
 }
