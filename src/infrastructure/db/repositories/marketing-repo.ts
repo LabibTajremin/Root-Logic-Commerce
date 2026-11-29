@@ -61,9 +61,7 @@ export const createMarketingRepo = (db: Db): MarketingRepo => ({
               )}]::text[]`
             : undefined,
           s.orderedWithinDays
-            ? hasOrder(
-                sql`o.created_at >= ${new Date(now.getTime() - s.orderedWithinDays * DAY)}`,
-              )
+            ? hasOrder(sql`o.created_at >= ${new Date(now.getTime() - s.orderedWithinDays * DAY)}`)
             : undefined,
           s.quietForDays
             ? sql`not ${hasOrder(sql`o.created_at >= ${new Date(now.getTime() - s.quietForDays * DAY)}`)}`
