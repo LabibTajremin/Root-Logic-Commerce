@@ -3917,3 +3917,85 @@ test('profit calculator: orders needed, net profit and verdict, history and comp
       .click()
   await expect(history.getByRole('listitem').filter({ hasText: id })).toHaveCount(0)
 })
+
+test('reports: sales, products, customers, slow stock, stock value, CSV and the daily summary (G3)', async ({
+  page,
+  a11y,
+  playwright,
+}) => {
+  test.setTimeout(120_000)
+  const id = uid()
+  const pen = `Pen ${id}`
+  const email = `owner-${id}@example.com`
+  await signedIn(page)
+  await page.goto('/admin/reports')
+  await expect(page.getByText(/Sales, product, category and customer reports/)).toBeVisible()
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-reports').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-reports')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-reports').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-reports')).toContainText('On')
+  await createProduct(page, { name: pen, price: '50', stock: '20' })
+  await cartWith(page, pen)
+  await fillCheckout(page, `016${Date.now().toString().slice(-8)}`)
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+$/)
+
+  await page.goto('/admin/reports')
+  const tabs = page.getByRole('navigation', { name: 'Reports' })
+  const report = page.getByTestId('report')
+  const day = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10)
+  await expect(report).toContainText(day)
+  await a11y()
+  await tabs.getByRole('link', { name: 'Products', exact: true }).click()
+  await expect(report).toContainText(pen)
+  await tabs.getByRole('link', { name: 'Categories', exact: true }).click()
+  await expect(report).toBeVisible()
+  await tabs.getByRole('link', { name: 'Customers', exact: true }).click()
+  await expect(report).toContainText('Rahim Uddin')
+  await tabs.getByRole('link', { name: 'Stock value', exact: true }).click()
+  await expect(report.getByRole('row').filter({ hasText: pen })).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Download CSV' }).click()
+  const csv = readFileSync((await (await download).path())!, 'utf8')
+  expect(csv.split('\r\n')[0]).toBe('product,stock,cost,value')
+  expect(csv).toContain(pen)
+  await tabs.getByRole('link', { name: 'Slow-moving stock', exact: true }).click()
+  await page.getByLabel('No sale in (days)').fill('7')
+  await page.getByRole('button', { name: 'Show' }).click()
+  await expect(page).toHaveURL(/days=7/)
+  // A range with nothing in it.
+  await page.goto('/admin/reports?type=sales&from=2001-01-01&to=2001-01-02')
+  await expect(page.getByText('Nothing for this range.')).toBeVisible()
+  const anon = await playwright.request.newContext({ baseURL: page.url() })
+  expect((await anon.get('/admin/reports/export?type=sales')).status()).toBe(403)
+  await anon.dispose()
+
+  // The daily summary, sent by the cron once its time has come.
+  await page.goto('/admin/reports')
+  await page.getByLabel('Send me a summary every day').check()
+  await page.getByLabel('At (Bangladesh time)').fill('00:00')
+  await page.getByLabel('To (email or WhatsApp number)').fill(email)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
+  const cron = () =>
+    page.request.get('/api/cron/outbox', {
+      headers: { authorization: `Bearer ${e2eEnv.CRON_SECRET}` },
+    })
+  expect((await cron()).status()).toBe(200)
+  const log = () => readFileSync('.e2e/notify.log', 'utf8')
+  expect(log()).toContain(email)
+  expect(log()).toContain(`— ${day}`)
+  await page.getByLabel('Send me a summary every day').uncheck()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
+
+  await page.goto('/admin/features')
+  await page.getByTestId('module-reports').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-reports').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-reports')).toContainText('Premium')
+})

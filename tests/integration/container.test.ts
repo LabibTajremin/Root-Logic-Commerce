@@ -69,6 +69,7 @@ describe('container', () => {
       'profit',
       'promotions',
       'reels',
+      'reports',
       'reviews',
       'secrets',
       'settings',

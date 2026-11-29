@@ -8,6 +8,8 @@ import { createNewsletter } from '@/modules/newsletter'
 import { createCrm } from '@/modules/customers'
 import { createExpenses } from '@/modules/expenses'
 import { createProfitCalc } from '@/modules/profit'
+import { createReports } from '@/modules/reports'
+import { createReportsRepo } from '@/infrastructure/db/repositories/reports-repo'
 import { createProfitRepo } from '@/infrastructure/db/repositories/profit-repo'
 import { createExpensesRepo } from '@/infrastructure/db/repositories/expenses-repo'
 import { createCrmRepo } from '@/infrastructure/db/repositories/crm-repo'
@@ -268,6 +270,19 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     crm: createCrm({ repo: createCrmRepo(db) }),
     expenses: createExpenses({ repo: createExpensesRepo(db) }),
     profit: createProfitCalc({ repo: createProfitRepo(db) }),
+    reports: createReports({
+      repo: createReportsRepo(db),
+      send: deliver,
+      async shop(storeId) {
+        const { business, design } = await storeSettings(storeId)
+        return {
+          name: design.brand.name,
+          money: (minor) => formatMoney(minor, { currency: business.currency }),
+          summary: business.dailySummary,
+        }
+      },
+      lowStock: async (storeId) => (await stock.lowStock(storeId)).length,
+    }),
     newsletter: createNewsletter({ repo: createSubscribersRepo(db) }),
     // Per store + client IP, per process (spec §8: rate-limit checkout and tracking).
     limits: {

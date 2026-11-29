@@ -1001,3 +1001,14 @@ export const profitCalcs = pgTable('profit_calcs', {
   input: jsonb().$type<ProfitInput>().notNull(),
   createdAt: createdAt(),
 })
+
+// G3: one daily summary per store per day (the insert is the "send once" guard).
+export const reportSends = pgTable(
+  'report_sends',
+  {
+    storeId: storeId(),
+    day: text().notNull(),
+    sentAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.day] })],
+)
