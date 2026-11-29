@@ -4,7 +4,7 @@ import { runtime } from '@/server/runtime'
 const same = (a: string, b: string) =>
   a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
 
-/** Sends due messages for every store trims old raw page views and drops checkout drafts past 30 days applies the order status rules (C21) asks couriers about quiet parcels (E2) and sends owners' daily summaries (G3). Vercel Cron calls it with `Authorization: Bearer $CRON_SECRET`. */
+/** Sends due messages for every store trims old raw page views and drops checkout drafts past 30 days applies the order status rules (C21) asks couriers about quiet parcels (E2) and sends owners' daily summaries (G3) and queues campaigns, re-order reminders and review requests (H6–H8). Vercel Cron calls it with `Authorization: Bearer $CRON_SECRET`. */
 export const GET = async (req: Request) => {
   const { config, container } = await runtime()
   const auth = req.headers.get('authorization') ?? ''
@@ -17,6 +17,7 @@ export const GET = async (req: Request) => {
     container.orders.runStatusRules(),
     container.courier.sync(),
     container.reports.sendDailySummaries(),
+    container.marketing.sendDue(),
   ])
   return Response.json(result)
 }

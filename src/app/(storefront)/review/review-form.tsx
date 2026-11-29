@@ -21,8 +21,9 @@ type Labels = Record<
 const box = 'min-h-11 rounded-control border border-line bg-surface px-3'
 
 /** A7: prove the delivered order (number + phone), then rate each item in it. */
-export const ReviewForm = ({ labels }: { labels: Labels }) => {
-  const [state, find, pending] = useActionState<Reviewable, FormData>(findReviewable, {})
+export const ReviewForm = ({ labels, no }: { labels: Labels; no?: string }) => {
+  // H8: a review request's link brings the order number; the phone is typed.
+  const [state, find, pending] = useActionState<Reviewable, FormData>(findReviewable, { no })
   return (
     <div className="flex flex-col gap-6">
       <form action={find} className="flex flex-col gap-3 sm:max-w-sm">

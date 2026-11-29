@@ -10,6 +10,7 @@ import { createExpenses } from '@/modules/expenses'
 import { createProfitCalc } from '@/modules/profit'
 import { createReports } from '@/modules/reports'
 import { createAssign } from '@/modules/assign'
+import { createMarketing } from '@/modules/marketing'
 import { createAssignRepo } from '@/infrastructure/db/repositories/assign-repo'
 import { normalizeBdPhone } from '@/modules/customers'
 import { createBackups } from '@/modules/backups'
@@ -91,6 +92,7 @@ import { createStoreDirectory } from '@/infrastructure/db/repositories/store-dir
 import { createUsersRepo } from '@/infrastructure/db/repositories/users-repo'
 import { createSecretBox } from '@/infrastructure/crypto/secret-box'
 import { createOutboxRepo } from '@/infrastructure/db/repositories/outbox-repo'
+import { createMarketingRepo } from '@/infrastructure/db/repositories/marketing-repo'
 import { createDeliver } from '@/infrastructure/notify/channels'
 import type { AppConfig } from './config'
 
@@ -225,6 +227,29 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
       paid: o.paymentStatus === 'paid',
     })
   })
+  const marketingRepo = createMarketingRepo(db)
+  const marketing = createMarketing({
+    repo: marketingRepo,
+    enqueue: createOutboxRepo(db).enqueue,
+    async shop(storeId) {
+      const [{ business, design }, host] = await Promise.all([
+        storeSettings(storeId),
+        marketingRepo.host(storeId),
+      ])
+      return {
+        name: design.brand.name,
+        origin: `https://${host}`,
+        reviewRequests: business.reviewRequests,
+      }
+    },
+    isOn: (storeId, id) => features.isOn(storeId, id),
+    sign: (s) =>
+      createHmac('sha256', config.authSecret)
+        .update(`optout:${s}`)
+        .digest('base64url')
+        .slice(0, 22),
+    token: () => randomBytes(12).toString('base64url'),
+  })
   const drafts = createDrafts({
     repo: createDraftsRepo(db),
     allow: createRateLimiter({ limit: 60, windowMs: 10 * 60_000 }).allow,
@@ -338,6 +363,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
       },
     },
     assign,
+    marketing,
     coupons,
     stock,
     plans,

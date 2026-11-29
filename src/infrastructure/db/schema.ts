@@ -21,6 +21,7 @@ import type { LandingBlock, LandingDesign } from '@/modules/landing'
 import type { AiActionKind, AiActionPayload, AiFeature } from '@/modules/ai'
 import type { ExpenseCategory } from '@/modules/expenses'
 import type { ProfitInput } from '@/modules/profit'
+import type { CampaignStatus, Segment } from '@/modules/marketing'
 
 const id = () => uuid().primaryKey().defaultRandom()
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
@@ -1032,4 +1033,58 @@ export const assignments = pgTable(
     index('assignments_store_day_idx').on(t.storeId, t.day),
     index('assignments_store_phone_idx').on(t.storeId, t.phone),
   ],
+)
+
+// H6: a message to a customer segment, sent by the cron at sendAt.
+export const campaigns = pgTable(
+  'campaigns',
+  {
+    id: id(),
+    storeId: storeId(),
+    name: text().notNull(),
+    channel: channelEnum().notNull(),
+    body: text().notNull(),
+    segment: jsonb().$type<Segment>().notNull(),
+    sendAt: timestamp({ withTimezone: true }).notNull(),
+    status: text().$type<CampaignStatus>().notNull().default('scheduled'),
+    recipients: integer().notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index('campaigns_due_idx').on(t.status, t.sendAt)],
+)
+
+// H6: phones that asked for no more marketing (campaigns, reminders, review requests).
+export const marketingOptOuts = pgTable(
+  'marketing_opt_outs',
+  { storeId: storeId(), phone: text().notNull(), createdAt: createdAt() },
+  (t) => [primaryKey({ columns: [t.storeId, t.phone] })],
+)
+
+// H7: remind a buyer N days after delivery that the product may be running out.
+export const reorderRules = pgTable(
+  'reorder_rules',
+  {
+    storeId: storeId(),
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    days: integer().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.productId] })],
+)
+
+// H7/H8: one reminder per order line, one review request per order; opened via the token.
+export const marketingSends = pgTable(
+  'marketing_sends',
+  {
+    id: id(),
+    storeId: storeId(),
+    kind: text().$type<'reorder' | 'review'>().notNull(),
+    ref: text().notNull(),
+    phone: text().notNull(),
+    token: text().notNull().unique(),
+    openedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('marketing_sends_ref_uq').on(t.storeId, t.kind, t.ref)],
 )

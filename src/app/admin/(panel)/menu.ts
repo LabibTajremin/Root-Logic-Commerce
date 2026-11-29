@@ -25,6 +25,8 @@ export const menuGroups: MenuGroup[] = [
       { href: '/admin/reels', key: 'reels.admin', icon: 'play' },
       { href: '/admin/popups', key: 'popups.title', icon: 'megaphone' },
       { href: '/admin/newsletter', key: 'newsletter.admin', icon: 'users' },
+      { href: '/admin/campaigns', key: 'nav.campaigns', icon: 'megaphone' },
+      { href: '/admin/reminders', key: 'nav.reminders', icon: 'alert' },
       { href: '/admin/customers', key: 'crm.title', icon: 'users' },
       { href: '/admin/follow-ups', key: 'followUps.title', icon: 'alert' },
       { href: '/admin/coupons', key: 'nav.coupons', icon: 'receipt' },

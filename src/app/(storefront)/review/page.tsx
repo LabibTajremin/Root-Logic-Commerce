@@ -4,14 +4,19 @@ import { ReviewForm } from './review-form'
 
 export const metadata: Metadata = { title: 'Review your order', robots: { index: false } }
 
-export default async function ReviewPage() {
-  const { t } = await storefront()
+export default async function ReviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ o?: string }>
+}) {
+  const [{ t }, { o = '' }] = await Promise.all([storefront(), searchParams])
   const k = (keys: string[]) => Object.fromEntries(keys.map((x) => [x, t(`review.${x}`)]))
   return (
     <section className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8">
       <h1 className="font-heading text-3xl">{t('review.title')}</h1>
       <p className="text-muted">{t('review.intro')}</p>
       <ReviewForm
+        no={/^\d{1,9}$/.test(o) ? o : undefined}
         labels={
           k([
             'orderNo',

@@ -4084,3 +4084,118 @@ test('auto-assign: ticked staff get new orders, reassign by hand, staff report (
   await page.getByTestId('feature-autoAssign').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-autoAssign')).toContainText('Premium')
 })
+
+test('campaigns, re-order reminders and review requests; opt-out link (H6, H7, H8)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(150_000)
+  const id = uid()
+  const soap = `Soap ${id}`
+  const phone = `016${Date.now().toString().slice(-8)}`
+  const cron = () =>
+    page.request.get('/api/cron/outbox', {
+      headers: { authorization: `Bearer ${e2eEnv.CRON_SECRET}` },
+    })
+  const grant = async (f: string) => {
+    await page.goto('/admin/plan')
+    await page.getByTestId(`feature-${f}`).getByRole('button', { name: 'Grant' }).click()
+    await expect(page.getByTestId(`feature-${f}`)).toContainText('Included')
+    await page.goto('/admin/features')
+    await page.getByTestId(`module-${f}`).getByRole('button', { name: 'Turn on' }).click()
+    await expect(page.getByTestId(`module-${f}`)).toContainText('On')
+  }
+  const revoke = async (f: string) => {
+    await page.goto('/admin/features')
+    await page.getByTestId(`module-${f}`).getByRole('button', { name: 'Turn off' }).click()
+    await page.goto('/admin/plan')
+    await page.getByTestId(`feature-${f}`).getByRole('button', { name: 'Revoke' }).click()
+    await expect(page.getByTestId(`feature-${f}`)).toContainText('Premium')
+  }
+  await signedIn(page)
+  await page.goto('/admin/campaigns')
+  await expect(page.getByText(/Send an SMS, WhatsApp or email offer/)).toBeVisible()
+  await page.goto('/admin/reminders')
+  await expect(page.getByText(/Remind buyers to order again/)).toBeVisible()
+  await createProduct(page, { name: soap, price: '120', stock: '9' })
+  await cartWith(page, soap)
+  await fillCheckout(page, phone)
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+$/)
+
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await grant('campaigns')
+  await grant('reviewRequests')
+
+  // H8 alone: only the review card shows.
+  await page.goto('/admin/reminders')
+  await expect(page.getByRole('heading', { name: 'Re-order reminders' })).toHaveCount(0)
+  await page.getByLabel('Ask buyers for a review after delivery').check()
+  await page.getByLabel('Days after delivery').fill('4')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await saved(page)
+  await grant('reorderReminders')
+  await page.goto('/admin/reminders')
+  await expect(page.getByTestId('reorder-stats')).toContainText('Running out now')
+  const days = page.getByLabel(`Remind after days: ${soap}`)
+  await days.fill('25')
+  await days.locator('xpath=..').getByRole('button', { name: 'Save' }).click()
+  await expect(days.locator('xpath=..').getByRole('status')).toHaveText('Saved')
+  await page.reload()
+  await expect(page.getByLabel(`Remind after days: ${soap}`)).toHaveValue('25')
+  await expect(page.getByLabel('Days after delivery')).toHaveValue('4')
+  await a11y()
+
+  // H6: who it reaches, then schedule now and one for later.
+  await page.goto('/admin/campaigns')
+  await expect(page.getByText('No campaigns yet.')).toBeVisible()
+  await page.getByLabel('Bought this product').selectOption({ label: soap })
+  await page.getByLabel('Message').fill('Hi {name}, 10% off at {store} this week: {link}')
+  await page.getByRole('button', { name: 'Check who it reaches' }).click()
+  await expect(page.getByTestId('reach')).toHaveText(/^Reaches 1 customers · about ৳0\.35$/)
+  await page.getByLabel('Campaign name').fill(`Soap week ${id}`)
+  await page.getByRole('button', { name: 'Schedule' }).click()
+  await page.waitForURL(/\/admin\/campaigns$/)
+  await page.goto(`/admin/campaigns?body=Later&product=`)
+  await page.getByLabel('Campaign name').fill(`Later ${id}`)
+  await page.getByLabel('Send at').fill('2099-01-01T10:00')
+  await page.getByRole('button', { name: 'Schedule' }).click()
+  await page.waitForURL(/\/admin\/campaigns$/)
+  await page.getByRole('button', { name: `Cancel: Later ${id}` }).click()
+  const rows = page.getByTestId('campaigns')
+  await expect(rows.getByRole('row').filter({ hasText: `Later ${id}` })).toContainText('Cancelled')
+  await a11y()
+
+  expect((await cron()).status()).toBe(200)
+  expect((await cron()).status()).toBe(200)
+  await page.reload()
+  const sent = rows.getByRole('row').filter({ hasText: `Soap week ${id}` })
+  await expect(sent).toContainText('Sent')
+  await expect(sent.getByRole('cell').nth(4)).toHaveText('1')
+  const mine = readFileSync('.e2e/notify.log', 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l) as { to: string; text: string })
+    .filter((m) => m.to === phone && m.text.includes('10% off'))
+  expect(mine).toHaveLength(1)
+  expect(mine[0]!.text).toMatch(/^Hi .+, 10% off at .+ this week: https:\/\/\S+\n/)
+  const stop = new URL(/(https:\S+\/optout\?t=\S+)/.exec(mine[0]!.text)![1]!)
+
+  await page.context().clearCookies()
+  await page.goto(`/optout?t=nope`)
+  await page.getByRole('button', { name: 'Stop messages' }).click()
+  await alert(page, 'This link is not valid')
+  await page.goto(`${stop.pathname}${stop.search}`)
+  await page.getByRole('button', { name: 'Stop messages' }).click()
+  await expect(page.getByRole('status')).toHaveText(/you will not get these messages/)
+  await a11y()
+  // An unknown reminder link goes home; the review link brings the order number.
+  await page.goto('/r/unknown')
+  await expect(page).toHaveURL(/\/$/)
+  await page.goto('/review?o=1234')
+  await expect(page.getByLabel('Order number')).toHaveValue('1234')
+
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  for (const f of ['campaigns', 'reviewRequests', 'reorderReminders']) await revoke(f)
+})

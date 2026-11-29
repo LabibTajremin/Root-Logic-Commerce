@@ -60,6 +60,7 @@ describe('container', () => {
       'knowledge',
       'landing',
       'limits',
+      'marketing',
       'media',
       'messaging',
       'newsletter',
