@@ -108,7 +108,8 @@ export const createLoyaltyRepo = (db: Db): LoyaltyRepo => ({
           or(isNull(pointsLedger.expiresAt), sql`${pointsLedger.expiresAt} > ${at}`),
         ),
       )
-    return r!.never || r!.last === null ? null : new Date(r!.last)
+    // Only called with usable points, so there is always an earning to take the date from.
+    return r!.never ? null : new Date(r!.last!)
   },
   async earnedBy(storeId, orderId) {
     const [e] = await db
