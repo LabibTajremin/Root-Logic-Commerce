@@ -13,6 +13,8 @@ describe('expenses (G1)', () => {
       now: () => new Date('2026-11-20T10:00:00Z'),
     })
     expect(ex.today()).toBe('2026-11-20')
+    // Without a clock it uses the real one.
+    expect(createExpenses({ repo: createExpensesRepo(db) }).today()).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     await ex.add(store, {
       category: 'ads',
       amount: 50000,
