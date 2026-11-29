@@ -87,6 +87,7 @@ export const CheckoutForm = ({
   address,
   landing,
   combos,
+  pay,
 }: {
   zones: Zone[]
   labels: Record<string, string>
@@ -100,6 +101,8 @@ export const CheckoutForm = ({
   address: AddressRule
   /** A9: the shop's combos (empty while the module is off). */
   combos: Combo[]
+  /** C11: the payment choices when the shop takes payment online (first one picked). */
+  pay?: { value: string; label: string }[] | null
   /** H5: a landing page's own order — one product, the pack's quantity and saving; the cart is left alone. */
   landing?: { id: string; line: CartLine; saving: number; setQty: (qty: number) => void }
 }) => {
@@ -203,7 +206,9 @@ export const CheckoutForm = ({
       if ('error' in r) return setError(r.error)
       if ('otp' in r) return (setError(''), setOtpTo(r.otp))
       localStorage.removeItem(KEPT)
-      router.push(`/order/${r.orderNo}`)
+      // C11: off to the payment gateway; it sends the shopper back to the thank-you page.
+      if (r.payUrl) window.location.assign(r.payUrl)
+      else router.push(`/order/${r.orderNo}`)
       if (!landing) cart.clear()
     })
   }
@@ -365,7 +370,22 @@ export const CheckoutForm = ({
           ))}
         </Section>
         <Section title={L.payment}>
-          <p className="text-sm">{L.cod}</p>
+          {pay ? (
+            pay.map((o, i) => (
+              <label key={o.value} className="flex min-h-11 items-center gap-3 text-sm">
+                <input
+                  type="radio"
+                  name="pay"
+                  value={o.value}
+                  defaultChecked={i === 0}
+                  className="size-5"
+                />
+                {o.label}
+              </label>
+            ))
+          ) : (
+            <p className="text-sm">{L.cod}</p>
+          )}
         </Section>
       </div>
       <aside className="flex h-fit flex-col gap-3 rounded-card border border-line bg-surface p-5">

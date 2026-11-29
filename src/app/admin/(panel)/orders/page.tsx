@@ -1,3 +1,4 @@
+import { paymentChip } from '@/modules/payments'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import {
@@ -239,7 +240,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
                   <span>
                     {t('order.delivery')} {money(o.deliveryCharge)}
                   </span>
-                  <Badge tone="neutral">{t(`payment.${o.paymentStatus}`)}</Badge>
+                  <Badge tone="neutral">{t(`payment.${paymentChip(o.total, o.paidAmount)}`)}</Badge>
                   {scores && <CourierScore score={scores[o.shipPhone]!} t={t} />}
                   {o.parcel && (
                     <span data-testid="order-parcel">

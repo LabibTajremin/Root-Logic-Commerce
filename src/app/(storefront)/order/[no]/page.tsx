@@ -11,6 +11,7 @@ import { purchaseEventId, trackingPlan } from '@/modules/tracking'
 import { TrackOnView } from '../../ga'
 import { storefront } from '../../storefront'
 import { TrustStrip } from '../../trust-strip'
+import { payDue } from './actions'
 
 export const metadata: Metadata = { robots: { index: false } }
 
@@ -21,10 +22,16 @@ const button =
  * C10 thank-you page. Anyone sees the number; the order itself only shows in the browser
  * that placed it (signed cookie with number + phone), otherwise the Track page needs the phone.
  */
-export default async function OrderPlaced({ params }: { params: Promise<{ no: string }> }) {
-  const { no } = await params
+export default async function OrderPlaced({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ no: string }>
+  searchParams: Promise<{ paid?: string }>
+}) {
+  const [{ no }, { paid }] = await Promise.all([params, searchParams])
   if (!/^\d{1,9}$/.test(no)) notFound()
-  const [{ t, business, orders, store, money }, { config }, jar] = await Promise.all([
+  const [{ t, business, orders, store, money }, { config, container }, jar] = await Promise.all([
     storefront(),
     runtime(),
     cookies(),
@@ -34,6 +41,9 @@ export default async function OrderPlaced({ params }: { params: Promise<{ no: st
     readPreview(config.authSecret, store.id, jar.get(PLACED_COOKIE)?.value) ?? ''
   ).split(':')
   const order = placedNo === no ? await orders.trackOrder(store.id, Number(no), phone!) : null
+  // C11: what is still to pay online, shown only to the browser that placed the order.
+  const payable = order && (await container.payments.payable(store.id, Number(no)))
+  const due = payable ? payable.payOnline - payable.paidAmount : 0
   const wa = business.contact.whatsapp.replace(/\D/g, '')
   const plan = trackingPlan(business.tracking)
   return (
@@ -66,6 +76,24 @@ export default async function OrderPlaced({ params }: { params: Promise<{ no: st
           #{no}
         </span>
       </p>
+      {paid === '1' && (
+        <p role="status" className="font-semibold text-success">
+          {t('success.paid')}
+        </p>
+      )}
+      {paid === '0' && (
+        <p role="alert" className="text-danger">
+          {t('success.payFailed')}
+        </p>
+      )}
+      {due > 0 && (
+        <form action={payDue}>
+          <input type="hidden" name="no" value={no} />
+          <button className="inline-flex min-h-11 items-center rounded-control bg-button px-6 font-semibold text-button-text">
+            {t('success.payDue', { amount: money(due) })}
+          </button>
+        </form>
+      )}
       {order && (
         <div
           className="flex w-full flex-col gap-2 rounded-card border border-line bg-surface p-5 text-start text-sm"

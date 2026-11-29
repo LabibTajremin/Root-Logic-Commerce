@@ -14,6 +14,8 @@ const order = (o: Partial<OrderDetail> = {}) =>
     shipArea: 'Mirpur 10',
     shipDistrict: 'Dhaka',
     paymentStatus: 'unpaid',
+    paidAmount: 0,
+    paymentRef: null,
     note: null,
     ...o,
   }) as OrderDetail
@@ -174,7 +176,15 @@ describe('courier (E1, E2)', () => {
       label: 'Main',
       credentials: { apiKey: 'k', secretKey: 's' },
     })
-    t.set(order({ status: 'PROCESSING', paymentStatus: 'paid', shipArea: '', note: 'Call first' }))
+    t.set(
+      order({
+        status: 'PROCESSING',
+        paymentStatus: 'paid',
+        paidAmount: 125000,
+        shipArea: '',
+        note: 'Call first',
+      }),
+    )
     await t.courier.send('s1', 'o1', 'a1', null)
     expect(t.api.create).toHaveBeenCalledWith(
       expect.objectContaining({ cod: 0, note: 'Call first', address: 'House 4, Road 2, Dhaka' }),

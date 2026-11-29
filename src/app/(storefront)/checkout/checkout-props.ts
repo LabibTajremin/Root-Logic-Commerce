@@ -1,3 +1,5 @@
+import { payOptions } from '@/modules/payments'
+import { runtime } from '@/server/runtime'
 import { storefront } from '../storefront'
 
 const KEYS = [
@@ -53,7 +55,11 @@ const KEYS = [
 
 /** What the checkout form needs, shared by checkout and landing pages (H5). */
 export const checkoutProps = async () => {
-  const { business, moneyFormat, t, on } = await storefront()
+  const [{ business, moneyFormat, t, on, store }, { container }] = await Promise.all([
+    storefront(),
+    runtime(),
+  ])
+  const offer = await container.payments.offer(store.id)
   return {
     zones: business.deliveryZones,
     labels: {
@@ -68,5 +74,12 @@ export const checkoutProps = async () => {
     freeRule: business.freeShipping,
     address: business.address,
     combos: on('combos') ? business.combos : [],
+    // C11: how this shop takes payment online, if it does.
+    pay:
+      offer &&
+      payOptions(offer.mode).map((o) => ({
+        value: o.value,
+        label: t(`checkout.${o.key}`, { provider: t(`payments.p.${offer.provider}`) }),
+      })),
   }
 }

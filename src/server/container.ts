@@ -11,6 +11,9 @@ import { createProfitCalc } from '@/modules/profit'
 import { createReports } from '@/modules/reports'
 import { createAssign } from '@/modules/assign'
 import { createMarketing } from '@/modules/marketing'
+import { createPayments } from '@/modules/payments'
+import { createPaymentsRepo } from '@/infrastructure/db/repositories/payments-repo'
+import { createGateways } from '@/infrastructure/payments/gateways'
 import { createAssignRepo } from '@/infrastructure/db/repositories/assign-repo'
 import { normalizeBdPhone } from '@/modules/customers'
 import { createBackups } from '@/modules/backups'
@@ -116,6 +119,7 @@ type Deps = {
     | 'settingsKey'
     | 'messagesTransport'
     | 'courierTransport'
+    | 'paymentTransport'
     | 'trackingTransport'
     | 'authSecret'
   > & { notifyLogFile?: string }
@@ -250,6 +254,15 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
         .slice(0, 22),
     token: () => randomBytes(12).toString('base64url'),
   })
+  const payments = createPayments({
+    repo: createPaymentsRepo(db),
+    gateways: createGateways({ mode: config.paymentTransport }),
+    settings: async (storeId) => (await storeSettings(storeId)).business.payments,
+    isOn: (storeId) => features.isOn(storeId, 'onlinePayments'),
+    open: (s) => secrets.open(s),
+    seal: (s) => secrets.seal(s),
+    ref: () => randomBytes(10).toString('hex'),
+  })
   const drafts = createDrafts({
     repo: createDraftsRepo(db),
     allow: createRateLimiter({ limit: 60, windowMs: 10 * 60_000 }).allow,
@@ -364,6 +377,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     },
     assign,
     marketing,
+    payments,
     coupons,
     stock,
     plans,

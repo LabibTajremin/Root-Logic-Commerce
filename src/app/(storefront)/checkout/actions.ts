@@ -8,9 +8,11 @@ import { runtime } from '@/server/runtime'
 import { actionError } from '../action-error'
 import { shopRulesOf } from '@/server/shop-rules'
 import { currentIp } from '@/server/request'
+import { origin } from '../origin'
 import { shopper } from '../shopper'
 
-export type PlaceResult = { error: string } | { otp: string } | { orderNo: number }
+export type PlaceResult =
+  { error: string } | { otp: string } | { orderNo: number; payUrl: string | null }
 export type Quote = { error: string } | { discount: number; couponCode: string | null }
 
 const DEVICE_COOKIE = 'rlc-dev'
@@ -19,7 +21,7 @@ const optional = (v: string) => v.trim() || null
 const field = (form: FormData, k: string) => String(form.get(k) ?? '')
 
 export const placeOrder = async (form: FormData): Promise<PlaceResult> => {
-  const [{ orders, drafts, otp, fraud, on, store, business, limits, landing, t }, ip] =
+  const [{ orders, drafts, otp, fraud, on, store, business, limits, landing, payments, t }, ip] =
     await Promise.all([shopper(), currentIp()])
   const f = (k: string) => field(form, k)
   try {
@@ -91,7 +93,14 @@ export const placeOrder = async (form: FormData): Promise<PlaceResult> => {
       previewValue(config.authSecret, store.id, `${order.orderNo}:${order.phone}`),
       { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 3600 },
     )
-    return { orderNo: order.orderNo }
+    // C11: what is due online goes through the gateway; the order stands either way.
+    const payUrl = await payments.begin(
+      store.id,
+      (await payments.payable(store.id, order.orderNo))!,
+      f('pay') === 'online',
+      await origin(),
+    )
+    return { orderNo: order.orderNo, payUrl }
   } catch (e) {
     return actionError(t, e, 'checkout')
   }

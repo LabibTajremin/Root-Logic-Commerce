@@ -74,6 +74,8 @@ export type OrderRow = OrderSummary & {
   shipDistrict: string
   deliveryCharge: number
   paymentStatus: string
+  /** C11: paid online so far. */
+  paidAmount: number
   note: string | null
   lines: { name: string; variantLabel: string | null; quantity: number; sku: string | null }[]
   /** E2: the parcel once sent; the status is the courier's own word. */
@@ -111,6 +113,8 @@ export type OrderDetail = OrderSummary & {
   note: string | null
   paymentMethod: string
   paymentStatus: string
+  paidAmount: number
+  paymentRef: string | null
   stockDeducted: boolean
   scheduledFor: Date | null
   deletedAt: Date | null

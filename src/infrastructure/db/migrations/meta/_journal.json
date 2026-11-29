@@ -281,6 +281,13 @@
       "when": 1795916130589,
       "tag": "0039_marketing",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795917807287,
+      "tag": "0040_payments",
+      "breakpoints": true
     }
   ]
 }

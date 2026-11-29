@@ -13,6 +13,7 @@ export const e2eEnv = {
   MEDIA_DIR: '.e2e/media',
   MESSAGES_TRANSPORT: 'log',
   COURIER_TRANSPORT: 'log',
+  PAYMENT_TRANSPORT: 'log',
   TRACKING_TRANSPORT: 'log',
   AI_TRANSPORT: 'log',
   BACKUP_TRANSPORT: 'log',

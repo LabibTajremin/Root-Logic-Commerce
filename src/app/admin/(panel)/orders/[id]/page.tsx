@@ -1,3 +1,4 @@
+import { paymentChip } from '@/modules/payments'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -147,6 +148,20 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               </ActionForm>
             </Card>
           )}
+          {/* C11: how much is paid, online and by whom. */}
+          <Card className="flex flex-col gap-2 text-sm">
+            <h2 className="font-semibold">{t('checkout.payment')}</h2>
+            <p className="flex items-center gap-2" data-testid="order-payment">
+              <Badge tone="neutral">{t(`payment.${paymentChip(o.total, o.paidAmount)}`)}</Badge>
+              {o.paymentMethod}
+            </p>
+            {o.paidAmount > 0 && (
+              <p data-testid="order-paid">
+                {t('payments.paidOnline')} {money(o.paidAmount)} · {t('payments.ref')}{' '}
+                {o.paymentRef}
+              </p>
+            )}
+          </Card>
           {/* F12: who this customer is to the shop. */}
           <Card className="flex flex-col gap-2 text-sm">
             <h2 className="font-semibold">{t('order.history')}</h2>

@@ -62,6 +62,8 @@ const detail = {
   note: orders.note,
   paymentMethod: orders.paymentMethod,
   paymentStatus: orders.paymentStatus,
+  paidAmount: orders.paidAmount,
+  paymentRef: orders.paymentRef,
   stockDeducted: orders.stockDeducted,
   scheduledFor: orders.scheduledFor,
   deletedAt: orders.deletedAt,
@@ -279,6 +281,7 @@ export const createOrdersRepo = (db: Db): OrdersRepo => {
           shipDistrict: orders.shipDistrict,
           deliveryCharge: orders.deliveryCharge,
           paymentStatus: orders.paymentStatus,
+          paidAmount: orders.paidAmount,
           note: orders.note,
           // E2: the parcel and the courier's own status word, when the order has been sent.
           parcelProvider: courierShipments.provider,

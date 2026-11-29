@@ -220,8 +220,8 @@ export const createCourier = ({ repo, api, box, orders, token, now }: Deps) => {
             .filter(Boolean)
             .join(', '),
           district: order.shipDistrict,
-          // The amount still due; a paid order is collected by nobody.
-          cod: order.paymentStatus === 'paid' ? 0 : order.total,
+          // C11: only what was not paid online is collected at the door.
+          cod: order.total - order.paidAmount,
           note: order.note ?? '',
         })
         // The courier said no (keys, area, limits): say so instead of a generic error.

@@ -32,6 +32,7 @@ export const menuGroups: MenuGroup[] = [
       { href: '/admin/coupons', key: 'nav.coupons', icon: 'receipt' },
       { href: '/admin/fraud', key: 'nav.fraud', icon: 'alert' },
       { href: '/admin/couriers', key: 'nav.couriers', icon: 'truck' },
+      { href: '/admin/payments', key: 'nav.payments', icon: 'receipt' },
     ],
   },
   {

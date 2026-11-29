@@ -68,6 +68,7 @@ describe('container', () => {
       'orders',
       'otp',
       'pages',
+      'payments',
       'plans',
       'profit',
       'promotions',

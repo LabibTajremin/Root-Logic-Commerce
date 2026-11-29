@@ -22,6 +22,7 @@ import type { AiActionKind, AiActionPayload, AiFeature } from '@/modules/ai'
 import type { ExpenseCategory } from '@/modules/expenses'
 import type { ProfitInput } from '@/modules/profit'
 import type { CampaignStatus, Segment } from '@/modules/marketing'
+import type { PaymentProvider } from '@/modules/payments'
 
 const id = () => uuid().primaryKey().defaultRandom()
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
@@ -411,6 +412,10 @@ export const orders = pgTable(
     clientIp: text(),
     deviceId: text(),
     paymentStatus: paymentStatusEnum().notNull().default('unpaid'),
+    // C11: what is to be paid online, what has been, and the gateway's reference.
+    payOnline: integer().notNull().default(0),
+    paidAmount: integer().notNull().default(0),
+    paymentRef: text(),
     stockDeducted: boolean().notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -1087,4 +1092,23 @@ export const marketingSends = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('marketing_sends_ref_uq').on(t.storeId, t.kind, t.ref)],
+)
+
+// C11: every attempt to pay an order online; `ref` is what the gateway knows it by.
+export const payments = pgTable(
+  'payments',
+  {
+    id: id(),
+    storeId: storeId(),
+    orderId: uuid()
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    provider: text().$type<PaymentProvider>().notNull(),
+    ref: text().notNull().unique(),
+    amount: integer().notNull(),
+    status: text().$type<'started' | 'paid' | 'failed'>().notNull().default('started'),
+    providerRef: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('payments_order_idx').on(t.orderId)],
 )

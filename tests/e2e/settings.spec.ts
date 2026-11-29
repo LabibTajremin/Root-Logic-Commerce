@@ -4208,3 +4208,117 @@ test('campaigns, re-order reminders and review requests; opt-out link (H6, H7, H
   await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
   for (const f of ['campaigns', 'reviewRequests', 'reorderReminders']) await revoke(f)
 })
+
+test('online payment: advance via the gateway, a failed try and pay again, admin chips (C11)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(150_000)
+  const id = uid()
+  const lamp = `Lamp ${id}`
+  await signedIn(page)
+  await page.goto('/admin/payments')
+  await expect(page.getByText(/Take bKash, Nagad or card payments/)).toBeVisible()
+  await createProduct(page, { name: lamp, price: '500', stock: '9' })
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-onlinePayments').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-onlinePayments')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-onlinePayments').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-onlinePayments')).toContainText('On')
+
+  await page.goto('/admin/payments')
+  await page.getByRole('combobox', { name: 'Gateway', exact: true }).selectOption('sslcommerz')
+  await page.getByLabel('An advance online, the rest in cash on delivery').check()
+  await page.getByRole('button', { name: 'Save' }).click()
+  // No keys yet for the chosen gateway: still saved, checkout stays cash only.
+  await saved(page)
+  await expect(page.getByTestId('keys-sslcommerz')).toHaveText('No keys saved yet.')
+  await page.getByLabel('Store ID').fill('teststore')
+  await page.getByLabel('Store password').fill('teststore@ssl')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await saved(page)
+  await page.reload()
+  await expect(page.getByTestId('keys-sslcommerz')).toHaveText(/^Keys saved/)
+  await expect(page.getByRole('combobox', { name: 'Gateway', exact: true })).toHaveValue(
+    'sslcommerz',
+  )
+  await expect(page.getByLabel('An advance online, the rest in cash on delivery')).toBeChecked()
+  await expect(page.getByLabel('Store ID')).toHaveValue('')
+  await a11y()
+
+  // Advance: the delivery charge online, the shopper comes back paid.
+  await cartWith(page, lamp)
+  await fillCheckout(page, `015${Date.now().toString().slice(-8)}`)
+  await expect(page.getByLabel(/Pay the advance now with SSLCommerz/)).toBeChecked()
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+\?paid=1$/)
+  await expect(page.getByText('Payment received — thank you!')).toBeVisible()
+  const first = (await page.getByTestId('order-no').textContent())!.replace('#', '')
+
+  // Everything now, but the gateway says no: try again from the thank-you page.
+  let ref = ''
+  await page.route('**/api/payments/sslcommerz/**', (r) => {
+    const u = new URL(r.request().url())
+    ref = u.pathname.split('/').at(-1)!
+    u.searchParams.set('status', 'cancel')
+    return r.continue({ url: u.toString() })
+  })
+  await cartWith(page, lamp)
+  await fillCheckout(page, `015${Date.now().toString().slice(-8)}`)
+  await page.getByLabel(/Pay everything now/).check()
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+\?paid=0$/)
+  await alert(page, 'The payment did not go through')
+  await page.unroute('**/api/payments/sslcommerz/**')
+  const second = (await page.getByTestId('order-no').textContent())!.replace('#', '')
+  // Another browser (no order cookie) only gets the plain thank-you page.
+  const jar = await page.context().cookies()
+  await page.context().clearCookies()
+  await page.getByRole('button', { name: /^Pay ৳.+ now$/ }).click()
+  await page.waitForURL(new RegExp(`/order/${second}$`))
+  await expect(page.getByTestId('placed-order')).toHaveCount(0)
+  await page.context().addCookies(jar)
+  await page.reload()
+  await page.getByRole('button', { name: /^Pay ৳.+ now$/ }).click()
+  await expect(page.getByText('Payment received — thank you!')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Pay ৳.+ now$/ })).toHaveCount(0)
+
+  // The webhook for a failed try, an unknown payment, and a button pressed without the cookie.
+  const ipn = await page.request.post(`/api/payments/sslcommerz/${ref}?ipn=1`, {
+    form: { val_id: 'x' },
+  })
+  expect(await ipn.json()).toEqual({ ok: false })
+  const unknown = await page.request.get('/api/payments/sslcommerz/nope?ipn=1')
+  expect(await unknown.json()).toEqual({ ok: false })
+  await page.goto('/api/payments/bkash/nope')
+  await expect(page).toHaveURL(/\/$/)
+
+  await page.goto(`/admin/orders?q=${first}`)
+  await expect(
+    page
+      .getByRole('listitem')
+      .filter({ hasText: `#${first}` })
+      .getByText('Due'),
+  ).toBeVisible()
+  await page.goto(`/admin/orders?q=${second}`)
+  const row = page.getByRole('listitem').filter({ hasText: `#${second}` })
+  await expect(row.getByText('Paid', { exact: true })).toBeVisible()
+  await page.goto(`/admin/orders?q=${first}`)
+  await page.getByRole('link', { name: new RegExp(`#${first}`) }).click()
+  await page.waitForURL(/\/admin\/orders\/[0-9a-f-]{36}$/)
+  await expect(page.getByTestId('order-payment')).toContainText('Due')
+  await expect(page.getByTestId('order-paid')).toHaveText(/^Paid online ৳60 · Reference LOG-\w+$/)
+
+  await page.goto('/admin/payments')
+  await page.getByRole('combobox', { name: 'Gateway', exact: true }).selectOption('none')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await saved(page)
+  await page.goto('/admin/features')
+  await page.getByTestId('module-onlinePayments').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-onlinePayments').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-onlinePayments')).toContainText('Premium')
+})
