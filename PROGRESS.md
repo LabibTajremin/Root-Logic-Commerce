@@ -1,5 +1,5 @@
-IN_PROGRESS: Phase 17 (Growth & business) — spec docs/BUILD_SPEC.md
-Now: Phase 17 — all features in (F7, F5, G1, G2, G3, G6, F6, H6, H7, H8, C11, C8, C9, A13, A14); closing on a green gate. NEXT: Phase 18 (G4, G5, F8, F9, F10, F11, H4, H9, B14, I4, J6, J7).
+IN_PROGRESS: Phase 18 (Extended modules) — spec docs/BUILD_SPEC.md
+Now: Phase 17 closed (377f8a3, 505/505 at 100%, CI run 46221350910). Phase 18: F8, G4 first; then G5, F9, F10, F11, H4, H9, B14, I4, J6, J7.
 
 ## Owner requests queued for J1 (design editor) — 2026-11-21
 - DONE: background sliders (cream→white, warm↔cool, midnight→black).
