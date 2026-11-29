@@ -25,6 +25,7 @@ import type { ProfitInput } from '@/modules/profit'
 import type { CampaignStatus, Segment } from '@/modules/marketing'
 import type { PaymentProvider } from '@/modules/payments'
 import type { PointsKind } from '@/modules/loyalty'
+import type { PurchaseStatus } from '@/modules/purchases'
 
 const id = () => uuid().primaryKey().defaultRandom()
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
@@ -58,6 +59,7 @@ export const stockReasonEnum = pgEnum('stock_reason', [
   'order_confirmed',
   'order_restocked',
   'manual',
+  'purchase',
 ])
 export const reviewStatusEnum = pgEnum('review_status', ['pending', 'approved', 'rejected'])
 export const outboxStatusEnum = pgEnum('outbox_status', ['pending', 'sent', 'failed'])
@@ -1194,3 +1196,60 @@ export const stockAlerts = pgTable(
     index('stock_alerts_due_idx').on(t.sentAt),
   ],
 )
+
+// G4: who the shop buys from, what it ordered and what it has paid them.
+export const suppliers = pgTable('suppliers', {
+  id: id(),
+  storeId: storeId(),
+  name: text().notNull(),
+  phone: text().notNull().default(''),
+  note: text().notNull().default(''),
+  createdAt: createdAt(),
+})
+
+export const purchaseOrders = pgTable(
+  'purchase_orders',
+  {
+    id: id(),
+    storeId: storeId(),
+    no: integer().notNull(),
+    supplierId: uuid()
+      .notNull()
+      .references(() => suppliers.id, { onDelete: 'restrict' }),
+    status: text().$type<PurchaseStatus>().notNull().default('ordered'),
+    note: text().notNull().default(''),
+    total: integer().notNull(),
+    receivedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('purchase_orders_no_uq').on(t.storeId, t.no)],
+)
+
+export const purchaseLines = pgTable(
+  'purchase_lines',
+  {
+    id: id(),
+    storeId: storeId(),
+    purchaseId: uuid()
+      .notNull()
+      .references(() => purchaseOrders.id, { onDelete: 'cascade' }),
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'restrict' }),
+    quantity: integer().notNull(),
+    unitCost: integer().notNull(),
+  },
+  (t) => [index('purchase_lines_purchase_idx').on(t.purchaseId)],
+)
+
+export const supplierPayments = pgTable('supplier_payments', {
+  id: id(),
+  storeId: storeId(),
+  supplierId: uuid()
+    .notNull()
+    .references(() => suppliers.id, { onDelete: 'restrict' }),
+  amount: integer().notNull(),
+  paidOn: date().notNull(),
+  note: text().notNull().default(''),
+  createdAt: createdAt(),
+})

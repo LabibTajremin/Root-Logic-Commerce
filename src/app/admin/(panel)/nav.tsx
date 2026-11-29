@@ -39,18 +39,31 @@ export const SideNav = ({ groups }: { groups: NavGroup[] }) => {
   )
 }
 
-/** Simple | Pro switch; Simple hides the advanced screens (they stay reachable from More). */
-export const ModeToggle = ({ mode, labels }: { mode: string; labels: Record<string, string> }) => {
+/**
+ * Simple | Pro switch (Simple hides the advanced screens; they stay reachable from More),
+ * and the F8 Light | Dark switch.
+ */
+export const ModeToggle = ({
+  mode,
+  labels,
+  param = 'to',
+  options = ['simple', 'pro'],
+}: {
+  mode: string
+  labels: Record<string, string>
+  param?: 'to' | 'theme'
+  options?: readonly string[]
+}) => {
   const back = usePathname()
   return (
     <nav
       aria-label={labels.label}
       className="grid grid-cols-2 rounded-control bg-soft p-0.5 text-sm font-semibold"
     >
-      {(['simple', 'pro'] as const).map((m) => (
+      {options.map((m) => (
         <a
           key={m}
-          href={`/admin/mode?to=${m}&back=${encodeURIComponent(back)}`}
+          href={`/admin/mode?${param}=${m}&back=${encodeURIComponent(back)}`}
           aria-current={m === mode ? 'true' : undefined}
           className="flex min-h-9 items-center justify-center rounded-control text-muted aria-[current]:bg-surface aria-[current]:text-text"
         >

@@ -15,7 +15,7 @@ export const applyStock = async (
   moves: Move[],
   sign: 1 | -1,
   meta: {
-    reason: 'order_confirmed' | 'order_restocked' | 'manual'
+    reason: 'order_confirmed' | 'order_restocked' | 'manual' | 'purchase'
     orderId?: string | null
     note?: string | null
     actorId: string | null

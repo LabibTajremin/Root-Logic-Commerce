@@ -29,7 +29,9 @@ export default async function PanelLayout({ children }: { children: ReactNode })
     container.crm.due(store.id),
   ])
   const t = (k: string) => translate(locale, k)
-  const saved = (await cookies()).get('admin-mode')?.value
+  const jar = await cookies()
+  const saved = jar.get('admin-mode')?.value
+  const theme = jar.get('admin-theme')?.value === 'dark' ? 'dark' : 'light'
   const mode = isAdminMode(saved) ? saved : 'simple'
   const groups: NavGroup[] = adminMenu(mode).map((g) => ({
     label: t(g.key),
@@ -49,7 +51,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
     { href: '/admin/more', label: t('nav.more'), icon: 'menu' },
   ]
   return (
-    <div className="flex min-h-dvh">
+    <div className="flex min-h-dvh bg-bg text-text" data-admin-theme={theme}>
       {/* Admin wears the owner's brand: accent + fonts from the store design. */}
       <style>{toCssVars(design)}</style>
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-4 overflow-y-auto border-r border-line bg-surface p-4 lg:flex">
@@ -62,6 +64,12 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         <ModeToggle
           mode={mode}
           labels={{ label: t('nav.mode'), simple: t('nav.simple'), pro: t('nav.pro') }}
+        />
+        <ModeToggle
+          mode={theme}
+          param="theme"
+          options={['light', 'dark']}
+          labels={{ label: t('nav.theme'), light: t('nav.light'), dark: t('nav.dark') }}
         />
         <nav aria-label="Admin">
           <SideNav groups={groups} />

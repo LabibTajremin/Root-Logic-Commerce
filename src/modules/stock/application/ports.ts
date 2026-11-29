@@ -2,7 +2,7 @@ export type LowStockItem = { id: string; name: string; stock: number; lowStockTh
 export type StockMovement = {
   productId: string
   delta: number
-  reason: 'order_confirmed' | 'order_restocked' | 'manual'
+  reason: 'order_confirmed' | 'order_restocked' | 'manual' | 'purchase'
   note: string | null
   orderId: string | null
   actorId: string | null

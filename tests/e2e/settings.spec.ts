@@ -4559,3 +4559,102 @@ test('pre-order: sold out takes orders with the module on, tagged and below zero
   await page.getByTestId('feature-preOrder').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-preOrder')).toContainText('Premium')
 })
+
+test('admin dark mode: switch, stays across pages, readable, back to light (F8)', async ({
+  page,
+  a11y,
+}) => {
+  await signedIn(page)
+  await page.goto('/admin/orders')
+  const shell = page.locator('[data-admin-theme]')
+  await expect(shell).toHaveAttribute('data-admin-theme', 'light')
+  await page
+    .getByRole('navigation', { name: 'Light or dark' })
+    .getByRole('link', { name: 'Dark' })
+    .click()
+  await page.waitForURL(/\/admin\/orders$/)
+  await expect(shell).toHaveAttribute('data-admin-theme', 'dark')
+  await a11y()
+  await page.goto('/admin')
+  await expect(shell).toHaveAttribute('data-admin-theme', 'dark')
+  await a11y()
+  await page.goto('/admin/mode?theme=nope&back=/admin')
+  await expect(shell).toHaveAttribute('data-admin-theme', 'dark')
+  await page
+    .getByRole('navigation', { name: 'Light or dark' })
+    .getByRole('link', { name: 'Light' })
+    .click()
+  await expect(shell).toHaveAttribute('data-admin-theme', 'light')
+})
+
+test('purchases: supplier, order, receive into stock at the average cost, pay what is owed (G4)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(120_000)
+  const id = uid()
+  const rice = `Rice ${id}`
+  const supplier = `Traders ${id}`
+  await signedIn(page)
+  await page.goto('/admin/purchases')
+  await expect(page.getByText(/Order stock from suppliers/)).toBeVisible()
+  await createProduct(page, { name: rice, price: '120', stock: '10' })
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-purchases').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-purchases')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-purchases').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-purchases')).toContainText('On')
+
+  await page.goto('/admin/purchases')
+  await page.getByLabel('Supplier name').fill(supplier)
+  await page.getByLabel('Phone', { exact: true }).fill('01700000000')
+  await page.getByRole('button', { name: 'Add supplier' }).click()
+  const row = page.getByTestId('suppliers').getByRole('listitem').filter({ hasText: supplier })
+  await expect(row).toContainText('Owed: ৳0')
+
+  await page.locator('select[name="supplierId"]').selectOption({ label: supplier })
+  await page.getByLabel('Product 1').selectOption({ label: rice })
+  await page.getByLabel('Quantity 1').fill('10')
+  await page.getByLabel('Cost each (৳) 1').fill('80')
+  await page.getByRole('button', { name: 'Create order' }).click()
+  const po = page
+    .getByTestId('purchase-orders')
+    .getByRole('listitem')
+    .filter({ hasText: `${rice} × 10` })
+  await expect(po).toContainText('Ordered')
+  await a11y()
+  const no = (await po.textContent())!.match(/PO #(\d+)/)![1]!
+  await po.getByRole('button', { name: `Receive: PO #${no}` }).click()
+  await expect(po).toContainText('Received')
+  await expect(row).toContainText('Owed: ৳800')
+  await row.getByLabel(`Paid (৳): ${supplier}`).fill('300')
+  await row.getByRole('button', { name: 'Record payment' }).click()
+  await expect(row).toContainText('Owed: ৳500')
+
+  // A second order, cancelled: nothing changes.
+  await page.locator('select[name="supplierId"]').selectOption({ label: supplier })
+  await page.getByLabel('Product 1').selectOption({ label: rice })
+  await page.getByLabel('Quantity 1').fill('3')
+  await page.getByLabel('Cost each (৳) 1').fill('1')
+  await page.getByRole('button', { name: 'Create order' }).click()
+  const next = page
+    .getByTestId('purchase-orders')
+    .getByRole('listitem')
+    .filter({ hasText: `${rice} × 3` })
+  await next.getByRole('button', { name: /^Cancel: PO #/ }).click()
+  await expect(next).toContainText('Cancelled')
+
+  await editProduct(page, rice)
+  await expect(page.getByLabel('Stock quantity')).toHaveValue('20')
+  await page.goto('/admin/stock')
+  await expect(page.getByText('Purchase received').first()).toBeVisible()
+
+  await page.goto('/admin/features')
+  await page.getByTestId('module-purchases').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-purchases').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-purchases')).toContainText('Premium')
+})

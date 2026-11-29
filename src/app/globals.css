@@ -293,3 +293,33 @@ body {
     transition: none;
   }
 }
+
+/* F8: admin dark mode — the owner's accent stays; surfaces, text and tints turn dark. */
+[data-admin-theme='dark'] {
+  --color-bg: #0b1120;
+  --color-surface: #111827;
+  --color-soft: #1f2937;
+  --color-text: #f3f4f6;
+  --color-muted: #cbd5e1;
+  --color-line: #374151;
+  --color-header: #111827;
+  --color-header-text: #f3f4f6;
+  --color-accent-ink: color-mix(in oklab, var(--color-accent) 45%, white);
+  --color-accent-tint: color-mix(in oklab, var(--color-accent) 25%, #111827);
+  --color-success: #4ade80;
+  --color-danger: #fca5a5;
+  --color-warning: #fcd34d;
+  color-scheme: dark;
+}
+[data-admin-theme='dark'] [data-tone='accent'] {
+  color: var(--color-accent-ink);
+}
+[data-admin-theme='dark'] [data-tone='success'] {
+  color: var(--color-success);
+}
+[data-admin-theme='dark'] [data-tone='warning'] {
+  color: var(--color-warning);
+}
+[data-admin-theme='dark'] [data-tone='danger'] {
+  color: var(--color-danger);
+}

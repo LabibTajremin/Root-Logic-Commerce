@@ -18,6 +18,7 @@ export const menuGroups: MenuGroup[] = [
       { href: '/admin/size-charts', key: 'nav.sizeCharts', icon: 'grip' },
       { href: '/admin/reviews', key: 'nav.reviews', icon: 'star' },
       { href: '/admin/stock', key: 'nav.stock', icon: 'box' },
+      { href: '/admin/purchases', key: 'nav.purchases', icon: 'truck' },
       { href: '/admin/promotions', key: 'nav.promotions', icon: 'megaphone' },
       { href: '/admin/landing', key: 'landing.title', icon: 'megaphone' },
       { href: '/admin/combos', key: 'combos.title', icon: 'box' },
