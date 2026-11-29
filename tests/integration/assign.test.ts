@@ -75,7 +75,10 @@ describe('auto-assign (F6)', () => {
     expect(Object.fromEntries(await a.todaySoFar(store))).toEqual({ u0: 2, u1: 1 })
     expect(await a.onDraft(store, '01744444444')).toBe('u1')
     expect(await a.current(store, 'draft', '01744444444')).toBe('u1')
-    r = { ...r, drafts: false }
+    // Everyone ticked is away: nobody gets it.
+    r = { ...r, away: ['u0', 'u1'] }
+    expect(await a.onDraft(store, '01766666666')).toBeNull()
+    r = { ...r, away: [], drafts: false }
     expect(await a.onDraft(store, '01755555555')).toBeNull()
     on = false
     expect(await a.onOrder(store, { id: o4.id, phone: '01733333333', paid: false })).toBeNull()

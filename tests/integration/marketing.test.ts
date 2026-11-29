@@ -145,6 +145,21 @@ describe('marketing (H6, H7, H8)', () => {
     expect(await m.optOut(store, t)).toBe(true)
     expect(await reach({})).toBe(2)
 
+    // Email goes to the customer's email address.
+    await m.schedule(store, {
+      name: 'Mail',
+      channel: 'email',
+      body: 'Hi {name}',
+      segment: {},
+      sendAt: now,
+    })
+    expect(await m.sendDue()).toBe(1)
+    expect(
+      (await db.select().from(messageOutbox))
+        .filter((x) => x.channel === 'email')
+        .map((x) => x.recipient),
+    ).toEqual(['a@x.test'])
+
     // Switched off after scheduling: spent, nothing queued.
     on = false
     await m.schedule(store, { name: 'Off', channel: 'sms', body: 'x', segment: {}, sendAt: now })

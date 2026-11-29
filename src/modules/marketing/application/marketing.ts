@@ -185,15 +185,8 @@ export const createMarketing = ({
       for (const d of await repo.dueReorders(at)) {
         if (!(await isOn(d.storeId, 'reorderReminders'))) continue
         const t = token()
-        if (
-          !(await repo.recordSend(d.storeId, {
-            kind: 'reorder',
-            ref: d.ref,
-            phone: d.phone,
-            token: t,
-          }))
-        )
-          continue
+        // A parallel run loses on the unique ref here and on the outbox dedupe key below.
+        await repo.recordSend(d.storeId, { kind: 'reorder', ref: d.ref, phone: d.phone, token: t })
         const s = await shop(d.storeId)
         await enqueue(d.storeId, {
           channel: 'sms',
@@ -207,15 +200,12 @@ export const createMarketing = ({
         const s = await shop(storeId)
         if (!s.reviewRequests.on || !(await isOn(storeId, 'reviewRequests'))) continue
         for (const d of await repo.dueReviews(storeId, s.reviewRequests.days, at)) {
-          if (
-            !(await repo.recordSend(storeId, {
-              kind: 'review',
-              ref: d.ref,
-              phone: d.phone,
-              token: token(),
-            }))
-          )
-            continue
+          await repo.recordSend(storeId, {
+            kind: 'review',
+            ref: d.ref,
+            phone: d.phone,
+            token: token(),
+          })
           await enqueue(storeId, {
             channel: 'sms',
             recipient: d.phone,
