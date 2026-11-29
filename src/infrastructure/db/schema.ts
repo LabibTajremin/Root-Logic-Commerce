@@ -20,6 +20,7 @@ import type { ProductContent, ProductOptions, VariantOptions } from '@/modules/c
 import type { LandingBlock, LandingDesign } from '@/modules/landing'
 import type { AiActionKind, AiActionPayload, AiFeature } from '@/modules/ai'
 import type { ExpenseCategory } from '@/modules/expenses'
+import type { ProfitInput } from '@/modules/profit'
 
 const id = () => uuid().primaryKey().defaultRandom()
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
@@ -992,3 +993,11 @@ export const expenses = pgTable(
   },
   (t) => [index('expenses_store_spent_idx').on(t.storeId, t.spentOn)],
 )
+
+// G2: saved profit calculations (inputs only; results are recalculated).
+export const profitCalcs = pgTable('profit_calcs', {
+  id: id(),
+  storeId: storeId(),
+  input: jsonb().$type<ProfitInput>().notNull(),
+  createdAt: createdAt(),
+})

@@ -3869,3 +3869,51 @@ test('expenses: one-off and monthly with a receipt, month breakdown, net profit 
     page.getByTestId('expenses').getByRole('listitem').filter({ hasText: id }),
   ).toHaveCount(0)
 })
+
+test('profit calculator: orders needed, net profit and verdict, history and compare (G2)', async ({
+  page,
+  a11y,
+}) => {
+  const id = uid()
+  await signedIn(page)
+  await page.goto('/admin/profit')
+  const calc = async (name: string, price: string) => {
+    await page.getByLabel('Product', { exact: true }).fill(name)
+    await page.getByLabel('Cost per unit (৳)', { exact: true }).fill('300')
+    await page.getByLabel('Selling price per unit (৳)', { exact: true }).fill(price)
+    await page.getByLabel('Ad cost per order (৳)', { exact: true }).fill('100')
+    await page.getByLabel('Packing & other cost per unit (৳)', { exact: true }).fill('20')
+    await page.getByLabel('Loss per returned parcel (৳)', { exact: true }).fill('120')
+    await page.getByLabel('Units you want delivered', { exact: true }).fill('100')
+    await page.getByLabel('Cancelled on the confirm call (%)', { exact: true }).fill('20')
+    await page.getByLabel('Returned by the courier (%)', { exact: true }).fill('10')
+    await page.getByRole('button', { name: 'Calculate and save' }).click()
+    await page.waitForURL(/\/admin\/profit\?id=/)
+  }
+  await calc(`Kurta ${id}`, '1000')
+  const result = page.getByTestId('profit-result')
+  await expect(result).toContainText(`Kurta ${id}`)
+  await expect(result).toContainText('Excellent')
+  await expect(result).toContainText('Orders you need139')
+  await expect(result).toContainText('Net profit৳52,780')
+  await a11y()
+  await calc(`Cheap ${id}`, '320')
+  await expect(result).toContainText('Loss zone')
+
+  const history = page.getByTestId('profit-history')
+  for (const name of [`Kurta ${id}`, `Cheap ${id}`])
+    await history.getByRole('listitem').filter({ hasText: name }).getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Compare ticked (2–3)' }).click()
+  const table = page.getByTestId('profit-compare')
+  await expect(table.getByRole('columnheader', { name: `Kurta ${id}` })).toBeVisible()
+  await expect(table.getByRole('columnheader', { name: `Cheap ${id}` })).toBeVisible()
+  await a11y()
+
+  for (const name of [`Kurta ${id}`, `Cheap ${id}`])
+    await history
+      .getByRole('listitem')
+      .filter({ hasText: name })
+      .getByRole('button', { name: 'Remove' })
+      .click()
+  await expect(history.getByRole('listitem').filter({ hasText: id })).toHaveCount(0)
+})

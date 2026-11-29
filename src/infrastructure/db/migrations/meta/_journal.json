@@ -253,6 +253,13 @@
       "when": 1795909447028,
       "tag": "0035_expenses",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795910832700,
+      "tag": "0036_profit_calcs",
+      "breakpoints": true
     }
   ]
 }
