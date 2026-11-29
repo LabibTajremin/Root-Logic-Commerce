@@ -16,7 +16,7 @@ export async function savePayments(_: ActionState, form: FormData) {
         p,
         payments.sealKeys(
           p,
-          Object.fromEntries(keyFields[p].map((k) => [k, String(form.get(`${p}.${k}`) ?? '')])),
+          Object.fromEntries(keyFields[p].map((k) => [k, String(form.get(`${p}.${k}`))])),
           saved[p],
         ),
       ]),

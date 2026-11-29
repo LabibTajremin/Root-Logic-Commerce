@@ -75,6 +75,8 @@ describe('payment gateways (C11)', () => {
     const { calls, fetcher } = fake([
       { status: 'SUCCESS', GatewayPageURL: 'https://sandbox.sslcommerz.com/pay/1' },
       { status: 'VALID', tran_id: 'r1', amount: '120.50', bank_tran_id: 'B1' },
+      { status: 'VALIDATED', tran_id: 'r1', amount: '120.50', bank_tran_id: 'B2' },
+      { status: 'INVALID_TRANSACTION', tran_id: 'r1', amount: '0', bank_tran_id: '' },
       { status: 'FAILED', failedreason: 'bad store' },
       { status: 'SUCCESS' },
     ])
@@ -97,6 +99,11 @@ describe('payment gateways (C11)', () => {
       providerRef: 'B1',
     })
     expect(calls[1]!.url).toContain('validationserverAPI.php?val_id=V1&store_id=s')
+    expect(await g.verify({ ref: 'r1', val_id: 'V1' })).toMatchObject({
+      ok: true,
+      providerRef: 'B2',
+    })
+    expect(await g.verify({ ref: 'r1', val_id: 'V1' })).toMatchObject({ ok: false })
     expect(await g.verify({ tran_id: 'r1' })).toMatchObject({ ok: false, ref: 'r1' })
     expect(await g.verify({})).toMatchObject({ ok: false, ref: '' })
     await expect(g.start(start)).rejects.toThrow('sslcommerz: bad store')

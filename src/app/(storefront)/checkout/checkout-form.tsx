@@ -206,9 +206,9 @@ export const CheckoutForm = ({
       if ('error' in r) return setError(r.error)
       if ('otp' in r) return (setError(''), setOtpTo(r.otp))
       localStorage.removeItem(KEPT)
-      // C11: off to the payment gateway; it sends the shopper back to the thank-you page.
-      if (r.payUrl) window.location.assign(r.payUrl)
-      else router.push(`/order/${r.orderNo}`)
+      // C11: off to the payment gateway (the router leaves for other sites by itself); it
+      // sends the shopper back to the thank-you page.
+      router.push(r.payUrl ?? `/order/${r.orderNo}`)
       if (!landing) cart.clear()
     })
   }
