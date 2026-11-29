@@ -9,6 +9,9 @@ import { createCrm } from '@/modules/customers'
 import { createExpenses } from '@/modules/expenses'
 import { createProfitCalc } from '@/modules/profit'
 import { createReports } from '@/modules/reports'
+import { createAssign } from '@/modules/assign'
+import { createAssignRepo } from '@/infrastructure/db/repositories/assign-repo'
+import { normalizeBdPhone } from '@/modules/customers'
 import { createBackups } from '@/modules/backups'
 import { createLocalBackups } from '@/infrastructure/backups/local-backups'
 import { createReportsRepo } from '@/infrastructure/db/repositories/reports-repo'
@@ -208,6 +211,24 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     bus.on(`order.${s}`, (e) => messaging.onOrderEvent(`order.${s}`, e))
   const notifications = createNotifications({ repo: createNotificationsRepo(db) })
   bus.on('order.placed', (e) => notifications.onOrderPlaced(e))
+  const assign = createAssign({
+    repo: createAssignRepo(db),
+    rule: async (storeId) => (await storeSettings(storeId)).business.autoAssign,
+    isOn: (storeId) => features.isOn(storeId, 'autoAssign'),
+  })
+  // F6: who calls the customer; orders paid online need no confirmation call.
+  bus.on('order.placed', async (e) => {
+    const o = (await orders.getOrder(e.storeId, e.orderId))!
+    await assign.onOrder(e.storeId, {
+      id: o.id,
+      phone: o.shipPhone,
+      paid: o.paymentStatus === 'paid',
+    })
+  })
+  const drafts = createDrafts({
+    repo: createDraftsRepo(db),
+    allow: createRateLimiter({ limit: 60, windowMs: 10 * 60_000 }).allow,
+  })
   // C21: a scheduled order falling due shows in the bell like a new one.
   bus.on('order.pending', (e) => notifications.onOrderPlaced(e))
   const insights = createInsights({
@@ -307,10 +328,16 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     catalog,
     orders,
     fraud,
-    drafts: createDrafts({
-      repo: createDraftsRepo(db),
-      allow: createRateLimiter({ limit: 60, windowMs: 10 * 60_000 }).allow,
-    }),
+    drafts: {
+      ...drafts,
+      // F6: an incomplete order gets someone to call, once it is saved.
+      async save(storeId: string, client: string, input: Parameters<typeof drafts.save>[2]) {
+        const saved = await drafts.save(storeId, client, input)
+        if (saved) await assign.onDraft(storeId, normalizeBdPhone(input.phone)!)
+        return saved
+      },
+    },
+    assign,
     coupons,
     stock,
     plans,

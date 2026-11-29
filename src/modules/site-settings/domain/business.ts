@@ -4,6 +4,7 @@ import { popupSchema } from '@/modules/promotions'
 import { landingSettings } from '@/modules/landing'
 import { trackingSchema } from '@/modules/tracking'
 import { dailySummarySchema } from '@/modules/reports'
+import { autoAssignSchema } from '@/modules/assign'
 import { currencyCodes, dateFormats, type CurrencyCode } from '@/modules/shared'
 
 /** B2: Add to cart, Order now (straight to checkout), WhatsApp order, Call to order. */
@@ -108,6 +109,8 @@ export const businessSchema = z.object({
       whatsapp: z.boolean().default(true),
     })
     .prefault({}),
+  // F6: who follows up new and incomplete orders.
+  autoAssign: autoAssignSchema,
   // G3: the owner's daily summary by email or WhatsApp.
   dailySummary: dailySummarySchema,
   // D1/D4: order guard (0 = no per-window limit; duplicates are flagged, blocked only if asked).

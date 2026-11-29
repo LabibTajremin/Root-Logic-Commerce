@@ -33,6 +33,10 @@ export const createAccess = ({
   repo: UsersRepo
   hash: (password: string) => Promise<string>
 }) => ({
+  /** F6: the store's people by name (who an order is assigned to); no emails. */
+  async names(storeId: string) {
+    return (await repo.listByStore(storeId)).map(({ id, name, role }) => ({ id, name, role }))
+  },
   async listUsers(actor: Actor | null, storeId: string) {
     authorize(actor, 'users.manage', storeId)
     return repo.listByStore(storeId)

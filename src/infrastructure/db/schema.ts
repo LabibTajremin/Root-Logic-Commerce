@@ -1012,3 +1012,24 @@ export const reportSends = pgTable(
   },
   (t) => [primaryKey({ columns: [t.storeId, t.day] })],
 )
+
+// F6: who follows up an order (ref = order id) or an incomplete checkout (ref = phone).
+export const assignments = pgTable(
+  'assignments',
+  {
+    storeId: storeId(),
+    kind: text().$type<'order' | 'draft'>().notNull(),
+    ref: text().notNull(),
+    phone: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    day: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.storeId, t.kind, t.ref] }),
+    index('assignments_store_day_idx').on(t.storeId, t.day),
+    index('assignments_store_phone_idx').on(t.storeId, t.phone),
+  ],
+)
