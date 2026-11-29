@@ -159,6 +159,13 @@ describe('gift cards and reward points (C8, C9)', () => {
     await l.onDelivered(store, '00000000-0000-0000-0000-000000000000')
     await l.onDelivered(store, c.id)
     expect((await l.points(store, a.phone))!.balance).toBe(30)
+    // A spend from points that never lapse never lapses either.
+    expect(
+      await l.apply(store, { id: b.id, phone: b.phone, due: 1000 }, { giftCode: '', points: true }),
+    ).toBe(1000)
+    expect((await l.points(store, a.phone))!.balance).toBe(20)
+    now = new Date(now.getTime() + 3000 * DAY)
+    expect((await l.points(store, a.phone))!.balance).toBe(20)
     r = { ...r, on: false }
     expect(await l.points(store, a.phone)).toBeNull()
     await l.onDelivered(store, b.id)
