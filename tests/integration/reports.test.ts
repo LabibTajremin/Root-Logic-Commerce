@@ -135,3 +135,20 @@ describe('reports (G3)', () => {
     expect(await make(`${day}T23:00:00Z`).sendDailySummaries()).toBe(0)
   })
 })
+
+describe('daily summary wiring (G3)', () => {
+  it('reads the shop’s summary settings and its low stock', async () => {
+    const { c, store } = await setup()
+    const { business, version } = await c.settings.get(store, { storeName: 'Shop' })
+    await c.settings.saveBusiness(
+      store,
+      {
+        ...business,
+        dailySummary: { on: true, time: '00:00', channel: 'email', to: 'owner@example.com' },
+      },
+      version,
+    )
+    expect(await c.reports.sendDailySummaries()).toBe(1)
+    expect(await c.reports.sendDailySummaries()).toBe(0)
+  })
+})
