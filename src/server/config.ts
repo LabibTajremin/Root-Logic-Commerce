@@ -74,6 +74,9 @@ const envSchema = z.object({
   AI_TRANSPORT: z.enum(['live', 'log']).default('live'),
   // Spec §14: Opus 5.5 by default; an owner may pick claude-haiku-5-5 for cost.
   AI_CHAT_MODEL: z.string().min(1).default('claude-opus-5-5'),
+  // G6: where the nightly database dumps are kept (deploy/backup.sh); 'log' fakes "Back up now".
+  BACKUP_DIR: z.string().min(1).default('/var/backups/rlc'),
+  BACKUP_TRANSPORT: z.enum(['live', 'log']).default('live'),
   // I3 try-on pictures (Claude does not make images): Google Gemini's image model.
   GEMINI_API_KEY: z.string().min(1).optional(),
   AI_IMAGE_MODEL: z.string().min(1).default('gemini-2.5-flash-image'),
@@ -146,6 +149,8 @@ export const loadConfig = (env: Record<string, string | undefined>, file: unknow
     cronSecret: e.data.CRON_SECRET,
     aiBudgetUsd: e.data.AI_GLOBAL_MONTHLY_BUDGET_USD,
     aiTransport: e.data.AI_TRANSPORT,
+    backupDir: e.data.BACKUP_DIR,
+    backupTransport: e.data.BACKUP_TRANSPORT,
     aiChatModel: e.data.AI_CHAT_MODEL,
     geminiApiKey: e.data.GEMINI_API_KEY,
     aiImageModel: e.data.AI_IMAGE_MODEL,

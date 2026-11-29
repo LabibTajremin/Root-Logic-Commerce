@@ -44,6 +44,7 @@ describe('container', () => {
       'activity',
       'aiUsage',
       'assistant',
+      'backups',
       'bus',
       'catalog',
       'copy',

@@ -3999,3 +3999,32 @@ test('reports: sales, products, customers, slow stock, stock value, CSV and the 
   await page.getByTestId('feature-reports').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-reports')).toContainText('Premium')
 })
+
+test('backups: make one now, see it listed, download it; other paths refused (G6)', async ({
+  page,
+  a11y,
+  playwright,
+}) => {
+  test.info().annotations.push({ type: 'allow-status', description: '404' })
+  await signedIn(page)
+  await page.goto('/admin/backups')
+  await page.getByRole('button', { name: 'Back up now' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Backup made' })).toBeVisible()
+  const item = page
+    .getByTestId('backups')
+    .getByRole('listitem')
+    .filter({ hasText: /-manual\.dump\.gz/ })
+    .first()
+  await expect(item).toContainText('MB')
+  await a11y()
+  const download = page.waitForEvent('download')
+  await item.getByRole('link', { name: 'Download' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^rlc-.*-manual\.dump\.gz$/)
+  expect(readFileSync((await file.path())!).length).toBeGreaterThan(0)
+  for (const bad of ['?name=../../etc/passwd', '?name=rlc-missing.dump.gz', ''])
+    expect((await page.goto(`/admin/backups/download${bad}`))!.status()).toBe(404)
+  const anon = await playwright.request.newContext({ baseURL: page.url() })
+  expect((await anon.get('/admin/backups/download?name=rlc-x.dump.gz')).status()).toBe(403)
+  await anon.dispose()
+})

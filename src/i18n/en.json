@@ -1662,5 +1662,13 @@
   "reports.time": "At (Bangladesh time)",
   "reports.channel": "By",
   "reports.email": "Email",
-  "reports.to.address": "To (email or WhatsApp number)"
+  "reports.to.address": "To (email or WhatsApp number)",
+  "nav.backups": "Backups",
+  "backups.title": "Backups",
+  "backups.help": "Your whole shop database is saved every night at 2:30 and the last 7 copies are kept. Download a copy to keep it somewhere safe, or make one now before a big change.",
+  "backups.now": "Back up now",
+  "backups.done": "Backup made",
+  "backups.download": "Download",
+  "backups.vercel": "On Vercel there is no server disk: your database provider (Neon, Supabase…) keeps the backups — restore from its dashboard.",
+  "error.backup.not_found": "That backup was not found."
 }

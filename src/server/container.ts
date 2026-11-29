@@ -9,6 +9,8 @@ import { createCrm } from '@/modules/customers'
 import { createExpenses } from '@/modules/expenses'
 import { createProfitCalc } from '@/modules/profit'
 import { createReports } from '@/modules/reports'
+import { createBackups } from '@/modules/backups'
+import { createLocalBackups } from '@/infrastructure/backups/local-backups'
 import { createReportsRepo } from '@/infrastructure/db/repositories/reports-repo'
 import { createProfitRepo } from '@/infrastructure/db/repositories/profit-repo'
 import { createExpensesRepo } from '@/infrastructure/db/repositories/expenses-repo'
@@ -95,6 +97,9 @@ type Deps = {
     | 'entitlements'
     | 'aiBudgetUsd'
     | 'aiTransport'
+    | 'backupDir'
+    | 'backupTransport'
+    | 'databaseUrl'
     | 'aiChatModel'
     | 'geminiApiKey'
     | 'aiImageModel'
@@ -270,6 +275,13 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     crm: createCrm({ repo: createCrmRepo(db) }),
     expenses: createExpenses({ repo: createExpensesRepo(db) }),
     profit: createProfitCalc({ repo: createProfitRepo(db) }),
+    backups: createBackups({
+      port: createLocalBackups({
+        dir: config.backupDir,
+        databaseUrl: config.databaseUrl,
+        mode: config.backupTransport,
+      }),
+    }),
     reports: createReports({
       repo: createReportsRepo(db),
       send: deliver,
