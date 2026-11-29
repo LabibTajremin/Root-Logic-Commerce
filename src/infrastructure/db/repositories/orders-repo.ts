@@ -138,6 +138,7 @@ export const createOrdersRepo = (db: Db): OrdersRepo => {
           shipLocation: o.location,
           source: o.source,
           landingId: o.landingId,
+          preOrder: o.preOrder,
           clientIp: o.client?.ip,
           deviceId: o.client?.deviceId,
           note: o.note,
@@ -227,6 +228,7 @@ export const createOrdersRepo = (db: Db): OrdersRepo => {
           categoryId: products.categoryId,
           minQty: products.minQty,
           maxQty: products.maxQty,
+          preOrder: products.preOrder,
         })
         .from(products)
         .where(and(eq(products.storeId, storeId), inArray(products.id, ids))),
@@ -282,6 +284,7 @@ export const createOrdersRepo = (db: Db): OrdersRepo => {
           deliveryCharge: orders.deliveryCharge,
           paymentStatus: orders.paymentStatus,
           paidAmount: orders.paidAmount,
+          preOrder: orders.preOrder,
           note: orders.note,
           // E2: the parcel and the courier's own status word, when the order has been sent.
           parcelProvider: courierShipments.provider,

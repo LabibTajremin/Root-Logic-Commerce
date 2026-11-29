@@ -21,6 +21,8 @@ const readProduct = (f: FormData) => ({
   lowStockThreshold: Number(field(f, 'lowStockThreshold')),
   minQty: whole(field(f, 'minQty')),
   maxQty: whole(field(f, 'maxQty')),
+  preOrder: field(f, 'preOrder') === 'on',
+  preOrderNote: field(f, 'preOrderNote'),
   sku: field(f, 'sku') || null,
   status: field(f, 'status') as 'draft' | 'active' | 'archived',
   categoryId: field(f, 'categoryId') || null,

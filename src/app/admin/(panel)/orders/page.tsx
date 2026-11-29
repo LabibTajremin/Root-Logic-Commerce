@@ -204,6 +204,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
                   </span>
                   <span className="text-xs text-muted" data-testid="order-source">
                     {t(`source.${o.source}`)}
+                    {o.preOrder && ` · ${t('order.preOrder')}`}
                   </span>
                   <span className="font-semibold">{money(o.total)}</span>
                   {o.duplicateOf && (

@@ -4508,3 +4508,54 @@ test('back in stock: a shopper asks, the owner restocks, one SMS goes out (A14)'
   await page.getByTestId('feature-backInStock').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-backInStock')).toContainText('Premium')
 })
+
+test('pre-order: sold out takes orders with the module on, tagged and below zero on confirm (A13)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(120_000)
+  const id = uid()
+  const lamp = `Lamp ${id}`
+  await signedIn(page)
+  await createProduct(page, { name: lamp, price: '700', stock: '0' })
+  await editProduct(page, lamp)
+  await page.getByLabel('When out of stock').selectOption('on')
+  await page.getByLabel('Pre-order note (e.g. Ships in 2 weeks)').fill('Ships in 2 weeks')
+  await page.getByRole('button', { name: 'Save' }).first().click()
+  await page.waitForURL(/\/admin\/products$/)
+  // Module off: still sold out.
+  await page.goto(`/p/${slug(lamp)}`)
+  await expect(page.getByTestId('availability')).toHaveText('Sold out')
+
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-preOrder').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-preOrder')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-preOrder').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-preOrder')).toContainText('On')
+
+  await page.goto(`/p/${slug(lamp)}`)
+  await expect(page.getByTestId('availability')).toHaveText('Pre-order Ships in 2 weeks')
+  await a11y()
+  await cartWith(page, lamp)
+  await fillCheckout(page, `016${Date.now().toString().slice(-8)}`)
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+$/)
+  const no = (await page.getByTestId('order-no').textContent())!.replace('#', '')
+  await page.goto(`/admin/orders?q=${no}`)
+  const row = page.getByRole('listitem').filter({ hasText: `#${no}` })
+  await expect(row.getByTestId('order-source')).toHaveText('Website · Pre-order')
+  await page.getByRole('link', { name: new RegExp(`#${no}`) }).click()
+  await page.getByRole('button', { name: 'Confirm order' }).click()
+  await expect(page.getByRole('button', { name: 'Confirm order' })).toHaveCount(0)
+  await editProduct(page, lamp)
+  await expect(page.getByLabel('Stock quantity')).toHaveValue('-1')
+
+  await page.goto('/admin/features')
+  await page.getByTestId('module-preOrder').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-preOrder').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-preOrder')).toContainText('Premium')
+})

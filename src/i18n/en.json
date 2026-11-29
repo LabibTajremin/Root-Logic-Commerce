@@ -1822,5 +1822,11 @@
   "notify.counts": "{{waiting}} waiting · {{sent}} told",
   "notify.none": "Nobody is waiting for a sold-out product.",
   "error.alert.phone": "Please enter a valid Bangladeshi mobile number.",
-  "error.alert.off": "This shop does not send restock messages."
+  "error.alert.off": "This shop does not send restock messages.",
+  "field.preOrder": "When out of stock",
+  "field.preOrder.off": "Show “Sold out”",
+  "field.preOrder.on": "Take pre-orders",
+  "field.preOrderNote": "Pre-order note (e.g. Ships in 2 weeks)",
+  "shop.preOrder": "Pre-order",
+  "order.preOrder": "Pre-order"
 }

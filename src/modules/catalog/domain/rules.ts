@@ -37,11 +37,15 @@ export const productInput = z
     price: money,
     compareAtPrice: money.nullable().default(null),
     costPrice: money.default(0),
-    stock: z.number().int().nonnegative().default(0),
+    // Below zero only after pre-orders (A13) were confirmed.
+    stock: z.number().int().min(-1_000_000).default(0),
     lowStockThreshold: z.number().int().nonnegative().default(5),
     // C7: quantity bounds per order line (null = none).
     minQty: z.number().int().positive().nullable().default(null),
     maxQty: z.number().int().positive().nullable().default(null),
+    // A13: orderable at 0 stock, with the owner's "ships in …" text.
+    preOrder: z.boolean().default(false),
+    preOrderNote: z.string().trim().max(80).default(''),
     sku: z.string().trim().max(64).nullable().default(null),
     status: z.enum(['draft', 'active', 'archived']).default('draft'),
     categoryId: z.uuid().nullable().default(null),

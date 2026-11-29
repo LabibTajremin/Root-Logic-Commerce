@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lte, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, lte, or, sql } from 'drizzle-orm'
 import { DomainError } from '@/modules/shared'
 import type { StockRepo } from '@/modules/stock'
 import type { Db } from '../client'
@@ -33,7 +33,11 @@ export const applyStock = async (
           and(
             eq(productVariants.storeId, storeId),
             eq(productVariants.id, m.variantId),
-            gte(productVariants.stock, -delta),
+            // A13: a pre-order product's variants may go below zero.
+            or(
+              gte(productVariants.stock, -delta),
+              sql`exists (select 1 from ${products} where ${products.id} = ${productVariants.productId} and ${products.preOrder})`,
+            ),
           ),
         )
         .returning({ id: productVariants.id })
@@ -46,7 +50,7 @@ export const applyStock = async (
         and(
           eq(products.storeId, storeId),
           eq(products.id, m.productId),
-          gte(products.stock, -delta),
+          or(gte(products.stock, -delta), eq(products.preOrder, true)),
         ),
       )
       .returning({ stock: products.stock })

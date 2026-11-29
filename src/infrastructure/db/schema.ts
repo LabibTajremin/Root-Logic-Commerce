@@ -314,6 +314,9 @@ export const products = pgTable(
     costPrice: integer().notNull().default(0),
     stock: integer().notNull().default(0),
     lowStockThreshold: integer().notNull().default(5),
+    // A13: orderable when out of stock; the ETA text shoppers see.
+    preOrder: boolean().notNull().default(false),
+    preOrderNote: text().notNull().default(''),
     minQty: integer(),
     maxQty: integer(),
     sku: text(),
@@ -415,6 +418,8 @@ export const orders = pgTable(
     deviceId: text(),
     paymentStatus: paymentStatusEnum().notNull().default('unpaid'),
     // C11: what is to be paid online, what has been, and the gateway's reference.
+    // A13: placed for a pre-order product that had no stock.
+    preOrder: boolean().notNull().default(false),
     payOnline: integer().notNull().default(0),
     paidAmount: integer().notNull().default(0),
     paymentRef: text(),

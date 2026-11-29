@@ -11,6 +11,7 @@ export const shopRulesOf = (b: Business, on: (id: FeatureId) => boolean) => ({
   limits: b.orderLimits,
   combos: on('combos') ? b.combos : [],
   flash: on('flashSales') ? b.flashSale : null,
+  preOrder: on('preOrder'),
 })
 
 /** For admin actions: the store's switched-on modules as a check. */

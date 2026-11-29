@@ -66,7 +66,8 @@ export const storefront = cache(async () => {
         ...cardBadges({ ...p, price, compareAtPrice: was }, (pct) => t('shop.save', { pct })),
       ],
       left: stockLeft(p, business.showStockLeft),
-      inStock: p.stock > 0,
+      // A13: a pre-order product stays buyable at 0 stock.
+      inStock: p.stock > 0 || (p.preOrder && active.has('preOrder')),
       image: images[0] ?? null,
     }
   }

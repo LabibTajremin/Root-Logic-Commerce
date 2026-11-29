@@ -1822,5 +1822,11 @@
   "notify.counts": "{{waiting}} জন অপেক্ষায় · {{sent}} জনকে জানানো হয়েছে",
   "notify.none": "স্টক শেষ কোনো পণ্যের জন্য কেউ অপেক্ষায় নেই।",
   "error.alert.phone": "সঠিক বাংলাদেশি মোবাইল নম্বর দিন।",
-  "error.alert.off": "এই দোকান স্টক ফেরার মেসেজ পাঠায় না।"
+  "error.alert.off": "এই দোকান স্টক ফেরার মেসেজ পাঠায় না।",
+  "field.preOrder": "স্টক শেষ হলে",
+  "field.preOrder.off": "“স্টক শেষ” দেখাবে",
+  "field.preOrder.on": "প্রি-অর্ডার নেবে",
+  "field.preOrderNote": "প্রি-অর্ডার নোট (যেমন ২ সপ্তাহে পাঠানো হবে)",
+  "shop.preOrder": "প্রি-অর্ডার",
+  "order.preOrder": "প্রি-অর্ডার"
 }

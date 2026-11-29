@@ -71,6 +71,7 @@ export const createOrders = ({ repo, bus, coupons, fraud }: Deps) => {
     const sold = flashLive(shop.flash, now)
       ? await repo.soldSince(storeId, [...products.keys()], shop.flash!.startsAt)
       : new Map<string, number>()
+    let backorder = 0
     const lines = items.map(({ productId, variantId, quantity }) => {
       const p = products.get(productId)
       const v = variants.get(variantId ?? '')
@@ -83,8 +84,10 @@ export const createOrders = ({ repo, bus, coupons, fraud }: Deps) => {
         throw new DomainError('product.unavailable', { productId })
       const unit = v ?? p
       // Soft check only: the hard, atomic check happens when the order is confirmed.
-      if (unit.stock < quantity)
+      // A13: a pre-order product takes orders beyond its stock.
+      if (unit.stock < quantity && !(p.preOrder && shop.preOrder === true))
         throw new DomainError('stock.insufficient', { productId, available: unit.stock })
+      if (unit.stock < quantity) backorder++
       return {
         productId,
         variantId,
@@ -148,7 +151,14 @@ export const createOrders = ({ repo, bus, coupons, fraud }: Deps) => {
     }
     // A9: combo savings come on top of a coupon (never on a hand-typed discount).
     if (manual === undefined) discount += comboSaving(lines, shop.combos)
-    return { d, zone, lines, coupon, totals: computeTotals(lines, charge, discount) }
+    return {
+      d,
+      zone,
+      lines,
+      coupon,
+      preOrder: backorder > 0,
+      totals: computeTotals(lines, charge, discount),
+    }
   }
 
   return {
@@ -189,7 +199,12 @@ export const createOrders = ({ repo, bus, coupons, fraud }: Deps) => {
         guard?: { client: Omit<Client, 'phone'>; rules: FraudRules }
       } = {},
     ) {
-      const { d, zone, lines, coupon, totals } = await price(storeId, input, shop, by.discount)
+      const { d, zone, lines, coupon, totals, preOrder } = await price(
+        storeId,
+        input,
+        shop,
+        by.discount,
+      )
       const client = by.guard ? { ...by.guard.client, phone: d.phone } : null
       if (client)
         await fraud.check(
@@ -220,6 +235,7 @@ export const createOrders = ({ repo, bus, coupons, fraud }: Deps) => {
         totals,
         coupon: coupon && { id: coupon.id, code: coupon.code, totalLimit: coupon.totalLimit },
         items: lines,
+        preOrder,
       })
       await bus.emit('order.placed', { storeId, orderId: created.id, orderNo: created.orderNo })
       return { ...created, phone: d.phone }

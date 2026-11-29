@@ -12,6 +12,7 @@ export type OrderProduct = {
   categoryId: string | null
   minQty: number | null
   maxQty: number | null
+  preOrder: boolean
 }
 export type GeoPoint = { lat: number; lng: number; accuracy: number }
 export type OrderVariant = {
@@ -55,6 +56,8 @@ export type NewOrder = {
   /** C2: redeemed in the same transaction (the total limit is re-checked there). */
   coupon: { id: string; code: string; totalLimit: number | null } | null
   items: OrderLine[]
+  /** A13: some line is a pre-order (more than the stock). */
+  preOrder: boolean
 }
 export type OrderSummary = {
   id: string
@@ -76,6 +79,7 @@ export type OrderRow = OrderSummary & {
   paymentStatus: string
   /** C11: paid online so far. */
   paidAmount: number
+  preOrder: boolean
   note: string | null
   lines: { name: string; variantLabel: string | null; quantity: number; sku: string | null }[]
   /** E2: the parcel once sent; the status is the courier's own word. */

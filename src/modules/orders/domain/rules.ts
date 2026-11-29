@@ -17,6 +17,8 @@ export type ShopRules<Z> = {
   combos: Combo[]
   /** B11: the running (or planned) flash sale. */
   flash: FlashSale | null
+  /** A13: the pre-order module is on. */
+  preOrder?: boolean
 }
 
 export const shopRules = {

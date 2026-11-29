@@ -132,6 +132,8 @@ export default async function ProductPage({ params }: Props) {
       availability: `https://schema.org/${v.inStock ? 'InStock' : 'OutOfStock'}`,
     },
   }
+  // A13: out of stock but taking pre-orders.
+  const pre = p.stock <= 0 && v.inStock
   return (
     <article className="mx-auto grid max-w-6xl gap-8 px-4 py-8 md:grid-cols-2">
       <JsonLd data={jsonLd} />
@@ -205,12 +207,16 @@ export default async function ProductPage({ params }: Props) {
               {v.price}
               {v.compareAt && <s className="text-base font-normal text-muted">{v.compareAt}</s>}
             </p>
-            <p className="text-sm font-semibold">
-              {v.inStock ? t('shop.inStock') : t('shop.soldOut')}
+            <p className="text-sm font-semibold" data-testid="availability">
+              {pre
+                ? `${t('shop.preOrder')} ${p.preOrderNote}`.trim()
+                : v.inStock
+                  ? t('shop.inStock')
+                  : t('shop.soldOut')}
             </p>
             <StockLeft n={v.left} label={t('shop.left')} />
             {v.inStock && (
-              <QtyBuy item={item} max={p.stock} qtyLabel={t('shop.qty')} paths={paths} />
+              <QtyBuy item={item} max={pre ? 99 : p.stock} qtyLabel={t('shop.qty')} paths={paths} />
             )}
             {!v.inStock && on('backInStock') && (
               <NotifyMe

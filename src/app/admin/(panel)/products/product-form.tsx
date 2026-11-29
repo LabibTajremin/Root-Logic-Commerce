@@ -194,7 +194,23 @@ export const ProductForm = ({
             step: '0.01',
             defaultValue: taka(product?.costPrice),
           })}
-          {f('stock', 'field.stock', { type: 'number', min: 0, defaultValue: product?.stock ?? 0 })}
+          {f('stock', 'field.stock', { type: 'number', defaultValue: product?.stock ?? 0 })}
+          <label className="flex flex-col gap-1.5 text-sm font-semibold" htmlFor="preOrder">
+            {t('field.preOrder')}
+            <select
+              id="preOrder"
+              name="preOrder"
+              defaultValue={product?.preOrder ? 'on' : ''}
+              className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
+            >
+              <option value="">{t('field.preOrder.off')}</option>
+              <option value="on">{t('field.preOrder.on')}</option>
+            </select>
+          </label>
+          {f('preOrderNote', 'field.preOrderNote', {
+            maxLength: 80,
+            defaultValue: product?.preOrderNote ?? '',
+          })}
           <div className="grid grid-cols-2 gap-3">
             {(['minQty', 'maxQty'] as const).map((k) => (
               <div key={k} className="flex flex-col gap-1.5 text-sm font-semibold">

@@ -33,6 +33,8 @@ describe('media repo', () => {
           lowStockThreshold: 1,
           minQty: null,
           maxQty: null,
+          preOrder: false,
+          preOrderNote: '',
           sku: null,
           status: 'active',
           categoryId: null,
