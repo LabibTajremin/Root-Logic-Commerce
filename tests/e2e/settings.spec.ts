@@ -4069,7 +4069,7 @@ test('auto-assign: ticked staff get new orders, reassign by hand, staff report (
   await expect(who).not.toHaveValue('')
   const options = await who.locator('option').count()
   await who.selectOption({ index: options - 1 })
-  await page.getByRole('button', { name: 'Save' }).first().click()
+  await page.getByRole('button', { name: 'Reassign' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Saved' }).first()).toBeVisible()
 
   await page.goto('/admin/staff')

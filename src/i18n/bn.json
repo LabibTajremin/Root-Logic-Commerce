@@ -1696,5 +1696,6 @@
   "staff.col.success": "ডেলিভারি সফলতা",
   "staff.assigned": "যার দায়িত্বে",
   "staff.assignTo": "এই অর্ডার কে দেখবে",
+  "staff.reassign": "দায়িত্ব বদলান",
   "staff.nobody": "এখনও কেউ না"
 }

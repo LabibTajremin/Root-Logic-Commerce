@@ -1696,5 +1696,6 @@
   "staff.col.success": "Delivery success",
   "staff.assigned": "Assigned to",
   "staff.assignTo": "Who follows this order up",
+  "staff.reassign": "Reassign",
   "staff.nobody": "Nobody yet"
 }

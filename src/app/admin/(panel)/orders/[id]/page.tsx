@@ -26,7 +26,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const o = await orders.getOrder(store.id, id)
   if (!o) notFound()
   const wa = `https://wa.me/88${o.shipPhone}`
-  const [returns, history, scores, reminders, people, assignee] = await Promise.all([
+  const [returns, history, scores, reminders, people, assignee, assigning] = await Promise.all([
     orders.listReturns(store.id, o.id),
     orders.history(store.id, o),
     // D2: the phone's courier record, with the premium module on.
@@ -36,6 +36,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     crm.followUps(store.id, { open: true, orderId: id }),
     access.names(store.id),
     assign.current(store.id, 'order', id),
+    features.isOn(store.id, 'autoAssign'),
   ])
   const itemName = new Map(o.items.map((i) => [i.id, lineName(i)]))
   const field = 'min-h-11 rounded-control border border-line bg-surface px-3 font-normal'
@@ -423,36 +424,38 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               <p className="text-sm text-muted">{o.note}</p>
             </Card>
           )}
-          <Card className="flex flex-col gap-3">
-            <h2 className="font-semibold">{t('staff.assigned')}</h2>
-            <ActionForm
-              action={reassign}
-              saved={t('common.saved')}
-              className="flex flex-wrap items-end gap-2"
-            >
-              <input type="hidden" name="orderId" value={o.id} />
-              <input type="hidden" name="phone" value={o.shipPhone} />
-              <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
-                {t('staff.assignTo')}
-                <select
-                  name="userId"
-                  defaultValue={assignee ?? ''}
-                  required
-                  className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
-                >
-                  <option value="">{t('staff.nobody')}</option>
-                  {people.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button className="min-h-11 rounded-control border border-line px-3 text-sm font-semibold">
-                {t('common.save')}
-              </button>
-            </ActionForm>
-          </Card>
+          {assigning && (
+            <Card className="flex flex-col gap-3">
+              <h2 className="font-semibold">{t('staff.assigned')}</h2>
+              <ActionForm
+                action={reassign}
+                saved={t('common.saved')}
+                className="flex flex-wrap items-end gap-2"
+              >
+                <input type="hidden" name="orderId" value={o.id} />
+                <input type="hidden" name="phone" value={o.shipPhone} />
+                <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
+                  {t('staff.assignTo')}
+                  <select
+                    name="userId"
+                    defaultValue={assignee ?? ''}
+                    required
+                    className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
+                  >
+                    <option value="">{t('staff.nobody')}</option>
+                    {people.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button className="min-h-11 rounded-control border border-line px-3 text-sm font-semibold">
+                  {t('staff.reassign')}
+                </button>
+              </ActionForm>
+            </Card>
+          )}
           <Card className="flex flex-col gap-3">
             <h2 className="font-semibold">{t('followUps.title')}</h2>
             <ActionForm

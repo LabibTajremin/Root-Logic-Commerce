@@ -1,5 +1,5 @@
 IN_PROGRESS: Phase 17 (Growth & business) — spec docs/BUILD_SPEC.md
-Now: Phase 17 — F7, F5, G1, G2 done (full gate 451/451). NEXT: G3 reports, G6 backups, F6, H6, H7, H8, C11, C8, C9, A13, A14.
+Now: Phase 17 — F7, F5, G1, G2, G3, G6, F6 done. NEXT: H6 campaigns, H7, H8, C11, C8, C9, A13, A14.
 
 ## Owner requests queued for J1 (design editor) — 2026-11-21
 - DONE: background sliders (cream→white, warm↔cool, midnight→black).
@@ -126,3 +126,6 @@ Namecheap Spark-class VPS (1 vCPU / 2 GB) fits: app ≤ ~450 MB worst case (PM2 
 - Phase 17 F7/F5: /admin/customers (search name/phone, tag filter): orders, spent on delivered orders (LTV), last order, return rate (returned ÷ delivered + returned), courier record (D2 score); trashed orders don't count. Profile: WhatsApp/call/orders links, tags (comma list, lower case, ≤ 10), notes, follow-ups, block phone (→ D1 blocklist). Follow-ups (customer or order, due date, note) on the profile and the order page; /admin/follow-ups open/done with "Due" marks; Full-mode menu shows "Follow-ups (N)" for open ones due today or earlier (Bangladesh time).
 - Phase 17 G1: expenses table (category ads/packaging/salary/rent/other, amount, date, note, monthly repeat, receipt photo via media). Monthly ones count once per month they fall in a range (a 31st falls on the month's last day). Dashboard insights add Expenses and Net profit (gross profit − expenses) for the chosen range; /admin/expenses shows this month by category.
 - Phase 17 G2: /admin/profit — orders needed = target ÷ ((1 − cancel%)(1 − return%)), money in = delivered × (price + kept delivery charge), costs = goods + ads per order + packing per unit + return losses; net, margin, ROI, ad cost per delivered unit, profit per unit, delivered share, verdict (loss < 0 ≤ thin < 5 ≤ ok < 15 ≤ good < 25 ≤ excellent). Each "Calculate and save" goes to a history (inputs stored, results recalculated); tick 2–3 to compare side by side.
+- Phase 17 G3: /admin/reports — sales by day, products, categories, customers, slow-moving stock (N days), stock value; date range in Dhaka time, CSV export route. Daily summary (time, email/WhatsApp, to) sent once per day by the cron (report_sends unique per store+day).
+- Phase 17 G6: /admin/backups — owner/super admin run pg_dump to BACKUP_DIR, list and download (path-checked), BACKUP_TRANSPORT log in tests. Deploy must make BACKUP_DIR writable by the app user.
+- Phase 17 F6: /admin/staff — tick who gets orders; new (paid or COD) and incomplete orders go to the least-loaded ticked person today, repeat phones stick with their last person. Order page "Assigned to" reassigns. Staff report: orders, open, confirmed, shipped, delivered, returned, cancelled, delivered value, rates.
