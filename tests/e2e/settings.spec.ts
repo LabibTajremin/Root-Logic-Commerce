@@ -4322,3 +4322,189 @@ test('online payment: advance via the gateway, a failed try and pay again, admin
   await page.getByTestId('feature-onlinePayments').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-onlinePayments')).toContainText('Premium')
 })
+
+test('gift cards and reward points at checkout; points earned on delivery (C8, C9)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(180_000)
+  const id = uid()
+  const mug = `Mug ${id}`
+  const phone = `017${Date.now().toString().slice(-8)}`
+  const toggle = async (f: string, grant: boolean) => {
+    await page.goto('/admin/plan')
+    const plan = page.getByTestId(`feature-${f}`)
+    const features = async () => {
+      await page.goto('/admin/features')
+      await page
+        .getByTestId(`module-${f}`)
+        .getByRole('button', { name: grant ? 'Turn on' : 'Turn off' })
+        .click()
+    }
+    if (!grant) await features()
+    if (!grant) await page.goto('/admin/plan')
+    await plan.getByRole('button', { name: grant ? 'Grant' : 'Revoke' }).click()
+    await expect(plan).toContainText(grant ? 'Included' : 'Premium')
+    if (grant) await features()
+  }
+  const checkout = async () => {
+    await cartWith(page, mug)
+    await fillCheckout(page, phone)
+  }
+  const credits = page.getByTestId('credits')
+  await signedIn(page)
+  await page.goto('/admin/gift-cards')
+  await expect(page.getByText(/Sell or give gift cards/)).toBeVisible()
+  await createProduct(page, { name: mug, price: '300', stock: '20' })
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+
+  // Points module on but not set up yet: checkout has nothing to offer.
+  await toggle('rewardPoints', true)
+  await checkout()
+  await expect(page.getByRole('group', { name: 'Gift card or points' })).toHaveCount(0)
+  await page.goto('/admin/gift-cards')
+  await expect(page.getByRole('heading', { name: 'Gift cards', exact: true })).toHaveCount(0)
+  await page.getByLabel('Give reward points').check()
+  await page.getByLabel('Points per ৳100').fill('10')
+  await page.getByLabel('One point is worth (৳)').fill('1')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await saved(page)
+
+  // First order (the mug already in the cart): no points yet; delivered, it earns 30.
+  await page.goto('/checkout')
+  await fillCheckout(page, phone)
+  await expect(page.getByLabel('Gift card code')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(credits).toHaveText('You have 0 points (worth ৳0).')
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+$/)
+  const first = (await page.getByTestId('order-no').textContent())!.replace('#', '')
+  await page.goto(`/admin/orders?q=${first}`)
+  await page.getByRole('link', { name: new RegExp(`#${first}`) }).click()
+  await page.waitForURL(/\/admin\/orders\/[0-9a-f-]{36}$/)
+  for (const step of ['Confirm order', 'Start processing', 'Mark shipped', 'Mark delivered']) {
+    await page.getByRole('button', { name: step }).click()
+    await expect(page.getByRole('button', { name: step })).toHaveCount(0)
+  }
+
+  // Gift cards on: issue one, then a bad code, then the card and the points together.
+  await toggle('giftCards', true)
+  await page.goto('/admin/gift-cards')
+  await expect(page.getByText('No gift cards yet.')).toBeVisible()
+  await page.getByLabel('Amount (৳)').fill('100')
+  await page.getByLabel('Note').fill(`For ${id}`)
+  await page.getByRole('button', { name: 'Issue card' }).click()
+  const card = page
+    .getByTestId('gift-cards')
+    .getByRole('row')
+    .filter({ hasText: `For ${id}` })
+  await expect(card).toContainText('৳100')
+  const code = (await card.getByRole('cell').first().textContent())!
+  await a11y()
+
+  await checkout()
+  await page.getByLabel('Gift card code').fill('NOPE-NOPE-NOPE')
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(credits).toHaveText(
+    'That gift card code is not valid. You have 30 points (worth ৳30).',
+  )
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await alert(page, 'That gift card code is not valid.')
+  await page.getByLabel('Gift card code').fill(code.toLowerCase())
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(credits).toHaveText('Card balance: ৳100. You have 30 points (worth ৳30).')
+  await page.getByLabel('Use my reward points').check()
+  await a11y()
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+$/)
+  const second = (await page.getByTestId('order-no').textContent())!.replace('#', '')
+  await page.goto(`/admin/orders?q=${second}`)
+  await expect(
+    page
+      .getByRole('listitem')
+      .filter({ hasText: `#${second}` })
+      .getByText('Due'),
+  ).toBeVisible()
+  await page.getByRole('link', { name: new RegExp(`#${second}`) }).click()
+  await page.waitForURL(/\/admin\/orders\/[0-9a-f-]{36}$/)
+  await expect(page.getByTestId('order-paid')).toHaveText(
+    `Paid online ৳130 · Reference GIFT-${code.slice(-4)}`,
+  )
+  await page.goto('/admin/gift-cards')
+  await expect(card).toContainText('৳0')
+
+  // Points off: only the gift card box; nothing to say without a code.
+  await toggle('rewardPoints', false)
+  await checkout()
+  await expect(page.getByLabel('Use my reward points')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(credits).toHaveText('')
+  await toggle('giftCards', false)
+})
+
+test('back in stock: a shopper asks, the owner restocks, one SMS goes out (A14)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(120_000)
+  const id = uid()
+  const soap = `Soap ${id}`
+  const phone = `018${Date.now().toString().slice(-8)}`
+  await signedIn(page)
+  await createProduct(page, { name: soap, price: '90', stock: '0' })
+  await page.goto(`/p/${slug(soap)}`)
+  await expect(page.getByText('Sold out', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tell me' })).toHaveCount(0)
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-backInStock').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-backInStock')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-backInStock').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-backInStock')).toContainText('On')
+
+  await page.goto(`/p/${slug(soap)}`)
+  await page.getByLabel('Your mobile number').fill('12345')
+  await page.getByRole('button', { name: 'Tell me' }).click()
+  await alert(page, 'Please enter a valid Bangladeshi mobile number.')
+  await page.getByLabel('Your mobile number').fill(phone)
+  await page.getByRole('button', { name: 'Tell me' }).click()
+  await expect(
+    page.getByRole('status').filter({ hasText: 'we will send you an SMS' }),
+  ).toBeVisible()
+  await a11y()
+
+  await page.goto('/admin/stock')
+  const row = page.getByTestId('stock-alerts').getByRole('listitem').filter({ hasText: soap })
+  await expect(row).toContainText('1 waiting · 0 told')
+  await editProduct(page, soap)
+  await page.getByLabel('Stock quantity').fill('4')
+  await page.getByRole('button', { name: 'Save' }).first().click()
+  await page.waitForURL(/\/admin\/products$/)
+  const run = await page.request.get('/api/cron/outbox', {
+    headers: { authorization: `Bearer ${e2eEnv.CRON_SECRET}` },
+  })
+  expect(run.status()).toBe(200)
+  await page.request.get('/api/cron/outbox', {
+    headers: { authorization: `Bearer ${e2eEnv.CRON_SECRET}` },
+  })
+  const sms = readFileSync('.e2e/notify.log', 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l) as { to: string; text: string })
+    .filter((m) => m.to === phone)
+  expect(sms.map((m) => m.text)).toEqual([
+    expect.stringMatching(new RegExp(`^${soap} is back at .+/p/${slug(soap)}$`)),
+  ])
+  await page.goto('/admin/stock')
+  await expect(row).toContainText('0 waiting · 1 told')
+  await a11y()
+
+  await page.goto('/admin/features')
+  await page.getByTestId('module-backInStock').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-backInStock').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-backInStock')).toContainText('Premium')
+})

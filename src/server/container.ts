@@ -12,6 +12,10 @@ import { createReports } from '@/modules/reports'
 import { createAssign } from '@/modules/assign'
 import { createMarketing } from '@/modules/marketing'
 import { createPayments } from '@/modules/payments'
+import { createLoyalty } from '@/modules/loyalty'
+import { createStockAlerts } from '@/modules/stock-alerts'
+import { createAlertsRepo } from '@/infrastructure/db/repositories/alerts-repo'
+import { createLoyaltyRepo } from '@/infrastructure/db/repositories/loyalty-repo'
 import { createPaymentsRepo } from '@/infrastructure/db/repositories/payments-repo'
 import { createGateways } from '@/infrastructure/payments/gateways'
 import { createAssignRepo } from '@/infrastructure/db/repositories/assign-repo'
@@ -263,6 +267,33 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     seal: (s) => secrets.seal(s),
     ref: () => randomBytes(10).toString('hex'),
   })
+  // No 0/O or 1/I: codes are read out over the phone.
+  const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const loyalty = createLoyalty({
+    repo: createLoyaltyRepo(db),
+    credit: (storeId, orderId, amount, ref) => payments.credit(storeId, orderId, amount, ref),
+    async order(storeId, id) {
+      const o = (await orders.getOrder(storeId, id))!
+      return { phone: o.shipPhone, total: o.total }
+    },
+    rule: async (storeId) => (await storeSettings(storeId)).business.points,
+    isOn: (storeId, id) => features.isOn(storeId, id),
+    code: () => Array.from(randomBytes(12), (b) => CODE[b % 32]).join(''),
+  })
+  bus.on('order.delivered', (e) => loyalty.onDelivered(e.storeId, e.orderId))
+  const alerts = createStockAlerts({
+    repo: createAlertsRepo(db),
+    enqueue: createOutboxRepo(db).enqueue,
+    async shop(storeId) {
+      const [{ design }, host] = await Promise.all([
+        storeSettings(storeId),
+        marketingRepo.host(storeId),
+      ])
+      return { name: design.brand.name, origin: `https://${host}` }
+    },
+    isOn: (storeId) => features.isOn(storeId, 'backInStock'),
+  })
+  bus.on('order.returned', (e) => loyalty.onReturned(e.storeId, e.orderId))
   const drafts = createDrafts({
     repo: createDraftsRepo(db),
     allow: createRateLimiter({ limit: 60, windowMs: 10 * 60_000 }).allow,
@@ -378,6 +409,8 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     assign,
     marketing,
     payments,
+    loyalty,
+    alerts,
     coupons,
     stock,
     plans,

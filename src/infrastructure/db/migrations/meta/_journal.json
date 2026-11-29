@@ -288,6 +288,20 @@
       "when": 1795917807287,
       "tag": "0040_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795920306039,
+      "tag": "0041_loyalty",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795920391297,
+      "tag": "0042_stock_alerts",
+      "breakpoints": true
     }
   ]
 }

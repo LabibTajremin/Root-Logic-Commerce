@@ -14,7 +14,7 @@ import {
 import { comboSaving, type Combo } from '@/modules/deals/client'
 import { formatMoney, type MoneyFormat } from '@/modules/shared'
 import { cart, useCart, type CartLine } from '../cart-store'
-import { placeOrder, quoteOrder, saveDraft, type Quote } from './actions'
+import { checkCredits, placeOrder, quoteOrder, saveDraft, type Quote } from './actions'
 
 // C1: this browser's own copy of what was typed (the shop's copy is the server draft).
 const KEPT = 'rlc-checkout'
@@ -88,6 +88,7 @@ export const CheckoutForm = ({
   landing,
   combos,
   pay,
+  credits,
 }: {
   zones: Zone[]
   labels: Record<string, string>
@@ -103,6 +104,8 @@ export const CheckoutForm = ({
   combos: Combo[]
   /** C11: the payment choices when the shop takes payment online (first one picked). */
   pay?: { value: string; label: string }[] | null
+  /** C8/C9: a gift card box and/or the points tick-box. */
+  credits?: { gift: boolean; points: boolean } | null
   /** H5: a landing page's own order — one product, the pack's quantity and saving; the cart is left alone. */
   landing?: { id: string; line: CartLine; saving: number; setQty: (qty: number) => void }
 }) => {
@@ -113,6 +116,7 @@ export const CheckoutForm = ({
   const [zoneId, setZoneId] = useState(zones[0]!.id)
   const [error, setError] = useState('')
   const [otpTo, setOtpTo] = useState('')
+  const [credit, setCredit] = useState('')
   const [pending, start] = useTransition()
   // C18: removing a line asks once more (the button turns into "Tap again to remove").
   const [removing, setRemoving] = useState('')
@@ -369,6 +373,30 @@ export const CheckoutForm = ({
             </label>
           ))}
         </Section>
+        {credits && (
+          <Section title={L.credits}>
+            {credits.gift && <Input id="giftCode" label={L.giftCode} autoComplete="off" />}
+            {credits.points && (
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <input type="checkbox" name="usePoints" className="size-5" />
+                {L.usePoints}
+              </label>
+            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                const form = new FormData(e.currentTarget.form!)
+                start(async () => setCredit(await checkCredits(form)))
+              }}
+              className="min-h-11 w-fit rounded-control border border-line px-4 text-sm font-semibold"
+            >
+              {L.checkCredits}
+            </button>
+            <p role="status" data-testid="credits" className="text-sm">
+              {credit}
+            </p>
+          </Section>
+        )}
         <Section title={L.payment}>
           {pay ? (
             pay.map((o, i) => (

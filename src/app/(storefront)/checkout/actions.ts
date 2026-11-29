@@ -21,8 +21,10 @@ const optional = (v: string) => v.trim() || null
 const field = (form: FormData, k: string) => String(form.get(k) ?? '')
 
 export const placeOrder = async (form: FormData): Promise<PlaceResult> => {
-  const [{ orders, drafts, otp, fraud, on, store, business, limits, landing, payments, t }, ip] =
-    await Promise.all([shopper(), currentIp()])
+  const [
+    { orders, drafts, otp, fraud, on, store, business, limits, landing, payments, loyalty, t },
+    ip,
+  ] = await Promise.all([shopper(), currentIp()])
   const f = (k: string) => field(form, k)
   try {
     limits.checkout.assert(`${store.id}:${ip}`)
@@ -53,6 +55,10 @@ export const placeOrder = async (form: FormData): Promise<PlaceResult> => {
       path: '/',
       maxAge: 31536000,
     })
+    // C8: a bad gift card code stops here, before there is an order.
+    const giftCode = f('giftCode')
+    if (giftCode.trim() && (await loyalty.checkCard(store.id, giftCode)) === null)
+      return { error: t('error.gift.not_found') }
     const items = JSON.parse(f('items')) as { productId: string; quantity: number }[]
     // H5: an order from a landing page carries the page (its stats) and its pack price.
     const fromPage = f('landingId') ? await landing.orderTerms(store.id, f('landingId'), items) : {}
@@ -94,6 +100,12 @@ export const placeOrder = async (form: FormData): Promise<PlaceResult> => {
       { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 3600 },
     )
     // C11: what is due online goes through the gateway; the order stands either way.
+    const placed = (await payments.payable(store.id, order.orderNo))!
+    await loyalty.apply(
+      store.id,
+      { id: order.id, phone: order.phone, due: placed.total },
+      { giftCode, points: form.get('usePoints') === 'on' },
+    )
     const payUrl = await payments.begin(
       store.id,
       (await payments.payable(store.id, order.orderNo))!,
@@ -148,4 +160,24 @@ export const saveDraft = async (form: FormData): Promise<void> => {
     zoneId: f('zoneId'),
     items: JSON.parse(f('items')),
   })
+}
+
+/** C8/C9: "Check" — the gift card's balance and the phone's points, as one line. */
+export const checkCredits = async (form: FormData) => {
+  const { loyalty, store, t, money } = await shopper()
+  const code = field(form, 'giftCode').trim()
+  const card = code ? await loyalty.checkCard(store.id, code) : undefined
+  const points = await loyalty.points(store.id, field(form, 'phone'))
+  return [
+    card === undefined
+      ? ''
+      : card === null
+        ? t('checkout.giftBad')
+        : t('checkout.giftBalance', { amount: money(card) }),
+    points
+      ? t('checkout.pointsBalance', { points: points.balance, worth: money(points.worth) })
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
 }

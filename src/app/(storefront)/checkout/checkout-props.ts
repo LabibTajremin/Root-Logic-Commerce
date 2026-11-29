@@ -51,6 +51,10 @@ const KEYS = [
   'locationFailed',
   'packSaving',
   'comboSaving',
+  'credits',
+  'giftCode',
+  'usePoints',
+  'checkCredits',
 ]
 
 /** What the checkout form needs, shared by checkout and landing pages (H5). */
@@ -74,6 +78,11 @@ export const checkoutProps = async () => {
     freeRule: business.freeShipping,
     address: business.address,
     combos: on('combos') ? business.combos : [],
+    // C8/C9: a gift card box and the points tick-box, with those modules on.
+    credits:
+      on('giftCards') || (on('rewardPoints') && business.points.on)
+        ? { gift: on('giftCards'), points: on('rewardPoints') && business.points.on }
+        : null,
     // C11: how this shop takes payment online, if it does.
     pay:
       offer &&

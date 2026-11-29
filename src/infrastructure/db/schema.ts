@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import type { OrderSource } from '@/modules/orders'
 import type { CourierProvider, ParcelState, SessionKind } from '@/modules/courier'
 import {
@@ -23,6 +24,7 @@ import type { ExpenseCategory } from '@/modules/expenses'
 import type { ProfitInput } from '@/modules/profit'
 import type { CampaignStatus, Segment } from '@/modules/marketing'
 import type { PaymentProvider } from '@/modules/payments'
+import type { PointsKind } from '@/modules/loyalty'
 
 const id = () => uuid().primaryKey().defaultRandom()
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
@@ -1111,4 +1113,78 @@ export const payments = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('payments_order_idx').on(t.orderId)],
+)
+
+// C8: gift cards; the balance only moves through the ledger below.
+export const giftCards = pgTable(
+  'gift_cards',
+  {
+    id: id(),
+    storeId: storeId(),
+    code: text().notNull(),
+    initial: integer().notNull(),
+    balance: integer().notNull(),
+    note: text().notNull().default(''),
+    expiresOn: date(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('gift_cards_code_uq').on(t.storeId, t.code)],
+)
+
+export const giftCardLedger = pgTable(
+  'gift_card_ledger',
+  {
+    id: id(),
+    cardId: uuid()
+      .notNull()
+      .references(() => giftCards.id, { onDelete: 'cascade' }),
+    orderId: uuid().references(() => orders.id, { onDelete: 'set null' }),
+    // + issued, − spent on an order.
+    amount: integer().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('gift_card_ledger_card_idx').on(t.cardId)],
+)
+
+// C9: reward points per phone; earned on delivery, spent at checkout, reversed on return.
+export const pointsLedger = pgTable(
+  'points_ledger',
+  {
+    id: id(),
+    storeId: storeId(),
+    phone: text().notNull(),
+    points: integer().notNull(),
+    kind: text().$type<PointsKind>().notNull(),
+    orderId: uuid()
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('points_ledger_order_kind_uq').on(t.orderId, t.kind),
+    index('points_ledger_phone_idx').on(t.storeId, t.phone),
+  ],
+)
+
+// A14: "tell me when it is back" — one waiting alert per phone and product.
+export const stockAlerts = pgTable(
+  'stock_alerts',
+  {
+    id: id(),
+    storeId: storeId(),
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    phone: text().notNull(),
+    sentAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // Waiting once per phone and product; after the SMS they may ask again.
+    uniqueIndex('stock_alerts_waiting_uq')
+      .on(t.storeId, t.productId, t.phone)
+      .where(sql`${t.sentAt} is null`),
+    index('stock_alerts_due_idx').on(t.sentAt),
+  ],
 )

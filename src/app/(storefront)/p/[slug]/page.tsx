@@ -18,6 +18,7 @@ import { ScreenshotStrip } from '../../screenshot-strip'
 import { TrustStrip } from '../../trust-strip'
 import { SizeChartButton } from './size-chart'
 import { TryOn } from './try-on'
+import { NotifyMe } from './notify-me'
 import { VariantPicker } from './variant-picker'
 import { variantLabel } from '@/modules/catalog'
 
@@ -210,6 +211,17 @@ export default async function ProductPage({ params }: Props) {
             <StockLeft n={v.left} label={t('shop.left')} />
             {v.inStock && (
               <QtyBuy item={item} max={p.stock} qtyLabel={t('shop.qty')} paths={paths} />
+            )}
+            {!v.inStock && on('backInStock') && (
+              <NotifyMe
+                productId={p.id}
+                labels={{
+                  title: t('notify.title'),
+                  phone: t('notify.phone'),
+                  send: t('notify.send'),
+                  done: t('notify.done'),
+                }}
+              />
             )}
           </>
         )}

@@ -8,11 +8,13 @@ import { adjustStock } from './actions'
 export const metadata: Metadata = { title: 'Stock' }
 
 export default async function StockPage() {
-  const { stock, catalog, store, locale, t } = await adminContext('stock.manage')
-  const [low, history, products] = await Promise.all([
+  const { stock, catalog, store, locale, t, alerts, features } = await adminContext('stock.manage')
+  const [low, history, products, waiting] = await Promise.all([
     stock.lowStock(store.id),
     stock.history(store.id),
     catalog.listProducts(store.id),
+    // A14: who asked to hear when a product is back.
+    features.isOn(store.id, 'backInStock').then((on) => (on ? alerts.waiting(store.id) : null)),
   ])
   const names = new Map(products.map((p) => [p.id, p.name]))
   return (
@@ -21,6 +23,20 @@ export default async function StockPage() {
       <p className="text-sm text-muted">{t('stock.hint')}</p>
       <div className="grid gap-5 lg:grid-cols-[1fr_400px]">
         <div className="flex flex-col gap-5">
+          {waiting && (
+            <Card>
+              <h2 className="mb-3 font-semibold">{t('notify.admin')}</h2>
+              <ul className="flex flex-col gap-2 text-sm peer" data-testid="stock-alerts">
+                {waiting.map((w) => (
+                  <li key={w.productId} className="flex justify-between gap-3">
+                    <span>{w.name}</span>
+                    <span>{t('notify.counts', { waiting: w.waiting, sent: w.sent })}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="hidden text-sm text-muted peer-empty:block">{t('notify.none')}</p>
+            </Card>
+          )}
           <Card>
             <h2 className="mb-3 font-semibold">{t('stock.low')}</h2>
             {low.length === 0 ? (

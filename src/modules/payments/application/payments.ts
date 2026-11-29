@@ -60,6 +60,8 @@ export type PaymentsRepo = {
     a: { orderId: string; provider: PaymentProvider; ref: string; amount: number },
   ): Promise<void>
   attempt(storeId: string, ref: string): Promise<Attempt | null>
+  /** C8/C9: a gift card or points paid part of the order. */
+  credit(storeId: string, orderId: string, amount: number, ref: string): Promise<void>
   /** started → failed. */
   fail(storeId: string, ref: string): Promise<void>
   /**
@@ -148,12 +150,15 @@ export const createPayments = ({
      */
     async begin(storeId: string, order: PayableOrder, payNow: boolean, origin: string) {
       const s = await active(storeId)
-      const amount = s ? dueOnline(s, order, payNow) : 0
+      // Gift cards and points (C8/C9) already paid part of it.
+      const left = { total: order.total - order.paidAmount, deliveryCharge: order.deliveryCharge }
+      const amount = s ? dueOnline(s, left, payNow) : 0
       if (!s || amount === 0) return null
       const provider = s.provider as PaymentProvider
-      await repo.setDue(storeId, order.id, amount, provider)
+      const payOnline = order.paidAmount + amount
+      await repo.setDue(storeId, order.id, payOnline, provider)
       // The order stands: with the gateway down, the thank-you page offers "Pay now".
-      return start(storeId, { ...order, payOnline: amount }, origin).catch(() => null)
+      return start(storeId, { ...order, payOnline }, origin).catch(() => null)
     },
     start,
     /** The gateway's return or webhook: verified with the gateway, settled once. */
@@ -172,6 +177,8 @@ export const createPayments = ({
       return { orderNo: a.orderNo, ok: true }
     },
     payable: (storeId: string, orderNo: number) => repo.payable(storeId, orderNo),
+    credit: (storeId: string, orderId: string, amount: number, ref: string) =>
+      repo.credit(storeId, orderId, amount, ref),
     attempts: (storeId: string, orderId: string) => repo.attempts(storeId, orderId),
   }
 }

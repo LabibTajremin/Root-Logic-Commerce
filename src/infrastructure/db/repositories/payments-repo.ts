@@ -30,6 +30,16 @@ export const createPaymentsRepo = (db: Db): PaymentsRepo => ({
       .where(and(eq(payments.storeId, storeId), eq(payments.ref, ref)))
     return a ?? null
   },
+  async credit(storeId, orderId, amount, ref) {
+    await db
+      .update(orders)
+      .set({
+        paidAmount: sql`${orders.paidAmount} + ${amount}`,
+        paymentRef: sql`coalesce(${orders.paymentRef}, ${ref})`,
+        paymentStatus: sql`case when ${orders.paidAmount} + ${amount} >= ${orders.total} then 'paid'::payment_status else ${orders.paymentStatus} end`,
+      })
+      .where(and(eq(orders.storeId, storeId), eq(orders.id, orderId)))
+  },
   async fail(storeId, ref) {
     await db
       .update(payments)
