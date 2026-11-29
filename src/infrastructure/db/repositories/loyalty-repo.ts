@@ -27,7 +27,7 @@ export const createLoyaltyRepo = (db: Db): LoyaltyRepo => ({
           expiresOn: c.expiresOn,
         })
         .returning({ id: giftCards.id })
-      await tx.insert(giftCardLedger).values({ cardId: row!.id, amount: c.amount })
+      await tx.insert(giftCardLedger).values({ storeId, cardId: row!.id, amount: c.amount })
     }),
   cards: (storeId) =>
     db
@@ -62,7 +62,7 @@ export const createLoyaltyRepo = (db: Db): LoyaltyRepo => ({
         .update(giftCards)
         .set({ balance: c!.balance - used })
         .where(eq(giftCards.id, cardId))
-      await tx.insert(giftCardLedger).values({ cardId, orderId, amount: -used })
+      await tx.insert(giftCardLedger).values({ storeId, cardId, orderId, amount: -used })
       return used
     }),
   ledger: (storeId, cardId) =>
@@ -73,9 +73,8 @@ export const createLoyaltyRepo = (db: Db): LoyaltyRepo => ({
         createdAt: giftCardLedger.createdAt,
       })
       .from(giftCardLedger)
-      .innerJoin(giftCards, eq(giftCards.id, giftCardLedger.cardId))
       .leftJoin(orders, eq(orders.id, giftCardLedger.orderId))
-      .where(and(eq(giftCards.storeId, storeId), eq(giftCardLedger.cardId, cardId)))
+      .where(and(eq(giftCardLedger.storeId, storeId), eq(giftCardLedger.cardId, cardId)))
       .orderBy(desc(giftCardLedger.createdAt)),
   async balance(storeId, phone, at) {
     const [r] = await db

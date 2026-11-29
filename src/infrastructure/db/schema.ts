@@ -1135,6 +1135,7 @@ export const giftCardLedger = pgTable(
   'gift_card_ledger',
   {
     id: id(),
+    storeId: storeId(),
     cardId: uuid()
       .notNull()
       .references(() => giftCards.id, { onDelete: 'cascade' }),
