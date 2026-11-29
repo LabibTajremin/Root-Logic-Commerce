@@ -25,6 +25,17 @@ describe('local backups folder (G6)', () => {
 
   it('runs pg_dump for real, and fails when it cannot', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'rlc-b-'))
+    // `echo` stands in for pg_dump: what it prints is the dump.
+    const echoed = createLocalBackups({
+      dir,
+      databaseUrl: 'postgres://x',
+      mode: 'live',
+      pgDump: 'echo',
+    })
+    const name = await echoed.run()
+    expect(gunzipSync((await echoed.read(name))!).toString()).toBe(
+      '--format=custom --dbname=postgres://x\n',
+    )
     const b = createLocalBackups({
       dir,
       databaseUrl: 'postgres://nobody@127.0.0.1:9/none',

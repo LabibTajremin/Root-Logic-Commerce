@@ -17,11 +17,14 @@ export const createLocalBackups = ({
   dir,
   databaseUrl,
   mode,
+  pgDump = 'pg_dump',
   now = () => new Date(),
 }: {
   dir: string
   databaseUrl: string
   mode: 'live' | 'log'
+  /** The pg_dump to run (a path, when the server's version needs its own). */
+  pgDump?: string
   now?: () => Date
 }): BackupPort => ({
   async list() {
@@ -41,7 +44,7 @@ export const createLocalBackups = ({
       mode === 'log'
         ? Buffer.from(`placeholder dump ${name}`)
         : (
-            await run('pg_dump', ['--format=custom', `--dbname=${databaseUrl}`], {
+            await run(pgDump, ['--format=custom', `--dbname=${databaseUrl}`], {
               encoding: 'buffer',
               maxBuffer: 1024 ** 3,
             })
