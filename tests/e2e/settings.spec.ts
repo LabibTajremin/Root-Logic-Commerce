@@ -4744,3 +4744,287 @@ test('POS: open a shift, scan and tap, cash with change, a receipt, count and cl
   await page.getByTestId('feature-pos').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-pos')).toContainText('Premium')
 })
+
+test('video guides: Root Logic Lab adds a YouTube guide, the owner sees it on Help (J7)', async ({
+  page,
+  a11y,
+}) => {
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/help')
+  const url = page.getByLabel('YouTube guide link (empty removes it): Getting started')
+  await url.fill('https://example.com/video')
+  await url.locator('xpath=ancestor::form').getByRole('button', { name: 'Save' }).click()
+  await alert(page, 'Paste a YouTube link.')
+  await url.fill('https://youtu.be/dQw4w9WgXcQ')
+  await url.locator('xpath=ancestor::form').getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('button', { name: 'Watch the guide: Getting started' })).toBeVisible()
+  await page.context().clearCookies()
+  await signedIn(page)
+  await page.goto('/admin/help')
+  await expect(page.getByRole('button', { name: 'Watch the guide: Getting started' })).toBeVisible()
+  await expect(page.getByLabel(/^YouTube guide link/)).toHaveCount(0)
+  await a11y()
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/help')
+  await url.fill('')
+  await url.locator('xpath=ancestor::form').getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('button', { name: 'Watch the guide: Getting started' })).toHaveCount(
+    0,
+  )
+})
+
+test('shop app: manifest, service worker, offline page and Android links with the module on (J6)', async ({
+  page,
+  a11y,
+}) => {
+  const fp = Array.from({ length: 32 }, () => 'AB').join(':')
+  const get = (path: string) => page.request.get(path)
+  await signedIn(page)
+  await page.goto('/admin/app')
+  await expect(page.getByText(/install your shop on their phone/)).toBeVisible()
+  test.info().annotations.push({ type: 'allow-status', description: '404' })
+  expect((await get('/manifest.webmanifest')).status()).toBe(404)
+  expect((await get('/sw.js')).status()).toBe(404)
+  expect((await get('/.well-known/assetlinks.json')).status()).toBe(404)
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-pwa').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-pwa')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-pwa').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-pwa')).toContainText('On')
+
+  await page.goto('/admin/app')
+  await page.getByLabel('Name under the icon (up to 12 letters)').fill('My Shop')
+  await page.getByLabel('Android package name').fill('not a package')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.getByLabel('Android package name').fill('com.myshop.app')
+  await page.getByLabel('SHA-256 signing fingerprints (one per line)').fill(fp)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await saved(page)
+  await a11y()
+
+  const manifest = await (await get('/manifest.webmanifest')).json()
+  expect(manifest).toMatchObject({ short_name: 'My Shop', display: 'standalone', start_url: '/' })
+  const sw = await get('/sw.js')
+  expect(sw.headers()['content-type']).toContain('javascript')
+  expect(await sw.text()).toContain("const OFFLINE = '/offline'")
+  expect(await (await get('/.well-known/assetlinks.json')).json()).toMatchObject([
+    { target: { package_name: 'com.myshop.app', sha256_cert_fingerprints: [fp] } },
+  ])
+  await page.goto('/')
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
+    'href',
+    '/manifest.webmanifest',
+  )
+  await expect
+    .poll(() =>
+      page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length),
+    )
+    .toBe(1)
+  await page.goto('/offline')
+  await expect(page.getByRole('heading', { name: "You're offline" })).toBeVisible()
+  await a11y()
+
+  await page.goto('/admin/app')
+  await page.getByLabel('Android package name').fill('')
+  await page.getByLabel('SHA-256 signing fingerprints (one per line)').fill('')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await saved(page)
+  expect((await get('/.well-known/assetlinks.json')).status()).toBe(404)
+  await page.evaluate(async () => {
+    for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister()
+  })
+  await page.goto('/admin/features')
+  await page.getByTestId('module-pwa').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-pwa').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-pwa')).toContainText('Premium')
+})
+
+test('pixel event report: server Purchase events counted per day (H4)', async ({ page, a11y }) => {
+  test.setTimeout(120_000)
+  const lamp = `Glow ${uid()}`
+  const field = (label: string) => page.getByLabel(label, { exact: true })
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/tracking/report')
+  await expect(page.getByText(/See every Purchase your shop sent/)).toBeVisible()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-pixelReport').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-pixelReport')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-pixelReport').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-pixelReport')).toContainText('On')
+  await page.goto('/admin/tracking/report')
+  await expect(page.getByText('No server events yet.', { exact: false })).toBeVisible()
+  await expect(page.getByText('No failures.')).toBeVisible()
+
+  await page.goto('/admin/tracking')
+  await field('Meta Pixel IDs (comma-separated)').fill('55556666')
+  await field('Conversions API access token').fill('meta-secret')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await saved(page)
+  await createProduct(page, { name: lamp, price: '300', stock: '5' })
+  await cartWith(page, lamp)
+  await fillCheckout(page, `017${Date.now().toString().slice(-8)}`)
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+$/)
+  const no = (await page.getByTestId('order-no').textContent())!.replace('#', '')
+  await page.goto(`/admin/orders?q=${no}`)
+  await page.getByRole('link', { name: new RegExp(`#${no}`) }).click()
+  await page.getByRole('button', { name: 'Confirm order' }).click()
+  await expect(page.getByRole('button', { name: 'Confirm order' })).toHaveCount(0)
+
+  await page.goto('/admin/tracking/report')
+  const row = page.getByTestId('pixel-days').getByRole('row').filter({ hasText: 'Meta' })
+  await expect(row).toContainText('Purchase')
+  await expect(row.getByRole('cell').nth(3)).not.toHaveText('0')
+  await a11y()
+
+  await page.goto('/admin/tracking')
+  await field('Meta Pixel IDs (comma-separated)').fill('')
+  await page.getByLabel('Remove the saved token').first().check()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await saved(page)
+  await page.goto('/admin/features')
+  await page.getByTestId('module-pixelReport').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-pixelReport').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-pixelReport')).toContainText('Premium')
+})
+
+test('blog: write, link products, publish, read on the shop, sitemap, unpublish (B14)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(120_000)
+  const id = uid()
+  const kettle = `Kettle ${id}`
+  const title = `Tea care ${id}`
+  await signedIn(page)
+  await page.goto('/admin/blog')
+  await expect(page.getByText(/Write posts about your products/)).toBeVisible()
+  test.info().annotations.push({ type: 'allow-status', description: '404' })
+  expect((await page.goto('/blog'))!.status()).toBe(404)
+  await createProduct(page, { name: kettle, price: '900', stock: '4' })
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-blog').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-blog')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-blog').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-blog')).toContainText('On')
+
+  await page.goto('/admin/blog')
+  await page.getByLabel('Title', { exact: true }).fill(title)
+  await page.getByLabel('Category', { exact: true }).fill(`Care ${id}`)
+  await page.getByLabel('Short summary (lists and Google)').fill('Keep it fresh.')
+  await page
+    .locator('textarea[name="body"]')
+    .fill('## Store it dry\n\n- Airtight jar\n- **No sunlight**\n\nThat is all.')
+  await page.getByLabel(kettle).check()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.waitForURL(/\/admin\/blog$/)
+  const row = page.getByTestId('blog-posts').getByRole('listitem').filter({ hasText: title })
+  await expect(row).toContainText('Draft')
+  await a11y()
+  expect((await page.goto(`/blog/${slug(title)}`))!.status()).toBe(404)
+  await page.goto('/admin/blog')
+  await row.getByRole('link', { name: title }).click()
+  await page.waitForURL(/\/admin\/blog\?edit=/)
+  await expect(page.getByRole('heading', { name: 'Edit post' })).toBeVisible()
+  await page.getByLabel('Published (shows on the shop)').check()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.waitForURL(/\/admin\/blog$/)
+  await expect(row).toContainText('Live')
+
+  await page.goto('/blog')
+  await page.getByRole('link', { name: `Care ${id}`, exact: true }).click()
+  await expect(page.getByTestId('posts').getByRole('listitem')).toHaveCount(1)
+  await page.getByRole('link', { name: title }).click()
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Store it dry' })).toBeVisible()
+  await expect(page.locator('strong', { hasText: 'No sunlight' })).toBeVisible()
+  await expect(page.getByRole('link', { name: new RegExp(kettle) }).first()).toBeVisible()
+  expect(await page.locator('script[type="application/ld+json"]').allTextContents()).toContainEqual(
+    expect.stringContaining('"@type":"BlogPosting"'),
+  )
+  await a11y()
+  expect(await (await page.request.get('/sitemap.xml')).text()).toContain(`/blog/${slug(title)}`)
+  await page.goto(`/blog?category=${encodeURIComponent(`Care ${id}`)}`)
+  await page.getByRole('link', { name: `Care ${id}`, exact: true }).click()
+  await page.waitForURL(/\/blog$/)
+
+  await page.goto('/admin/blog')
+  await row.getByRole('button', { name: `Delete: ${title}` }).click()
+  await expect(row).toHaveCount(0)
+  await page.goto('/admin/features')
+  await page.getByTestId('module-blog').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-blog').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-blog')).toContainText('Premium')
+})
+
+test('affiliates: link, order through it, commission on delivery, pay out (H9)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(150_000)
+  const id = uid()
+  const cup = `Cup ${id}`
+  const who = `Nadia ${id}`
+  await signedIn(page)
+  await page.goto('/admin/affiliates')
+  await expect(page.getByText(/Give people their own link/)).toBeVisible()
+  await createProduct(page, { name: cup, price: '200', stock: '9' })
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-affiliates').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-affiliates')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-affiliates').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-affiliates')).toContainText('On')
+
+  await page.goto('/admin/affiliates')
+  await page.getByLabel('Name', { exact: true }).fill(who)
+  await page.getByLabel('Commission (%)').fill('10')
+  await page.getByRole('button', { name: 'Add affiliate' }).click()
+  const row = page.getByTestId('affiliates').getByRole('listitem').filter({ hasText: who })
+  await expect(row).toContainText('10% of goods')
+  const link = (await row.locator('code').textContent())!
+  await a11y()
+
+  await page.goto(new URL(link).pathname + new URL(link).search)
+  await expect
+    .poll(async () => (await page.context().cookies()).some((c) => c.name === 'rlc-ref'))
+    .toBe(true)
+  await cartWith(page, cup)
+  await fillCheckout(page, `019${Date.now().toString().slice(-8)}`)
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+$/)
+  const no = (await page.getByTestId('order-no').textContent())!.replace('#', '')
+  await page.goto('/admin/affiliates')
+  await expect(row).toContainText('1 orders · waiting ৳20 · to pay ৳0 · paid ৳0')
+  await page.goto(`/admin/orders?q=${no}`)
+  await page.getByRole('link', { name: new RegExp(`#${no}`) }).click()
+  for (const step of ['Confirm order', 'Start processing', 'Mark shipped', 'Mark delivered']) {
+    await page.getByRole('button', { name: step }).click()
+    await expect(page.getByRole('button', { name: step })).toHaveCount(0)
+  }
+  await page.goto('/admin/affiliates')
+  await expect(row).toContainText('to pay ৳20')
+  await row.getByRole('button', { name: `Mark paid out: ${who}` }).click()
+  await expect(row).toContainText('paid ৳20')
+  await expect(row.getByRole('button')).toHaveCount(0)
+
+  await page.goto('/admin/features')
+  await page.getByTestId('module-affiliates').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-affiliates').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-affiliates')).toContainText('Premium')
+})

@@ -35,7 +35,7 @@ export const test = base.extend<Fixtures>({
     // tests: a per-process random start plus a counter, so no two tests share one.
     const n = ipBase + ++ipSeq
     await page.setExtraHTTPHeaders({
-      'x-forwarded-for': `10.${testInfo.workerIndex % 250}.${(n >> 8) & 255}.${(n & 255) || 1}`,
+      'x-forwarded-for': `10.${testInfo.workerIndex % 250}.${(n >> 8) & 255}.${n & 255 || 1}`,
     })
     // Never call third parties from tests: tag scripts and video embeds get empty answers.
     const stubTags = () =>

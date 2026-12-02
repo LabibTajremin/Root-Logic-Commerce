@@ -42,11 +42,13 @@ describe('container', () => {
     expect(Object.keys(c).sort()).toEqual([
       'access',
       'activity',
+      'affiliates',
       'aiUsage',
       'alerts',
       'assign',
       'assistant',
       'backups',
+      'blog',
       'bus',
       'catalog',
       'copy',
@@ -57,6 +59,7 @@ describe('container', () => {
       'expenses',
       'features',
       'fraud',
+      'guides',
       'insights',
       'knowledge',
       'landing',
@@ -84,6 +87,7 @@ describe('container', () => {
       'shopChat',
       'stock',
       'stores',
+      'tracking',
       'tryOn',
     ])
   })

@@ -99,6 +99,7 @@ export const storefront = cache(async () => {
     allCategories: live,
     catalog: container.catalog,
     pages: container.pages,
+    blog: container.blog,
     landing: container.landing,
     orders: container.orders,
     drafts: container.drafts,

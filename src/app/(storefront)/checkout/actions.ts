@@ -22,7 +22,21 @@ const field = (form: FormData, k: string) => String(form.get(k) ?? '')
 
 export const placeOrder = async (form: FormData): Promise<PlaceResult> => {
   const [
-    { orders, drafts, otp, fraud, on, store, business, limits, landing, payments, loyalty, t },
+    {
+      orders,
+      drafts,
+      otp,
+      fraud,
+      on,
+      store,
+      business,
+      limits,
+      landing,
+      payments,
+      loyalty,
+      affiliates,
+      t,
+    },
     ip,
   ] = await Promise.all([shopper(), currentIp()])
   const f = (k: string) => field(form, k)
@@ -105,6 +119,12 @@ export const placeOrder = async (form: FormData): Promise<PlaceResult> => {
       store.id,
       { id: order.id, phone: order.phone, due: placed.total },
       { giftCode, points: form.get('usePoints') === 'on' },
+    )
+    // H9: an order that came through an affiliate link earns them commission on delivery.
+    await affiliates.attribute(
+      store.id,
+      { id: order.id, goods: placed.total - placed.deliveryCharge },
+      jar.get('rlc-ref')?.value,
     )
     const payUrl = await payments.begin(
       store.id,

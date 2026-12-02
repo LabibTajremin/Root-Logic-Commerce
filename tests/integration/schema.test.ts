@@ -22,6 +22,8 @@ describe('schema', () => {
       'product_media',
       'order_items',
       'order_events',
+      // J7: Root Logic Lab's guides are the same for every shop.
+      'help_videos',
     ]
     for (const t of tables) {
       const cfg = getTableConfig(t)

@@ -14,6 +14,8 @@ import { AnnouncementBar } from './announcement-bar'
 import { BottomNav } from './bottom-nav'
 import { CartButton, CartDrawer } from './cart-drawer'
 import { HelpBubble } from './help-bubble'
+import { RegisterSw } from './register-sw'
+import { RefCapture } from './ref-capture'
 import { WishlistLink } from './wishlist-buttons'
 import { helpLinks } from './help-links'
 import { CHAT_HASH, ShopChat } from './shop-chat'
@@ -34,7 +36,7 @@ const tagsOf = (b: Business) => {
 }
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const { store, business, design, t } = await storefront()
+  const { store, business, design, t, on } = await storefront()
   const tr = business.tracking
   return {
     // H1/H3: domain verification for Meta Business and Search Console.
@@ -45,6 +47,8 @@ export const generateMetadata = async (): Promise<Metadata> => {
       }),
     },
     icons: { icon: brandImages(design).favicon },
+    // J6: installable as an app.
+    ...(on('pwa') && { manifest: '/manifest.webmanifest' }),
     title: { default: store.name, template: business.seo.titleTemplate },
     description:
       business.seo.metaDescription || `${store.name} — ${t('shop.delivery')}. ${t('shop.cod')}`,
@@ -275,6 +279,8 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
         />
       )}
       <Analytics tags={tagsOf(business)} />
+      {on('pwa') && <RegisterSw />}
+      {on('affiliates') && <RefCapture />}
     </div>
   )
 }

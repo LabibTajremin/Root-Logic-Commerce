@@ -1,4 +1,9 @@
-export { createTracking, type ServerEvent, type TrackingService } from './application/tracking'
+export {
+  createTracking,
+  type PixelLog,
+  type ServerEvent,
+  type TrackingService,
+} from './application/tracking'
 export {
   eventNames,
   gtmContainer,

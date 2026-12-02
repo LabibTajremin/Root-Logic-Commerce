@@ -3,8 +3,9 @@ import type { z } from 'zod'
 import { trackingSchema } from '../domain/tracking'
 import { createTracking, type ServerEvent } from './tracking'
 
-const setup = (t: z.input<typeof trackingSchema>, found = true) => {
+const setup = (t: z.input<typeof trackingSchema>, found = true, refuse = false) => {
   const sent: ServerEvent[] = []
+  const logged: unknown[] = []
   const tracking = createTracking({
     settings: async () => ({ tracking: trackingSchema.parse(t), currency: 'BDT' }),
     order: async () =>
@@ -22,10 +23,27 @@ const setup = (t: z.input<typeof trackingSchema>, found = true) => {
         : null,
     open: (s) => s.replace('enc:', ''),
     sha256: (s) => `h(${s})`,
-    send: vi.fn(async (e: ServerEvent) => void sent.push(e)),
+    send: vi.fn(async (e: ServerEvent) =>
+      refuse ? Promise.reject(new Error(`${e.platform} answered 400`)) : void sent.push(e),
+    ),
+    log: {
+      record: async (storeId, r) => void logged.push({ storeId, ...r }),
+      report: async (storeId, since) => [
+        {
+          day: since.toISOString().slice(0, 10),
+          platform: storeId,
+          event: 'Purchase',
+          sent: 1,
+          failed: 0,
+        },
+      ],
+      errors: async (_, limit) => [
+        { platform: 'meta', event: 'Purchase', error: `x${limit}`, at: new Date(0) },
+      ],
+    },
     now: () => new Date('2026-11-26T00:00:00Z'),
   })
-  return { tracking, sent }
+  return { tracking, sent, logged }
 }
 
 describe('server purchase events (H1, H2)', () => {
@@ -69,5 +87,25 @@ describe('server purchase events (H1, H2)', () => {
     const gone = setup({ meta: { pixelIds: ['1111111111'], capiToken: 'enc:tok' } }, false)
     await gone.tracking.onOrderEvent('confirmed', { storeId: 's', orderId: 'o1' })
     expect(gone.sent).toEqual([])
+  })
+
+  it('records each send, refusals included, and reports 30 days (H4)', async () => {
+    const t = {
+      meta: { pixelIds: ['1111111111'], capiToken: 'enc:tok', trigger: 'confirmed' as const },
+    }
+    const ok = setup(t)
+    await ok.tracking.onOrderEvent('confirmed', { storeId: 's', orderId: 'o1' })
+    expect(ok.logged).toEqual([
+      { storeId: 's', platform: 'meta', event: 'Purchase', ok: true, error: null },
+    ])
+    const bad = setup(t, true, true)
+    await bad.tracking.onOrderEvent('confirmed', { storeId: 's', orderId: 'o1' })
+    expect(bad.logged).toEqual([
+      { storeId: 's', platform: 'meta', event: 'Purchase', ok: false, error: 'meta answered 400' },
+    ])
+    expect(await ok.tracking.report('s')).toEqual({
+      days: [{ day: '2026-10-27', platform: 's', event: 'Purchase', sent: 1, failed: 0 }],
+      errors: [{ platform: 'meta', event: 'Purchase', error: 'x10', at: new Date(0) }],
+    })
   })
 })

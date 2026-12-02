@@ -8,6 +8,7 @@ import { autoAssignSchema } from '@/modules/assign'
 import { reviewRequestSchema } from '@/modules/marketing'
 import { paymentSettingsSchema } from '@/modules/payments'
 import { pointsSchema } from '@/modules/loyalty'
+import { pwaSchema } from '@/modules/pwa'
 import { currencyCodes, dateFormats, type CurrencyCode } from '@/modules/shared'
 
 /** B2: Add to cart, Order now (straight to checkout), WhatsApp order, Call to order. */
@@ -120,6 +121,8 @@ export const businessSchema = z.object({
   payments: paymentSettingsSchema,
   // C9: reward points earned on delivery.
   points: pointsSchema,
+  // J6: the installable app and the branded Android app.
+  pwa: pwaSchema,
   // H8: ask buyers for a review N days after delivery.
   reviewRequests: reviewRequestSchema,
   // D1/D4: order guard (0 = no per-window limit; duplicates are flagged, blocked only if asked).

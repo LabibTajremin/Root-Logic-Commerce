@@ -8,6 +8,7 @@ import {
   date,
   index,
   integer,
+  real,
   jsonb,
   pgEnum,
   pgTable,
@@ -26,6 +27,7 @@ import type { CampaignStatus, Segment } from '@/modules/marketing'
 import type { PaymentProvider } from '@/modules/payments'
 import type { PointsKind } from '@/modules/loyalty'
 import type { PurchaseStatus } from '@/modules/purchases'
+import type { CommissionStatus } from '@/modules/affiliates'
 
 const id = () => uuid().primaryKey().defaultRandom()
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
@@ -1273,4 +1275,85 @@ export const posShifts = pgTable(
       .on(t.storeId, t.userId)
       .where(sql`${t.closedAt} is null`),
   ],
+)
+
+// J7: Root Logic Lab's video guides — platform-wide, one per help topic.
+export const helpVideos = pgTable('help_videos', {
+  topic: text().primaryKey(),
+  url: text().notNull(),
+  updatedAt: updatedAt(),
+})
+
+// H4: each server-side pixel event and how it went (kept for the report).
+export const pixelEvents = pgTable(
+  'pixel_events',
+  {
+    id: id(),
+    storeId: storeId(),
+    platform: text().notNull(),
+    event: text().notNull(),
+    ok: boolean().notNull(),
+    error: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('pixel_events_store_created_idx').on(t.storeId, t.createdAt)],
+)
+
+// B14: blog posts (published when publishedAt is set).
+export const blogPosts = pgTable(
+  'blog_posts',
+  {
+    id: id(),
+    storeId: storeId(),
+    slug: text().notNull(),
+    title: text().notNull(),
+    excerpt: text().notNull().default(''),
+    body: text().notNull().default(''),
+    category: text().notNull().default(''),
+    productIds: uuid().array().notNull().default([]),
+    seoTitle: text().notNull().default(''),
+    seoDescription: text().notNull().default(''),
+    publishedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('blog_posts_slug_uq').on(t.storeId, t.slug),
+    index('blog_posts_published_idx').on(t.storeId, t.publishedAt),
+  ],
+)
+
+// H9: people who send buyers with a ?ref= link, and what each order earns them.
+export const affiliates = pgTable(
+  'affiliates',
+  {
+    id: id(),
+    storeId: storeId(),
+    name: text().notNull(),
+    phone: text().notNull().default(''),
+    code: text().notNull(),
+    commissionPct: real().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('affiliates_code_uq').on(t.storeId, t.code)],
+)
+
+export const affiliateCommissions = pgTable(
+  'affiliate_commissions',
+  {
+    id: id(),
+    storeId: storeId(),
+    affiliateId: uuid()
+      .notNull()
+      .references(() => affiliates.id, { onDelete: 'cascade' }),
+    orderId: uuid()
+      .notNull()
+      .unique()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    amount: integer().notNull(),
+    status: text().$type<CommissionStatus>().notNull().default('pending'),
+    paidAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('affiliate_commissions_aff_idx').on(t.affiliateId)],
 )

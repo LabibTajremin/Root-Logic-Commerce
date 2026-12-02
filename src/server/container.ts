@@ -16,6 +16,13 @@ import { createLoyalty } from '@/modules/loyalty'
 import { createStockAlerts } from '@/modules/stock-alerts'
 import { createPurchases } from '@/modules/purchases'
 import { createPos } from '@/modules/pos'
+import { createGuides } from '@/modules/guides'
+import { createAffiliates } from '@/modules/affiliates'
+import { createAffiliatesRepo } from '@/infrastructure/db/repositories/affiliates-repo'
+import { createBlog } from '@/modules/blog'
+import { createBlogRepo } from '@/infrastructure/db/repositories/blog-repo'
+import { createPixelLog } from '@/infrastructure/db/repositories/pixel-log'
+import { createGuidesRepo } from '@/infrastructure/db/repositories/guides-repo'
 import { createPosRepo } from '@/infrastructure/db/repositories/pos-repo'
 import { createPurchasesRepo } from '@/infrastructure/db/repositories/purchases-repo'
 import { createAlertsRepo } from '@/infrastructure/db/repositories/alerts-repo'
@@ -298,6 +305,13 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     isOn: (storeId) => features.isOn(storeId, 'backInStock'),
   })
   bus.on('order.returned', (e) => loyalty.onReturned(e.storeId, e.orderId))
+  const affiliates = createAffiliates({
+    repo: createAffiliatesRepo(db),
+    isOn: (storeId) => features.isOn(storeId, 'affiliates'),
+    code: () => Array.from(randomBytes(8), (b) => CODE[b % 32]).join(''),
+  })
+  for (const s of ['delivered', 'cancelled', 'returned'] as const)
+    bus.on(`order.${s}`, (e) => affiliates.onStatus(e.storeId, e.orderId, s))
   const drafts = createDrafts({
     repo: createDraftsRepo(db),
     allow: createRateLimiter({ limit: 60, windowMs: 10 * 60_000 }).allow,
@@ -347,6 +361,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
       mode: config.trackingTransport,
       logFile: config.notifyLogFile,
     }),
+    log: createPixelLog(db),
     now: () => new Date(),
   })
   for (const s of ['placed', 'confirmed', 'delivered'] as const)
@@ -414,8 +429,12 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     marketing,
     payments,
     loyalty,
+    affiliates,
+    tracking,
     alerts,
     purchases: createPurchases({ repo: createPurchasesRepo(db) }),
+    blog: createBlog({ repo: createBlogRepo(db) }),
+    guides: createGuides({ repo: createGuidesRepo(db) }),
     pos: createPos({ repo: createPosRepo(db), recordSale: orders.recordSale }),
     coupons,
     stock,
