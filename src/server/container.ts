@@ -15,6 +15,8 @@ import { createPayments } from '@/modules/payments'
 import { createLoyalty } from '@/modules/loyalty'
 import { createStockAlerts } from '@/modules/stock-alerts'
 import { createPurchases } from '@/modules/purchases'
+import { createPos } from '@/modules/pos'
+import { createPosRepo } from '@/infrastructure/db/repositories/pos-repo'
 import { createPurchasesRepo } from '@/infrastructure/db/repositories/purchases-repo'
 import { createAlertsRepo } from '@/infrastructure/db/repositories/alerts-repo'
 import { createLoyaltyRepo } from '@/infrastructure/db/repositories/loyalty-repo'
@@ -414,6 +416,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     loyalty,
     alerts,
     purchases: createPurchases({ repo: createPurchasesRepo(db) }),
+    pos: createPos({ repo: createPosRepo(db), recordSale: orders.recordSale }),
     coupons,
     stock,
     plans,

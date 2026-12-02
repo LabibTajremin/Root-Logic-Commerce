@@ -173,6 +173,18 @@ export type OrdersRepo = {
   productsForOrder(storeId: string, ids: string[]): Promise<OrderProduct[]>
   variantsForOrder(storeId: string, ids: string[]): Promise<OrderVariant[]>
   create(storeId: string, order: NewOrder): Promise<{ id: string; orderNo: number }>
+  /** G5: a counter sale, delivered and paid, its stock out in the same transaction. */
+  createSale(
+    storeId: string,
+    sale: {
+      customer: { phone: string; name: string; email: null }
+      method: string
+      shiftId: string
+      actorId: string | null
+      items: OrderLine[]
+      totals: { subtotal: number; deliveryCharge: number; discount: number; total: number }
+    },
+  ): Promise<{ id: string; orderNo: number; total: number }>
   /** B7: confirmed (or further on) orders since `since`, newest first: who, where, what, when. */
   recentConfirmed(
     storeId: string,

@@ -172,6 +172,58 @@ export const createOrdersRepo = (db: Db): OrdersRepo => {
       return created!
     })
 
+  const createSale: OrdersRepo['createSale'] = (storeId, s) =>
+    db.transaction(async (tx) => {
+      const [c] = await tx
+        .insert(customers)
+        .values({ storeId, ...s.customer })
+        .onConflictDoUpdate({
+          target: [customers.storeId, customers.phone],
+          set: { name: s.customer.name },
+        })
+        .returning({ id: customers.id })
+      const [seq] = await tx
+        .update(stores)
+        .set({ orderSeq: sql`${stores.orderSeq} + 1` })
+        .where(eq(stores.id, storeId))
+        .returning({ n: stores.orderSeq })
+      const [created] = await tx
+        .insert(orders)
+        .values({
+          storeId,
+          orderNo: seq!.n,
+          customerId: c!.id,
+          status: 'DELIVERED',
+          shipName: s.customer.name,
+          shipPhone: s.customer.phone,
+          shipAddress: 'In store',
+          shipArea: '',
+          shipDistrict: '',
+          deliveryZone: 'In store',
+          source: 'pos',
+          paymentMethod: s.method,
+          paymentStatus: 'paid',
+          paidAmount: s.totals.total,
+          stockDeducted: true,
+          shiftId: s.shiftId,
+          ...s.totals,
+        })
+        .returning({ id: orders.id, orderNo: orders.orderNo, total: orders.total })
+      await tx.insert(orderItems).values(s.items.map((i) => ({ ...i, orderId: created!.id })))
+      await tx.insert(orderEvents).values({
+        orderId: created!.id,
+        toStatus: 'DELIVERED',
+        actorId: s.actorId,
+        note: 'POS sale',
+      })
+      await applyStock(tx, storeId, s.items, -1, {
+        reason: 'order_confirmed',
+        orderId: created!.id,
+        actorId: s.actorId,
+      })
+      return created!
+    })
+
   return {
     async recentConfirmed(storeId, since, limit) {
       const rows = await db
@@ -246,6 +298,7 @@ export const createOrdersRepo = (db: Db): OrdersRepo => {
         .where(and(eq(productVariants.storeId, storeId), inArray(productVariants.id, ids))),
 
     create: insert,
+    createSale,
 
     get: (storeId, id) => load(and(eq(orders.storeId, storeId), eq(orders.id, id))!),
     findForTracking: (storeId, orderNo, phone) =>

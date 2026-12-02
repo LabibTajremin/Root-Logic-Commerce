@@ -4658,3 +4658,89 @@ test('purchases: supplier, order, receive into stock at the average cost, pay wh
   await page.getByTestId('feature-purchases').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-purchases')).toContainText('Premium')
 })
+
+test('POS: open a shift, scan and tap, cash with change, a receipt, count and close (G5)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(150_000)
+  const id = uid()
+  const pen = `Pen ${id}`
+  const sku = `PEN-${Date.now()}`
+  await signedIn(page)
+  await page.goto('/admin/pos')
+  await expect(page.getByText(/Sell at your shop counter/)).toBeVisible()
+  await createProduct(page, { name: pen, price: '50', stock: '10', sku })
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-pos').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-pos')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-pos').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-pos')).toContainText('On')
+
+  await page.goto('/admin/pos')
+  await page.getByLabel('Cash in the drawer (৳)').fill('500')
+  await page.getByRole('button', { name: 'Open shift' }).click()
+  const find = page.getByLabel('Scan a barcode / SKU or type a name')
+  await find.fill('NO-SUCH-CODE')
+  await find.press('Enter')
+  await expect(page.getByText('No product with that code.')).toBeVisible()
+  await find.fill(sku)
+  await find.press('Enter')
+  await expect(find).toHaveValue('')
+  await find.fill(pen)
+  await page
+    .getByTestId('pos-items')
+    .getByRole('button', { name: new RegExp(pen) })
+    .click()
+  await page.getByRole('button', { name: `One more: ${pen}` }).click()
+  await page.getByRole('button', { name: `One less: ${pen}` }).click()
+  await expect(page.getByTestId('pos-cart')).toHaveText(`${pen}−2+৳100`)
+  await page.getByLabel('Discount (৳)').fill('10')
+  await expect(page.getByTestId('pos-total')).toHaveText('Total৳90')
+  await page.getByLabel('Money received (৳)').fill('50')
+  await expect(page.getByTestId('pos-change')).toHaveText('ChangeNot enough')
+  await page.getByLabel('Money received (৳)').fill('100')
+  await expect(page.getByTestId('pos-change')).toHaveText('Change৳10')
+  await a11y()
+  await page.getByRole('button', { name: 'Complete sale' }).click()
+  await page.waitForURL(/\/admin\/pos\?sold=[0-9a-f-]{36}$/)
+  await expect(page.getByTestId('receipt')).toContainText(`${pen} × 2`)
+  await expect(page.getByTestId('receipt')).toContainText('Cash')
+  await expect(page.getByRole('button', { name: 'Print receipt' })).toBeVisible()
+
+  // A bKash sale, a sale that refuses (bad phone), then the drawer.
+  await page
+    .getByTestId('pos-items')
+    .getByRole('button', { name: new RegExp(pen) })
+    .click()
+  await page.getByLabel('Paid by').selectOption('bkash')
+  await page.getByLabel('Customer phone (optional)').fill('123')
+  await page.getByRole('button', { name: 'Complete sale' }).click()
+  await alert(page, 'That phone number is not valid.')
+  await page.getByLabel('Customer phone (optional)').fill('01711000009')
+  await page.getByRole('button', { name: 'Complete sale' }).click()
+  await page.waitForURL(/\?sold=/)
+  await expect(page.getByTestId('shift-summary')).toHaveText(
+    'This shift: 2 sales, ৳140. Cash expected in the drawer: ৳590.',
+  )
+  await page.goto('/admin/pos?sold=not-an-id')
+  await expect(page.getByTestId('receipt')).toHaveCount(0)
+  await page.getByLabel('Cash counted (৳)').fill('580')
+  await page.getByRole('button', { name: 'Close shift' }).click()
+  await expect(page.getByTestId('shift-closed')).toHaveText(
+    'Shift closed. Counted minus expected: −৳10.',
+  )
+  await page.goto(`/admin/orders?source=pos`)
+  await expect(page.getByTestId('order-source').first()).toHaveText('Shop counter')
+  await editProduct(page, pen)
+  await expect(page.getByLabel('Stock quantity')).toHaveValue('7')
+
+  await page.goto('/admin/features')
+  await page.getByTestId('module-pos').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-pos').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-pos')).toContainText('Premium')
+})

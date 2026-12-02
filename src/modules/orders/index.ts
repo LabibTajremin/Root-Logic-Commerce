@@ -30,3 +30,4 @@ export {
 } from './domain/rules'
 export { bdDistricts, type AddressRule } from './domain/districts'
 export { returnReasons, type ReturnInput } from './domain/returns'
+export { posMethods, posSaleInput, type PosMethod, type PosSaleInput } from './domain/pos'

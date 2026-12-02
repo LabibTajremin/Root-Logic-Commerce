@@ -420,6 +420,8 @@ export const orders = pgTable(
     deviceId: text(),
     paymentStatus: paymentStatusEnum().notNull().default('unpaid'),
     // C11: what is to be paid online, what has been, and the gateway's reference.
+    // G5: the counter shift a POS sale was made in.
+    shiftId: uuid(),
     // A13: placed for a pre-order product that had no stock.
     preOrder: boolean().notNull().default(false),
     payOnline: integer().notNull().default(0),
@@ -1253,3 +1255,22 @@ export const supplierPayments = pgTable('supplier_payments', {
   note: text().notNull().default(''),
   createdAt: createdAt(),
 })
+
+// G5: a cashier's shift at the counter; POS sales carry it (orders.shiftId).
+export const posShifts = pgTable(
+  'pos_shifts',
+  {
+    id: id(),
+    storeId: storeId(),
+    userId: text().notNull(),
+    openingCash: integer().notNull(),
+    countedCash: integer(),
+    openedAt: createdAt(),
+    closedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('pos_shifts_open_uq')
+      .on(t.storeId, t.userId)
+      .where(sql`${t.closedAt} is null`),
+  ],
+)

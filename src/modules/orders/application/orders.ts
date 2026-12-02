@@ -25,6 +25,7 @@ import {
   type OrderStatus,
 } from '../domain/status'
 import type { OrderFilter, OrdersRepo } from './ports'
+import { posSaleInput, type PosSaleInput } from '../domain/pos'
 
 type EventPayload = { storeId: string; orderId: string; orderNo: number }
 type StatusEventName = `order.${Lowercase<OrderStatus>}`
@@ -332,6 +333,61 @@ export const createOrders = ({ repo, bus, coupons, fraud }: Deps) => {
     lastForPhone(storeId: string, phone: string) {
       const p = normalizeBdPhone(phone)
       return p ? repo.latestForPhone(storeId, p) : Promise.resolve(null)
+    },
+    /**
+     * G5: a counter sale — delivered and paid at once, stock out in the same transaction,
+     * no messages (the buyer is standing there).
+     */
+    async recordSale(storeId: string, input: PosSaleInput, actorId: string | null) {
+      const s = validate(posSaleInput, input)
+      const phone = s.phone ? normalizeBdPhone(s.phone) : ''
+      if (phone === null) throw new DomainError('pos.phone')
+      const products = new Map(
+        (
+          await repo.productsForOrder(
+            storeId,
+            s.items.map((i) => i.productId),
+          )
+        ).map((p) => [p.id, p]),
+      )
+      const variants = new Map(
+        (
+          await repo.variantsForOrder(
+            storeId,
+            s.items.flatMap((i) => (i.variantId ? [i.variantId] : [])),
+          )
+        ).map((v) => [v.id, v]),
+      )
+      const lines = s.items.map(({ productId, variantId, quantity }) => {
+        const p = products.get(productId)
+        const v = variants.get(variantId ?? '')
+        if (
+          !p ||
+          p.status !== 'active' ||
+          (p.options.length > 0 ? v?.productId !== p.id : variantId !== null)
+        )
+          throw new DomainError('product.unavailable', { productId })
+        const unit = v ?? p
+        return {
+          productId,
+          variantId,
+          variantLabel: v ? variantLabel(p.options, v.options) : null,
+          name: p.name,
+          unitPrice: unit.price,
+          unitCost: unit.costPrice,
+          quantity,
+        }
+      })
+      const subtotal = lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0)
+      if (s.discount > subtotal) throw new DomainError('pos.discount')
+      return repo.createSale(storeId, {
+        customer: { phone, name: s.name || 'Walk-in', email: null },
+        method: s.method,
+        shiftId: s.shiftId,
+        actorId,
+        items: lines,
+        totals: { subtotal, deliveryCharge: 0, discount: s.discount, total: subtotal - s.discount },
+      })
     },
     listOrders: (storeId: string, filter: OrderFilter = {}) => repo.list(storeId, filter),
 
