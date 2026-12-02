@@ -71,6 +71,7 @@ describe('container', () => {
       'messaging',
       'newsletter',
       'notifications',
+      'office',
       'orders',
       'otp',
       'pages',

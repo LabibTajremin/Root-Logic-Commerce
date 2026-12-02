@@ -1,8 +1,7 @@
 'use client'
 
 import { Icon } from '@/ui/icon'
-import { fillField } from '@/ui/fill-field'
-import { useSpeech } from '@/ui/use-speech'
+import { fillField, useSpeech } from '@/ui/use-speech'
 
 /** F11: a mic button that types what was said into the field with this id. */
 export const SpeakInto = ({

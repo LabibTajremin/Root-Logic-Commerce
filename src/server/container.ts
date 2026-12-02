@@ -1,3 +1,4 @@
+import { translate } from '@/i18n'
 import { createHash, createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { hashPassword } from 'better-auth/crypto'
 import { createAccess } from '@/modules/access'
@@ -19,6 +20,8 @@ import { createPos } from '@/modules/pos'
 import { createGuides } from '@/modules/guides'
 import { createAffiliates } from '@/modules/affiliates'
 import { createAutoCall } from '@/modules/auto-call'
+import { createOffice } from '@/modules/office'
+import { createOfficeRepo } from '@/infrastructure/db/repositories/office-repo'
 import { createCallsRepo } from '@/infrastructure/db/repositories/calls-repo'
 import { createCallers } from '@/infrastructure/calls/callers'
 import { canTransition } from '@/modules/orders'
@@ -323,19 +326,16 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     repo: createCallsRepo(db),
     async settings(storeId) {
       const { business } = await storeSettings(storeId)
-      const bn = config.store.locale === 'bn'
       return {
         ...business.autoCall,
-        defaultScript: bn
-          ? 'আপনার অর্ডার নম্বর {no}, মোট {total}। কনফার্ম করতে ১ চাপুন, বাতিল করতে ২ চাপুন।'
-          : 'Your order number {no}, total {total}. Press 1 to confirm, 2 to cancel.',
+        defaultScript: translate(config.store.locale, 'call.defaultScript'),
       }
     },
     isOn: (storeId) => features.isOn(storeId, 'autoCall'),
     caller: createCallers({
       mode: config.callTransport,
       logFile: config.notifyLogFile,
-      open: (s) => secrets.open(s),
+      open: secrets.open,
     }),
     async order(storeId, id) {
       const o = (await orders.getOrder(storeId, id))!
@@ -351,6 +351,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     token: () => randomBytes(16).toString('base64url'),
   })
   bus.on('order.placed', (e) => autoCall.onPlaced(e.storeId, e.orderId))
+  const access = createAccess({ repo: createUsersRepo(db), hash: hashPassword })
   const drafts = createDrafts({
     repo: createDraftsRepo(db),
     allow: createRateLimiter({ limit: 60, windowMs: 10 * 60_000 }).allow,
@@ -470,6 +471,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     loyalty,
     affiliates,
     autoCall,
+    office: createOffice({ repo: createOfficeRepo(db), names: (storeId) => access.names(storeId) }),
     tracking,
     alerts,
     purchases: createPurchases({ repo: createPurchasesRepo(db) }),
@@ -542,7 +544,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     notifications,
     activity,
     settings,
-    access: createAccess({ repo: createUsersRepo(db), hash: hashPassword }),
+    access,
     media,
     otp: createOtp({
       repo: createOtpRepo(db),

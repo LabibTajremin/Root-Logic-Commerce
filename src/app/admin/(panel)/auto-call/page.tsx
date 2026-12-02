@@ -71,15 +71,7 @@ export default async function AutoCallPage() {
             <li key={c.id} className="flex flex-wrap items-center gap-2 border-b border-line pb-2">
               <span className="font-semibold">#{c.orderNo}</span>
               <span>{c.phone}</span>
-              <Badge
-                tone={
-                  c.status === 'confirmed'
-                    ? 'success'
-                    : c.status === 'calling'
-                      ? 'neutral'
-                      : 'warning'
-                }
-              >
+              <Badge tone={c.status === 'confirmed' ? 'success' : 'neutral'}>
                 {t(`call.st.${c.status}`)}
               </Badge>
             </li>

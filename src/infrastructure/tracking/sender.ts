@@ -13,6 +13,8 @@ export const createTrackingSender = ({
 }) => {
   if (mode === 'log')
     return async (e: ServerEvent) => {
+      // H4 (dev/e2e): a pixel ID of all nines stands in for an event the platform refuses.
+      if (e.url.includes('/9999999999/')) throw new Error(`${e.platform} events answered 400`)
       const line = JSON.stringify({
         at: new Date().toISOString(),
         channel: `tracking:${e.platform}`,

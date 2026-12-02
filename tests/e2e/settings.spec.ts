@@ -4671,6 +4671,8 @@ test('POS: open a shift, scan and tap, cash with change, a receipt, count and cl
   await page.goto('/admin/pos')
   await expect(page.getByText(/Sell at your shop counter/)).toBeVisible()
   await createProduct(page, { name: pen, price: '50', stock: '10', sku })
+  const cap = `Cap ${id}`
+  await createProduct(page, { name: cap, price: '80', stock: '5' })
   await page.context().clearCookies()
   await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
   await page.goto('/admin/plan')
@@ -4696,6 +4698,20 @@ test('POS: open a shift, scan and tap, cash with change, a receipt, count and cl
     .getByRole('button', { name: new RegExp(pen) })
     .click()
   await page.getByRole('button', { name: `One more: ${pen}` }).click()
+  await page.getByRole('button', { name: `One less: ${pen}` }).click()
+  // A second product, then taken off again; keys other than Enter do nothing.
+  await find.press('Shift')
+  await find.fill(cap)
+  await page
+    .getByTestId('pos-items')
+    .getByRole('button', { name: new RegExp(cap) })
+    .click()
+  await find.fill(pen)
+  await page
+    .getByTestId('pos-items')
+    .getByRole('button', { name: new RegExp(pen) })
+    .click()
+  await page.getByRole('button', { name: `One less: ${cap}` }).click()
   await page.getByRole('button', { name: `One less: ${pen}` }).click()
   await expect(page.getByTestId('pos-cart')).toHaveText(`${pen}−2+৳100`)
   await page.getByLabel('Discount (৳)').fill('10')
@@ -4862,7 +4878,7 @@ test('pixel event report: server Purchase events counted per day (H4)', async ({
   await expect(page.getByTestId('pixel-days')).toBeVisible()
 
   await page.goto('/admin/tracking')
-  await field('Meta Pixel IDs (comma-separated)').fill('55556666')
+  await field('Meta Pixel IDs (comma-separated)').fill('55556666, 9999999999')
   await field('Conversions API access token').fill('meta-secret')
   await page.getByRole('button', { name: 'Save' }).click()
   await saved(page)
@@ -4881,6 +4897,8 @@ test('pixel event report: server Purchase events counted per day (H4)', async ({
   const row = page.getByTestId('pixel-days').getByRole('row').filter({ hasText: 'Meta' })
   await expect(row).toContainText('Purchase')
   await expect(row.getByRole('cell').nth(3)).not.toHaveText('0')
+  // The all-nines pixel stands in for a refusal in development.
+  await expect(page.getByTestId('pixel-errors')).toContainText('meta events answered 400')
   await a11y()
 
   await page.goto('/admin/tracking')
@@ -5091,11 +5109,13 @@ test('auto-calling: a new order gets a call, the provider answers, the order mov
   expect(
     (
       await page.request.post('/api/calls/nope', {
-        data: 'not json',
+        data: Buffer.from('{not json'),
         headers: { 'content-type': 'application/json' },
       })
     ).status(),
   ).toBe(404)
+  // No content type at all: still just "not found".
+  expect((await page.request.fetch('/api/calls/nope', { method: 'POST' })).status()).toBe(404)
   await order()
   await expect.poll(() => callbackOf()).not.toBe(hook)
   const second = callbackOf()
@@ -5146,9 +5166,15 @@ const fakeSpeech = (page: Page) =>
         }, 50)
       }
     }
-    for (const k of ['webkitSpeechRecognition', 'SpeechRecognition'])
-      Object.defineProperty(window, k, { value: Fake, configurable: true })
+    // 'none': no engine; 'webkit': only the prefixed one; 'both': the standard one too.
+    const mode = localStorage.getItem('speech') ?? 'webkit'
+    const set = (k: string, on: boolean) =>
+      Object.defineProperty(window, k, { value: on ? Fake : undefined, configurable: true })
+    set('webkitSpeechRecognition', mode !== 'none')
+    set('SpeechRecognition', mode === 'both')
   })
+const speech = (page: Page, mode: 'none' | 'webkit' | 'both') =>
+  page.evaluate((m) => localStorage.setItem('speech', m), mode)
 const say = (page: Page, words: string) =>
   page.evaluate((w) => Object.assign(window, { __said: w }), words)
 
@@ -5173,10 +5199,23 @@ test('voice: say your details at checkout (I4) and ask the assistant by voice (F
     await expect(page.getByTestId(`module-${f}`)).toContainText('On')
   }
 
+  // Without a speech engine neither button shows.
+  await speech(page, 'none')
+  await page.goto('/admin/ai/assistant')
+  await expect(page.locator('#assistant-q')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Speak your question' })).toHaveCount(0)
+  await page.goto('/checkout')
+  await expect(page.getByLabel('Full name')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Just talk/ })).toHaveCount(0)
+  await speech(page, 'webkit')
   await page.goto('/checkout')
   await say(page, 'please refuse')
   await page.getByRole('button', { name: /Just talk/ }).click()
   await expect(page.getByTestId('voice-note')).not.toHaveText('')
+  // Only what was said is filled in.
+  await say(page, 'name Half Said')
+  await page.getByRole('button', { name: /Just talk/ }).click()
+  await expect(page.getByLabel('Full name')).toHaveValue('Half Said')
   await say(
     page,
     `name Rahim Voice; phone ${phone}; address House 9, Road 4; area Banani; district Dhaka`,
@@ -5191,25 +5230,12 @@ test('voice: say your details at checkout (I4) and ask the assistant by voice (F
   await page.getByRole('button', { name: 'Place order' }).click()
   await page.waitForURL(/\/order\/\d+$/)
 
-  // F11: the assistant's question by voice.
+  // F11: the assistant's question by voice (the standard engine this time).
+  await speech(page, 'both')
   await page.goto('/admin/ai/assistant')
   await say(page, 'How were sales today?')
   await page.getByRole('button', { name: 'Speak your question' }).click()
   await expect(page.locator('#assistant-q')).toHaveValue('How were sales today?')
-
-  // Without a speech engine the buttons stay away.
-  const plain = await page.context().newPage()
-  await plain.addInitScript(() => {
-    for (const k of ['webkitSpeechRecognition', 'SpeechRecognition'])
-      Object.defineProperty(window, k, { value: undefined, configurable: true })
-  })
-  await plain.goto('/admin/ai/assistant')
-  await expect(plain.locator('#assistant-q')).toBeVisible()
-  await expect(plain.getByRole('button', { name: 'Speak your question' })).toHaveCount(0)
-  await cartWith(plain, tea)
-  await expect(plain.getByLabel('Full name')).toBeVisible()
-  await expect(plain.getByRole('button', { name: /Just talk/ })).toHaveCount(0)
-  await plain.close()
 
   for (const f of ['aiVoice', 'aiAdmin']) {
     await page.goto('/admin/features')
@@ -5218,4 +5244,116 @@ test('voice: say your details at checkout (I4) and ask the assistant by voice (F
     await page.getByTestId(`feature-${f}`).getByRole('button', { name: 'Revoke' }).click()
     await expect(page.getByTestId(`feature-${f}`)).toContainText('Premium')
   }
+})
+
+test('office: clock in, breaks, report, requests, approvals, pay and payroll (F9)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(150_000)
+  const step = (name: string) => page.getByRole('button', { name, exact: true })
+  await signedIn(page)
+  await page.goto('/admin/me')
+  await expect(page.getByText(/Clock in and out, breaks/)).toBeVisible()
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-office').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-office')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-office').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-office')).toContainText('On')
+  await page.context().clearCookies()
+  await signedIn(page)
+
+  await page.goto('/admin/me')
+  await expect(page.getByTestId('my-day')).toHaveText('You have not clocked in today.')
+  await step('Clock in').click()
+  await expect(step('Start break')).toBeVisible()
+  await step('Start break').click()
+  await expect(step('End break')).toBeVisible()
+  await step('End break').click()
+  await expect(step('Start break')).toBeVisible()
+  await step('Clock out').click()
+  await expect(step('Clock out')).toHaveCount(0)
+  await expect(page.getByTestId('my-day')).toHaveText(
+    /^In \d\d:\d\d · out \d\d:\d\d · breaks 0 min$/,
+  )
+  await expect(page.getByTestId('month').getByRole('row')).toHaveCount(2)
+  await page.getByLabel("Today's report").fill('Packed 20 parcels')
+  await page.getByRole('button', { name: 'Send report' }).click()
+  await expect(
+    page
+      .locator('form')
+      .filter({ has: page.getByLabel("Today's report") })
+      .getByRole('status'),
+  ).toHaveText('Saved')
+  await page.getByLabel('What').selectOption('leave')
+  await page.getByLabel('To', { exact: true }).fill('2099-01-03')
+  await page.getByLabel('From', { exact: true }).fill('2099-01-01')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(page.getByTestId('my-requests').getByRole('listitem')).toHaveCount(1)
+  await page.getByLabel('What').selectOption('advance')
+  await page.getByLabel('From', { exact: true }).fill('2099-02-01')
+  await page.getByLabel('To', { exact: true }).fill('2099-02-01')
+  await page.getByLabel('Amount (৳)').fill('1000')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(page.getByTestId('my-requests').getByRole('listitem')).toHaveCount(2)
+  await expect(page.getByTestId('my-requests')).toContainText('2099-01-01 → 2099-01-03')
+  await expect(page.getByTestId('my-requests')).toContainText('৳1,000')
+  await a11y()
+
+  // A second person, who never clocks in today.
+  const helper = `Helper ${uid()}`
+  await page.goto('/admin/users')
+  await page.getByLabel('Full name').fill(helper)
+  await page.getByLabel('Email').fill(`${helper.replace(' ', '-').toLowerCase()}@e2e.test`)
+  await page.getByLabel('Temporary password').fill('staff-pass-123')
+  await page.getByRole('button', { name: 'Invite a team member' }).click()
+  await saved(page)
+
+  await page.goto('/admin/office')
+  const forms = page.locator('form').filter({ has: page.locator('input[name="userId"]') })
+  const me = forms.filter({ hasText: 'Rahim' }).first()
+  await me.getByLabel(/^Monthly salary \(৳\)/).fill('26000')
+  await me.getByLabel(/^Orders to confirm a day/).fill('5')
+  await me.getByRole('button', { name: 'Save' }).click()
+  await expect(me.getByRole('status')).toHaveText('Saved')
+  const other = forms.filter({ hasText: helper })
+  await other.getByRole('button', { name: 'Save' }).click()
+  await expect(other.getByRole('status')).toHaveText('Saved')
+  await page.reload()
+  const today = page.getByTestId('team-today')
+  await expect(today.getByRole('row').filter({ hasText: 'Rahim' })).toContainText(
+    'Packed 20 parcels',
+  )
+  await expect(today).toContainText('Not in')
+  await page.getByRole('button', { name: /^Approve: Rahim 2099-01-01/ }).click()
+  await expect(page.getByRole('button', { name: /^Approve: Rahim 2099-01-01/ })).toHaveCount(0)
+  await page.getByRole('button', { name: /^Reject: Rahim 2099-02-01/ }).click()
+  await expect(page.getByText('Nothing waiting.')).toBeVisible()
+  await expect(
+    page.getByTestId('payroll').getByRole('row').filter({ hasText: 'Rahim' }),
+  ).toContainText('1/')
+  await a11y()
+  await page.goto('/admin/office?month=2099-01')
+  await expect(page.locator('input[name="month"]')).toHaveValue('2099-01')
+  await page.goto('/admin/office?month=nope')
+  await today.getByRole('link', { name: 'Rahim' }).click()
+  await expect(page.getByTestId('payslip')).toContainText('days present')
+  await page.goto(`${page.url()}?month=2099-01`)
+  await expect(page.getByTestId('payslip')).toContainText(/[1-3] on leave/)
+  test.info().annotations.push({ type: 'allow-status', description: '404' })
+  expect((await page.goto('/admin/office/nobody'))!.status()).toBe(404)
+  await page.goto('/admin/me')
+  await expect(page.getByTestId('my-requests')).toContainText('Approved')
+  await expect(page.getByTestId('my-requests')).toContainText('Not approved')
+
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/features')
+  await page.getByTestId('module-office').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-office').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-office')).toContainText('Premium')
 })

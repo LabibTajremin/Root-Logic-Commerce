@@ -54,5 +54,8 @@ describe('blog (B14)', () => {
       },
     })
     expect(await k.blog.published(other)).toHaveLength(1)
+    // Without a clock it stamps the real time.
+    const live = await k.blog.save(store, { title: 'Now', published: true })
+    expect((await k.blog.byId(store, live))!.publishedAt).toBeInstanceOf(Date)
   })
 })

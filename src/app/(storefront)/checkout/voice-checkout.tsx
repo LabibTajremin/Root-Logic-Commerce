@@ -1,8 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { fillField } from '@/ui/fill-field'
-import { useSpeech } from '@/ui/use-speech'
+import { fillField, useSpeech } from '@/ui/use-speech'
 import { voiceFill } from './actions'
 
 /**

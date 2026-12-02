@@ -24,6 +24,13 @@ describe('tracking sender', () => {
     await createTrackingSender({ mode: 'log', logFile: undefined })(event)
     expect(info).toHaveBeenCalledWith('[tracking]', expect.stringContaining('tracking:meta'))
     info.mockRestore()
+    // A pixel of all nines stands in for a refused event (H4 report in dev/e2e).
+    await expect(
+      createTrackingSender({ mode: 'log', logFile: file })({
+        ...event,
+        url: 'https://graph.facebook.com/v21.0/9999999999/events',
+      }),
+    ).rejects.toThrow('meta events answered 400')
   })
 
   it('posts JSON live and fails on a bad answer', async () => {

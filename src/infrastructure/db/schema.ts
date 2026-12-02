@@ -1377,3 +1377,63 @@ export const autoCalls = pgTable(
   },
   (t) => [index('auto_calls_store_idx').on(t.storeId, t.createdAt)],
 )
+
+// F9: office — pay and hours per worker, attendance, requests and daily reports.
+export const hrProfiles = pgTable(
+  'hr_profiles',
+  {
+    storeId: storeId(),
+    userId: text().notNull(),
+    salary: integer().notNull(),
+    shiftStart: text().notNull(),
+    shiftEnd: text().notNull(),
+    graceMinutes: integer().notNull(),
+    breakMinutes: integer().notNull(),
+    dailyTarget: integer().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.userId] })],
+)
+
+export const attendance = pgTable(
+  'attendance',
+  {
+    storeId: storeId(),
+    userId: text().notNull(),
+    day: date().notNull(),
+    inAt: timestamp({ withTimezone: true }).notNull(),
+    outAt: timestamp({ withTimezone: true }),
+    breakMinutes: integer().notNull().default(0),
+    breakFrom: timestamp({ withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.userId, t.day] })],
+)
+
+export const hrRequests = pgTable(
+  'hr_requests',
+  {
+    id: id(),
+    storeId: storeId(),
+    userId: text().notNull(),
+    kind: text().$type<'leave' | 'advance' | 'other'>().notNull(),
+    fromDay: date().notNull(),
+    toDay: date().notNull(),
+    amount: integer().notNull().default(0),
+    note: text().notNull().default(''),
+    status: text().$type<'pending' | 'approved' | 'rejected'>().notNull().default('pending'),
+    decidedBy: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('hr_requests_store_idx').on(t.storeId, t.status)],
+)
+
+export const workReports = pgTable(
+  'work_reports',
+  {
+    storeId: storeId(),
+    userId: text().notNull(),
+    day: date().notNull(),
+    text: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.userId, t.day] })],
+)
