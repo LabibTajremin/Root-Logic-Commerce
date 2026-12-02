@@ -6,6 +6,9 @@ type Fixtures = { a11y: (exclude?: string) => Promise<void> }
 
 // Every test fails on console errors/warnings, page errors, failed requests or HTTP >= 400,
 // and collects browser V8 coverage for the merged report.
+let ipSeq = 0
+const ipBase = Math.floor(Math.random() * 60_000)
+
 export const test = base.extend<Fixtures>({
   page: async ({ page }, provide, testInfo) => {
     const problems: string[] = []
@@ -28,10 +31,11 @@ export const test = base.extend<Fixtures>({
       if (r.status() >= 400 && !allowed().includes(String(r.status())))
         problems.push(`HTTP ${r.status()}: ${r.url()}`)
     })
-    // Each test is its own "client IP" so sign-in rate limits never leak between tests.
-    const n = (testInfo.workerIndex * 1000 + testInfo.testId.length * 37 + Date.now()) % 250
+    // Each test is its own "client IP" so rate limits (sign-in, checkout) never leak between
+    // tests: a per-process random start plus a counter, so no two tests share one.
+    const n = ipBase + ++ipSeq
     await page.setExtraHTTPHeaders({
-      'x-forwarded-for': `10.${testInfo.workerIndex % 250}.${testInfo.repeatEachIndex}.${n + 1}`,
+      'x-forwarded-for': `10.${testInfo.workerIndex % 250}.${(n >> 8) & 255}.${(n & 255) || 1}`,
     })
     // Never call third parties from tests: tag scripts and video embeds get empty answers.
     const stubTags = () =>
