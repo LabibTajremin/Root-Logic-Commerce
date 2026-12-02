@@ -1,5 +1,5 @@
-IN_PROGRESS: Phase 18 (Extended modules) — spec docs/BUILD_SPEC.md
-Now: Phase 18 — all items in (F8, G4, G5, J7, J6, H4, B14, H9, F10, I4, F11, F9); closing on a green gate. NEXT: Phase 19 hardening & docs.
+IN_PROGRESS: Phase 19 (Hardening & docs) — spec docs/BUILD_SPEC.md
+Now: Phase 19 — security review, page help, footprint, skills done; waiting for CI on the last commit, then ALL_PHASES_DONE.
 
 ## Owner requests queued for J1 (design editor) — 2026-11-21
 - DONE: background sliders (cream→white, warm↔cool, midnight→black).
@@ -24,7 +24,7 @@ Now: Phase 18 — all items in (F8, G4, G5, J7, J6, H4, B14, H9, F10, I4, F11, F
 - [x] Phase 10 — Single merged Figma design — done (Figma 1NGfJz6PU8rxZ5pHgIcrsr; 187 Core screens + 5 theme pages; design/README.md) (9-page rule; first attempt rejected: no reel cover-flow, missing admin screens, v1/v2 pages duplicated)
 - [x] Phase 11 — Foundations — phase 11 done d547b1d (CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/45178997698; 232/232 files 100%)
 - [x] Phase 12 — Catalog — phase 12 done 9d9228f (CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/45276390548; 277/277 files 100%)
-- [x] 13 Checkout & orders (done 439ebcc, CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/45566836453; 307/307 files 100%) · [x] 14 Courier (done 8bb16ab, CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/45723652541) · [ ] 15 Marketing · [ ] 16 AI · [ ] 17 Growth & business · [ ] 18 Extended modules · [ ] 19 Hardening & docs
+- [x] 13 Checkout & orders (done 439ebcc, CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/45566836453; 307/307 files 100%) · [x] 14 Courier (done 8bb16ab, CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/45723652541) · [x] 15 Marketing (done 058ea99) · [x] 16 AI (done 63d1948) · [x] 17 Growth & business (done 501fbc7, CI green 377f8a3, 505/505 files 100%) · [x] 18 Extended modules (done 8195dcb, CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/46891983944; 571/571 files 100%) · [ ] 19 Hardening & docs
 - Feature IDs done (§13): —
 - Also done earlier: CI split into lint / unit / integration / e2e jobs + full verify gate (`test:unit`, `test:integration`, `test:e2e`).
 
@@ -43,6 +43,7 @@ Production standalone build pinned to 1 CPU (`taskset -c 0`, `--max-old-space-si
 - idle RSS **132 MB**; after 20 s of 20 concurrent clients (home, search, track, 404): **192 MB** (budget ≤ 300 MB)
 - **104 req/s**, p50 178 ms, p95 299 ms, 0 errors
 Namecheap Spark-class VPS (1 vCPU / 2 GB) fits: app ≤ ~450 MB worst case (PM2 restarts above), Postgres small, Caddy ~30 MB. Measured 2026-11-21.
+- Re-measured 2026-12-02 (Phase 19, all Phase 11–18 modules built in), same setup (1 CPU, `--max-old-space-size=256`, Postgres 16 `shared_buffers=128MB`): idle RSS **213 MB**, after 600 requests from 20 concurrent clients (home, search, search?q, sitemap, robots) **292 MB** (budget ≤ 300 MB idle). **72 req/s**, p50 282 ms, p95 518 ms, 0 errors. Still fits Spark.
 
 ## Skipped
 - S3 and Google Drive *upload* storage adapters (no credentials; S3 needs SigV4 client). Configured but unavailable drivers fail uploads with a friendly message; Drive *links* work. Planned for Phase 7 (needed for the Vercel profile).
@@ -147,3 +148,15 @@ Namecheap Spark-class VPS (1 vCPU / 2 GB) fits: app ≤ ~450 MB worst case (PM2 
 - Phase 18 I4/F11: browser speech-to-text (Chrome, bn-BD/en-US; no audio stored or uploaded). Checkout "Just talk" → AI fills name/phone/address/area/district (one voice unit; phone and district normalised) for the shopper to check; assistant mic types the question.
 - Phase 18 F9: /admin/me (clock in/out, breaks, daily report, leave/advance requests, my month) and /admin/office (team today with lost time and target, approve/reject, pay & hours per person, payroll by month, worker month view). Lost time = late past grace + early leave + breaks over allowance at the shift per-minute rate; Fridays off; approved leave paid; approved advances deducted.
 - Phase 18 test isolation: each e2e test gets a unique client IP (per-process random start + counter), so checkout rate limits never leak between tests.
+- Phase 19 security review (2026-12-02):
+  - **Webhooks:** courier (`/api/courier/hook/<token>`, 12-byte random token per account) and calls (`/api/calls/<token>`, 24 bytes, answered once). Cron checks `Bearer $CRON_SECRET` in constant time. Payment returns and IPNs are re-verified with the gateway (ref + amount, settled once).
+  - **Uploads:** type comes from magic bytes (SVG/HTML refused); size caps; served with `nosniff` + CSP.
+  - **AI prompt injection:** the shop chat gets the store id and prices from the server, never from the model. Its tools only add to the cart or show a summary; the shopper places the order. Order tracking needs order number + phone. Admin AI write tools only queue a confirm card, which re-checks the role.
+  - **Blocklist bypass:** phones are normalised on block and at checkout. Every storefront order path (checkout, chat-to-order, landing pages) runs the guard. The client IP is the first `X-Forwarded-For` entry, set by Caddy (it replaces client-sent values).
+  - **Found and fixed:** `Permissions-Policy` had `microphone=()`, which would block I4/F11 voice ordering in real browsers (e2e stubs speech) → `microphone=(self)` + unit assertion.
+- Phase 19 help (§5.9):
+  - Every admin page heading (56 pages, `PageTitle`) has an EN/BN help popover; a unit test fails if a page title lacks either text.
+  - Per-field `<HelpHint>`s exist on login, products, stock, categories, users, pages, messages and texts only. **Gap:** most fields added in Phases 11–18 have page-level help but no per-field hint.
+- Phase 19 Lighthouse: the gate runs Lighthouse (mobile ≥ 95 every category, median of 3) on /, /search and /search?q on a fresh shop. **Gap:** it is not run with every home block filled (reels, combos, flash sale, brands …). Those blocks render only with content, and heavy widgets load on tap. The e2e suite renders them, but there is no Lighthouse score for that state.
+- Phase 19 skills: `new-theme` (theme vs layout/sections) and `automatic-agentic-run` (§5 lessons) updated; `docs/SKILL_FEEDBACK.md` has a Phase 11–19 section.
+- Phase 19 e2e viewports: storefront and admin basics run on mobile (390) + desktop (1440). **Gap:** the Phase 11–18 flows live in `settings.spec.ts` (serial project, store-wide state) and run at 1440 only. The admin shell and storefront sections they use are rendered on mobile by the mobile project; their full flows are not repeated at 390.
