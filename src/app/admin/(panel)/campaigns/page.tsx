@@ -6,6 +6,7 @@ import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { cancelCampaign, scheduleCampaign } from './actions'
 import { campaignFrom, type CampaignQuery } from './segment'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Campaigns' }
 
@@ -34,7 +35,7 @@ export default async function CampaignsPage({
   const keep = Object.entries(q).filter(([, v]) => v !== undefined) as [string, string][]
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('campaigns.title')}</h1>
+      <PageTitle id="campaigns" />
       <p className="text-sm text-muted">{t('campaigns.help')}</p>
       <Card>
         <form className="grid gap-3 sm:grid-cols-2">

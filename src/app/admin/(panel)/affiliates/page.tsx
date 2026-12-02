@@ -5,6 +5,7 @@ import { origin } from '@/app/(storefront)/origin'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { addAffiliate, payAffiliate } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Affiliates' }
 
@@ -22,7 +23,7 @@ export default async function AffiliatesPage() {
   const list = await affiliates.list(store.id)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('aff.title')}</h1>
+      <PageTitle id="aff" />
       <p className="text-sm text-muted">{t('aff.help')}</p>
       <Card>
         <ActionForm

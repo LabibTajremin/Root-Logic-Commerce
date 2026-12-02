@@ -7,6 +7,7 @@ import { currentLocale, currentSettings, currentStore } from '@/server/request'
 import { Icon } from '@/ui/icon'
 import { Badge, Card } from '@/ui/primitives'
 import { InsightsPanel } from './insights-panel'
+import { PageTitle } from './page-title'
 
 export const metadata: Metadata = { title: 'Dashboard' }
 
@@ -51,7 +52,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Search
   ]
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('dash.title')}</h1>
+      <PageTitle id="dash" />
       <div className="grid grid-cols-2 gap-4">
         <Card>
           <p className="text-sm text-muted">{t('dash.pending')}</p>

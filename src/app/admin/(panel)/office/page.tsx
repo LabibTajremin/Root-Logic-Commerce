@@ -5,6 +5,7 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { decideRequest, saveProfile } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Office' }
 
@@ -35,7 +36,7 @@ export default async function OfficePage({
   const profile = (id: string) => profiles.find((p) => p.userId === id)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('office.title')}</h1>
+      <PageTitle id="office" />
       <Card className="overflow-x-auto">
         <h2 className="mb-2 font-heading text-xl">{t('office.today')}</h2>
         <table className="w-full text-sm" data-testid="team-today">

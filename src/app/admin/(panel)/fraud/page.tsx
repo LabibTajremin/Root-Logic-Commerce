@@ -6,6 +6,7 @@ import { Card, LockBadge } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { saveBusiness } from '../settings-actions'
 import { addBlock, removeBlock } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Order guard' }
 
@@ -24,7 +25,7 @@ export default async function FraudPage() {
   const rules = business.fraud
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('fraud.title')}</h1>
+      <PageTitle id="fraud" />
       <Card>
         <ActionForm action={saveBusiness} className="flex flex-col gap-3" saved={t('common.saved')}>
           <h2 className="font-semibold">{t('fraud.rules')}</h2>

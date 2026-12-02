@@ -5,6 +5,7 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { endFlashSale, saveFlashSale } from '../deals-actions'
 import { Locked } from '../locked'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Flash sale' }
 
@@ -31,7 +32,7 @@ export default async function FlashSaleAdmin() {
   )
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('flash.title')}</h1>
+      <PageTitle id="flash" />
       <ActionForm action={saveFlashSale} className="flex flex-col gap-4" saved={t('common.saved')}>
         <Card className="grid gap-3 sm:grid-cols-2">
           {input('name', t('flash.name'), sale?.name ?? '', 'text', true)}

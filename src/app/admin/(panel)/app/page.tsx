@@ -5,6 +5,7 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { savePwa } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Shop app' }
 
@@ -22,7 +23,7 @@ export default async function AppPage() {
   const p = business.pwa
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('pwa.title')}</h1>
+      <PageTitle id="pwa" />
       <p className="text-sm text-muted">{t('pwa.help')}</p>
       <Card>
         <ActionForm action={savePwa} saved={t('common.saved')}>

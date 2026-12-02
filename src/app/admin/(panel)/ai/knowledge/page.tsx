@@ -4,6 +4,7 @@ import { Badge, Card } from '@/ui/primitives'
 import { adminContext } from '../../context'
 import { Locked } from '../../locked'
 import { addKnowledge, removeKnowledge, toggleKnowledge } from './actions'
+import { PageTitle } from '../../page-title'
 
 export const metadata: Metadata = { title: 'AI knowledge' }
 
@@ -19,7 +20,7 @@ export default async function KnowledgeAdmin() {
   const percent = Math.round((used / max) * 100)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('ai.knowledge.title')}</h1>
+      <PageTitle id="ai.knowledge" />
       <p className="text-sm text-muted">{t('ai.knowledge.help')}</p>
       <Card className="flex flex-col gap-2">
         <p className="text-sm">{t('ai.knowledge.size', { used, max })}</p>

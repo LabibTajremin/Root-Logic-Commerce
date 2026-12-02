@@ -7,6 +7,7 @@ import { Badge, Button, Card, Field, HelpHint } from '@/ui/primitives'
 import { SortableList } from '@/ui/sortable-list'
 import { adminContext } from '../context'
 import { addCategory, reorderCategories, updateCategory } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Categories' }
 
@@ -80,7 +81,7 @@ export default async function CategoriesPage({
   )
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('categories.title')}</h1>
+      <PageTitle id="categories" />
       <p className="text-sm text-muted">{t('categories.hint')}</p>
       <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
         {rows.length === 0 ? (

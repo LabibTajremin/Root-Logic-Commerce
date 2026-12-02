@@ -1,3 +1,4 @@
+import { PageTitle } from '../page-title'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Card, LockBadge } from '@/ui/primitives'
@@ -9,7 +10,7 @@ export default async function CouriersLayout({ children }: { children: ReactNode
   const on = await features.isOn(store.id, 'courier')
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('courier.title')}</h1>
+      <PageTitle id="courier" />
       {on ? (
         <>
           <nav aria-label={t('courier.title')} className="flex flex-wrap gap-2 text-sm">

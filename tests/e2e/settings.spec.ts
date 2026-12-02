@@ -5255,6 +5255,8 @@ test('office: clock in, breaks, report, requests, approvals, pay and payroll (F9
   await signedIn(page)
   await page.goto('/admin/me')
   await expect(page.getByText(/Clock in and out, breaks/)).toBeVisible()
+  await page.goto('/admin/office')
+  await expect(page.getByText(/Clock in and out, breaks/)).toBeVisible()
   await page.context().clearCookies()
   await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
   await page.goto('/admin/plan')

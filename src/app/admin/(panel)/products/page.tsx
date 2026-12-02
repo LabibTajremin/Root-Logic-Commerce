@@ -5,6 +5,7 @@ import { Badge, Card } from '@/ui/primitives'
 import { SortableList } from '@/ui/sortable-list'
 import { adminContext } from '../context'
 import { reorderProducts } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Products' }
 
@@ -16,7 +17,7 @@ export default async function ProductsPage() {
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-heading text-3xl">{t('products.title')}</h1>
+        <PageTitle id="products" />
         <Link href="/admin/products/import" className="ms-auto text-sm font-semibold underline">
           {t('csv.link')}
         </Link>

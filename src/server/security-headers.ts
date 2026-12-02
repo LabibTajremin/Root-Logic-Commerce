@@ -28,8 +28,8 @@ export const securityHeaders = (production: boolean) => {
     // C5: checkout may ask for the shopper's location (own pages only, never embeds).
     {
       key: 'Permissions-Policy',
-      // E4: the parcel scanner reads barcodes with the camera on our own pages.
-      value: 'camera=(self), microphone=(), geolocation=(self), payment=()',
+      // E4: the parcel scanner reads barcodes with the camera; I4/F11 voice ordering needs the mic.
+      value: 'camera=(self), microphone=(self), geolocation=(self), payment=()',
     },
     ...(production
       ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]

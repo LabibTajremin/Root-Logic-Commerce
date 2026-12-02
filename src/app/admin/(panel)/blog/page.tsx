@@ -6,6 +6,7 @@ import { Badge, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { removePost, savePost } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Blog' }
 
@@ -31,7 +32,7 @@ export default async function BlogAdminPage({
   ])
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('blog.title')}</h1>
+      <PageTitle id="blog" />
       <Card>
         <ActionForm key={p?.id ?? 'new'} action={savePost} className="flex flex-col gap-3">
           <h2 className="font-heading text-xl">{p ? t('blog.edit') : t('blog.new')}</h2>

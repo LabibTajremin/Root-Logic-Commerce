@@ -5,6 +5,7 @@ import { runtime } from '@/server/runtime'
 import { ActionForm } from '@/ui/action-form'
 import { adminContext } from '../context'
 import { toggleEntitlement } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Plan' }
 
@@ -18,7 +19,7 @@ export default async function PlanPage() {
   const unlock = `https://wa.me/${config.rootLogicLab.whatsapp.replace(/\D/g, '')}`
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('plan.title')}</h1>
+      <PageTitle id="plan" />
       <p className="text-sm text-muted">{t('plan.free')}</p>
       <div className="grid gap-5 lg:grid-cols-[1fr_400px]">
         <ul className="flex flex-col gap-3">

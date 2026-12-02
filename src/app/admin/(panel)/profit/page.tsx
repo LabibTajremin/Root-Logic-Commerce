@@ -4,6 +4,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Badge, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { removeCalc, saveCalc } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Profit calculator' }
 
@@ -49,7 +50,7 @@ export default async function ProfitPage({ searchParams }: { searchParams: Searc
   )
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('profit.title')}</h1>
+      <PageTitle id="profit" />
       <p className="text-sm text-muted">{t('profit.help')}</p>
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>

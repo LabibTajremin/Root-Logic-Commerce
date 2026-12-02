@@ -6,6 +6,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Button, Card, Field } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { addSizeChart, updateSizeChart } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Size charts' }
 
@@ -49,7 +50,7 @@ export default async function SizeChartsPage({
   )
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('sizeCharts.title')}</h1>
+      <PageTitle id="sizeCharts" />
       <div className="grid gap-5 lg:grid-cols-[1fr_420px]">
         <Card className="flex flex-col gap-1">
           <ul className="peer flex flex-col divide-y divide-line">

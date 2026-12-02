@@ -16,6 +16,7 @@ import { bulkOrders } from './actions'
 import { adminContext } from '../context'
 import { CourierScore } from './courier-score'
 import { TONE } from './tone'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Orders' }
 
@@ -52,7 +53,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-heading text-3xl">{t('orders.title')}</h1>
+        <PageTitle id="orders" />
         <Link
           href="/admin/orders/new"
           className="ml-auto inline-flex min-h-11 items-center rounded-control bg-button px-4 text-sm font-semibold text-button-text"

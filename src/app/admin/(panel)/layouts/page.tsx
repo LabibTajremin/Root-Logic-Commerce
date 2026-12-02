@@ -19,6 +19,7 @@ import {
   toggleSection,
   undoSwitch,
 } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Layouts' }
 
@@ -35,7 +36,7 @@ export default async function LayoutsPage() {
   const counts = await catalog.demoCounts(store.id)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('layouts.title')}</h1>
+      <PageTitle id="layouts" />
       <p className="text-sm text-muted">{t('layouts.intro')}</p>
       <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-5">
         <h2 className="font-heading text-xl">{t('layouts.sections')}</h2>

@@ -6,6 +6,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { copyLanding, createLandingPage, saveLandingPrefix, toggleLanding } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Landing pages' }
 
@@ -39,7 +40,7 @@ export default async function LandingPages({ searchParams }: Props) {
   ))
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('landing.title')}</h1>
+      <PageTitle id="landing" />
       <Card className="flex flex-col gap-3">
         <h2 className="font-semibold">{t('landing.new')}</h2>
         <ActionForm action={createLandingPage} className="grid gap-3 sm:grid-cols-2">

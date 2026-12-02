@@ -8,6 +8,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Button, Card, HelpHint } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { saveBusiness } from '../settings-actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Language texts' }
 
@@ -20,7 +21,7 @@ export default async function TextsPage() {
   const shopLanguage = business.language.default ?? config.store.locale
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('texts.title')}</h1>
+      <PageTitle id="texts" />
       <p className="text-sm text-muted">{t('texts.intro')}</p>
       <ActionForm action={saveBusiness} className="flex flex-col gap-4" saved={t('common.saved')}>
         <input type="hidden" name="version" value={version} />

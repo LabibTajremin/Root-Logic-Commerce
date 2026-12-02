@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Card } from '@/ui/primitives'
 import { adminContext } from '../../context'
 import { Locked } from '../../locked'
+import { PageTitle } from '../../page-title'
 
 export const metadata: Metadata = { title: 'Pixel events' }
 
@@ -14,7 +15,7 @@ export default async function PixelReportPage() {
   const { days, errors } = await tracking.report(store.id)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('pixels.title')}</h1>
+      <PageTitle id="pixels" />
       <p className="text-sm text-muted">
         {t('pixels.help')}{' '}
         <Link href="/admin/tracking" className="underline">

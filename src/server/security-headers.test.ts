@@ -10,6 +10,8 @@ describe('security headers', () => {
     // H1/H2/H3 tags may load; E4 scanning needs the shop's own camera.
     expect(dev['Content-Security-Policy']).toContain('https://connect.facebook.net')
     expect(dev['Permissions-Policy']).toContain('camera=(self)')
+    // I4/F11: speech recognition needs the shop's own microphone.
+    expect(dev['Permissions-Policy']).toContain('microphone=(self)')
     expect(dev['Strict-Transport-Security']).toBeUndefined()
     expect(securityHeaders(true).map((h) => h.key)).toContain('Strict-Transport-Security')
   })

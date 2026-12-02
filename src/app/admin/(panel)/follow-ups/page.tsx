@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { adminContext } from '../context'
 import { FollowUps } from './follow-ups'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Follow-ups' }
 
@@ -19,7 +20,7 @@ export default async function FollowUpsPage({
   ])
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('followUps.title')}</h1>
+      <PageTitle id="followUps" />
       <p className="flex flex-wrap gap-4 text-sm">
         <span data-testid="due-count">{t('followUps.dueCount').replace('{{n}}', String(due))}</span>
         <Link href={done ? '/admin/follow-ups' : '/admin/follow-ups?done=1'} className="underline">

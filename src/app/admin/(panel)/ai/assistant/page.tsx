@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { adminContext } from '../../context'
 import { Locked } from '../../locked'
 import { AssistantPanel } from './assistant-panel'
+import { PageTitle } from '../../page-title'
 
 export const metadata: Metadata = { title: 'Do it with AI' }
 
@@ -12,7 +13,7 @@ export default async function AssistantPage() {
     return <Locked title={t('ai.assistant.title')} text={t('ai.assistant.locked')} t={t} />
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('ai.assistant.title')}</h1>
+      <PageTitle id="ai.assistant" />
       <p className="text-sm text-muted">{t('ai.assistant.help')}</p>
       <AssistantPanel
         labels={{

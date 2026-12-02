@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Icon } from '@/ui/icon'
 import { adminContext } from '../context'
 import { menuGroups } from '../menu'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'More' }
 
@@ -11,7 +12,7 @@ export default async function MorePage() {
   const { t } = await adminContext('orders.manage')
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('more.title')}</h1>
+      <PageTitle id="more" />
       {menuGroups.map((g) => (
         <section key={g.key} className="flex flex-col gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{t(g.key)}</h2>

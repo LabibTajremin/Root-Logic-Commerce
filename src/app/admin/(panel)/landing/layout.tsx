@@ -1,3 +1,4 @@
+import { PageTitle } from '../page-title'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Card, LockBadge } from '@/ui/primitives'
@@ -11,7 +12,7 @@ export default async function LandingLayout({ children }: { children: ReactNode 
     children
   ) : (
     <>
-      <h1 className="font-heading text-3xl">{t('landing.title')}</h1>
+      <PageTitle id="landing" />
       <Card className="flex flex-col items-start gap-3">
         <LockBadge label={t('common.premium')} />
         <p className="text-sm text-muted">{t('landing.locked')}</p>

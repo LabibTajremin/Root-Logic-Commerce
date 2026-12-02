@@ -5,6 +5,7 @@ import { Badge, Card, LockBadge } from '@/ui/primitives'
 import { isAllowed } from '@/modules/access'
 import { adminContext } from '../../context'
 import { setAiCap } from './actions'
+import { PageTitle } from '../../page-title'
 
 export const metadata: Metadata = { title: 'AI usage' }
 
@@ -21,7 +22,7 @@ export default async function AiUsagePage() {
   const spent = features.reduce((s, f) => s + f.costMicros, 0)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('ai.usage.title')}</h1>
+      <PageTitle id="ai.usage" />
       <p className="text-sm text-muted">{t('ai.usage.help', { period })}</p>
       <ul className="flex flex-col gap-3">
         {features.map((f) => (

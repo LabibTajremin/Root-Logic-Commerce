@@ -6,6 +6,7 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { addPopup, removePopup, togglePopup } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Popups' }
 
@@ -43,7 +44,7 @@ export default async function PopupsAdmin() {
   )
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('popups.title')}</h1>
+      <PageTitle id="popups" />
       <Card className="flex flex-col gap-3">
         <h2 className="font-semibold">{t('popups.new')}</h2>
         <ActionForm

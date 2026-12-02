@@ -13,6 +13,7 @@ import {
   saveBusiness,
 } from '../settings-actions'
 import { SortableList } from '@/ui/sortable-list'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Shop info' }
 
@@ -58,7 +59,7 @@ export default async function StorePage() {
   )
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('store.title')}</h1>
+      <PageTitle id="store" />
       <p className="text-sm text-muted">{t('store.intro')}</p>
       <Card>
         <ActionForm action={saveBusiness} className="flex flex-col gap-4" saved={t('common.saved')}>

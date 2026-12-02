@@ -5,6 +5,7 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { issueGiftCard, savePoints } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Gift cards & points' }
 
@@ -28,7 +29,7 @@ export default async function GiftCardsPage() {
   const p = business.points
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('loyalty.title')}</h1>
+      <PageTitle id="loyalty" />
       {gift && (
         <Card className="flex flex-col gap-3">
           <h2 className="font-heading text-xl">{t('loyalty.gift')}</h2>

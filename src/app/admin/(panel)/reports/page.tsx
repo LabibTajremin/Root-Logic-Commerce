@@ -8,6 +8,7 @@ import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { saveDailySummary } from './actions'
 import { reportQuery } from './range'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Reports' }
 
@@ -29,7 +30,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
   const s = business.dailySummary
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('reports.title')}</h1>
+      <PageTitle id="reports" />
       <nav aria-label={t('reports.title')} className="flex flex-wrap gap-2">
         {reportKinds.map((k) => (
           <Link

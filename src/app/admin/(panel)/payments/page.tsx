@@ -7,6 +7,7 @@ import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { savePayments } from './actions'
 import { keyFields } from './fields'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Online payment' }
 
@@ -24,7 +25,7 @@ export default async function PaymentsPage() {
   const s = business.payments
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('payments.title')}</h1>
+      <PageTitle id="payments" />
       <p className="text-sm text-muted">{t('payments.help')}</p>
       <ActionForm action={savePayments} saved={t('common.saved')} className="flex flex-col gap-5">
         {/* Remounts after each save, so the form's reset shows what was saved. */}

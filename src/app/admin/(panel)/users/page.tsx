@@ -4,6 +4,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Badge, Button, Card, Field, HelpHint } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { inviteUser, setRole } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Users & roles' }
 
@@ -12,7 +13,7 @@ export default async function UsersPage() {
   if (!allowed) {
     return (
       <>
-        <h1 className="font-heading text-3xl">{t('users.title')}</h1>
+        <PageTitle id="users" />
         <Card>
           <p className="text-muted">{t('users.ownerOnly')}</p>
         </Card>
@@ -22,7 +23,7 @@ export default async function UsersPage() {
   const users = await access.listUsers(actor, store.id)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('users.title')}</h1>
+      <PageTitle id="users" />
       <p className="text-sm text-muted">{t('users.roles')}</p>
       <div className="grid gap-5 lg:grid-cols-[1fr_400px]">
         <ul className="flex flex-col gap-3">

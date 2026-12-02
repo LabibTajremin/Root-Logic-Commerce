@@ -11,6 +11,7 @@ import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { closeShift, openShift } from './actions'
 import { Terminal, type PosItem } from './terminal'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'POS' }
 
@@ -30,7 +31,7 @@ export default async function PosPage({ searchParams }: { searchParams: Search }
   if (!shift)
     return (
       <>
-        <h1 className="font-heading text-3xl">{t('pos.title')}</h1>
+        <PageTitle id="pos" />
         {closed !== null && (
           <p role="status" data-testid="shift-closed">
             {t('pos.closedMsg', {
@@ -81,7 +82,7 @@ export default async function PosPage({ searchParams }: { searchParams: Search }
   const sold = q.sold && isUuid(q.sold) ? await orders.getOrder(store.id, q.sold) : null
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('pos.title')}</h1>
+      <PageTitle id="pos" />
       {sold && (
         <Card className="flex flex-col gap-2 text-sm">
           <section className="flex flex-col gap-1" data-testid="receipt">

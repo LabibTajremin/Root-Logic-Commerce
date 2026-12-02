@@ -3,6 +3,7 @@ import { csvColumns } from '@/modules/catalog'
 import { Card } from '@/ui/primitives'
 import { adminContext } from '../../context'
 import { ImportForm } from './import-form'
+import { PageTitle } from '../../page-title'
 
 export const metadata: Metadata = { title: 'Import products' }
 
@@ -25,7 +26,7 @@ export default async function ImportPage() {
   const { t } = await adminContext('products.manage')
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('csv.title')}</h1>
+      <PageTitle id="csv" />
       <Card className="flex flex-col gap-3">
         <p className="text-sm">{t('csv.hint')}</p>
         <code className="break-all rounded-control bg-soft p-2 text-xs">

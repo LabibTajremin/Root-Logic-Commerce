@@ -7,6 +7,7 @@ import { messageEvents, templateFor, type MessageEvent } from '@/modules/message
 import { saveBusiness } from '../settings-actions'
 import { saveChannels, saveTemplates } from './actions'
 import { currentSettings } from '@/server/request'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Messages' }
 
@@ -66,7 +67,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
   const tpl = (channel: 'sms' | 'email') => templateFor(saved, event as MessageEvent, channel, lang)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('messages.title')}</h1>
+      <PageTitle id="messages" />
       <Card>
         <ActionForm action={saveBusiness} className="flex flex-col gap-4" saved={t('common.saved')}>
           <input type="hidden" name="version" value={version} />

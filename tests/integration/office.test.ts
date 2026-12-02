@@ -52,6 +52,10 @@ describe('office (F9)', () => {
     now = at('2026-11-02T09:10:00Z')
     await o.clockOut(store, 'u1')
     await expect(o.clockOut(store, 'u1')).rejects.toThrow('office.already_out')
+    // No running break: clocking out adds no break time.
+    await o.clockIn(store, 'gone')
+    await o.clockOut(store, 'gone')
+    expect(await o.myDay(store, 'gone')).toMatchObject({ breakMinutes: 0, breakFrom: null })
     expect(await o.myDay(store, 'u1')).toMatchObject({
       day: '2026-11-02',
       breakMinutes: 85,

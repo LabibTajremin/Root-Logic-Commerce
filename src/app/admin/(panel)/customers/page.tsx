@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Badge, Card } from '@/ui/primitives'
 import { dayOrDash, percentOrDash } from '@/modules/customers'
 import { adminContext } from '../context'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Customers' }
 
@@ -21,7 +22,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
   const field = 'min-h-11 rounded-control border border-line bg-surface px-3'
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('crm.title')}</h1>
+      <PageTitle id="crm" />
       <form className="flex flex-wrap items-end gap-2" role="search">
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {t('crm.search')}

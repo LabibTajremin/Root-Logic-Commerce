@@ -4,6 +4,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Badge, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { addExpense, removeExpense } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Expenses' }
 
@@ -17,7 +18,7 @@ export default async function ExpensesPage() {
   const monthTotal = [...month.values()].reduce((a, b) => a + b, 0)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('expenses.title')}</h1>
+      <PageTitle id="expenses" />
       <p className="text-sm text-muted">{t('expenses.help')}</p>
       <Card className="flex flex-col gap-2">
         <h2 className="font-semibold">{t('expenses.thisMonth', { total: money(monthTotal) })}</h2>

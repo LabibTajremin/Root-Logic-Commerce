@@ -5,6 +5,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Badge, Button, Card, Field, HelpHint } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { addStandardPages, deletePage, savePage } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Pages' }
 
@@ -22,7 +23,7 @@ export default async function PagesPage({
   const editing = list.find((p) => p.id === edit)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('pages.title')}</h1>
+      <PageTitle id="pages" />
       <p className="text-sm text-muted">{t('pages.intro')}</p>
       <div className="grid gap-5 lg:grid-cols-[1fr_480px]">
         <Card className="flex flex-col gap-3">

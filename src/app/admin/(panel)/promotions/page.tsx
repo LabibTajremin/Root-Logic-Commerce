@@ -10,6 +10,7 @@ import { adminContext } from '../context'
 import { currentSettings } from '@/server/request'
 import { addBanner, removeBanner, reorderBanners, toggleBanner } from './actions'
 import { SliderForm } from './slider-form'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Promotions' }
 
@@ -147,7 +148,7 @@ export default async function PromotionsPage({
   }
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('promotions.title')}</h1>
+      <PageTitle id="promotions" />
       <p className="text-sm text-muted">{t('promotions.hint')}</p>
       <SliderForm
         s={(await currentSettings()).design.heroSlider}

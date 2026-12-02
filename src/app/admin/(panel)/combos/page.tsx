@@ -6,6 +6,7 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { addCombo, removeCombo, toggleCombo } from '../deals-actions'
 import { Locked } from '../locked'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Combos' }
 
@@ -27,7 +28,7 @@ export default async function CombosAdmin() {
   const byId = new Map(products.map((p) => [p.id, p]))
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('combos.title')}</h1>
+      <PageTitle id="combos" />
       <Card className="flex flex-col gap-3">
         <h2 className="font-semibold">{t('combos.new')}</h2>
         <ActionForm action={addCombo} className="flex flex-col gap-3" saved={t('common.saved')}>

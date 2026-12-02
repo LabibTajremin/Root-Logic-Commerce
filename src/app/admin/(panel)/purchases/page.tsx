@@ -5,6 +5,7 @@ import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { addSupplier, cancelPurchase, orderPurchase, paySupplier, receivePurchase } from './actions'
 import { LINES } from './lines'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Purchases' }
 
@@ -28,7 +29,7 @@ export default async function PurchasesPage() {
   const today = purchases.today()
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('purchases.title')}</h1>
+      <PageTitle id="purchases" />
       <p className="text-sm text-muted">{t('purchases.help')}</p>
       <Card className="flex flex-col gap-3">
         <h2 className="font-heading text-xl">{t('purchases.suppliers')}</h2>

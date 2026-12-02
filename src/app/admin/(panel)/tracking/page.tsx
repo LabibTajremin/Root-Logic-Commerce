@@ -5,6 +5,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { saveTracking } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Tracking' }
 
@@ -62,7 +63,7 @@ export default async function TrackingPage() {
   )
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('tracking.title')}</h1>
+      <PageTitle id="tracking" />
       <ActionForm action={saveTracking} className="flex flex-col gap-5" saved={t('common.saved')}>
         <Card className="flex flex-col gap-3">
           <h2 className="font-semibold">Meta (Facebook / Instagram)</h2>

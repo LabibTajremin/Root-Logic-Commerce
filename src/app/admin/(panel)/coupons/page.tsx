@@ -5,6 +5,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Badge, Button, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { saveCoupon } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Coupons' }
 
@@ -41,7 +42,7 @@ export default async function CouponsPage({
         : t('coupons.kind_free_shipping')
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('coupons.title')}</h1>
+      <PageTitle id="coupons" />
       <div className="grid gap-5 lg:grid-cols-[1fr_420px]">
         <Card>
           <ul className="peer flex flex-col divide-y divide-line">

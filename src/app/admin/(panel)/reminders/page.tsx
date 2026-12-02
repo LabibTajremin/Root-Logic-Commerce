@@ -5,6 +5,7 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { saveReorderRule, saveReviewRequests } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Reminders' }
 
@@ -32,7 +33,7 @@ export default async function RemindersPage() {
   const r = business.reviewRequests
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('reminders.title')}</h1>
+      <PageTitle id="reminders" />
       {reorder && (
         <Card className="flex flex-col gap-3">
           <h2 className="font-heading text-xl">{t('reminders.reorder')}</h2>

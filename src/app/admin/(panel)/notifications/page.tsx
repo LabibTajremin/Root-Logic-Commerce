@@ -5,6 +5,7 @@ import { Badge, Button, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { markAllNoticesRead, markNoticeRead } from './actions'
 import { SoundToggle } from './sound-toggle'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Notifications' }
 
@@ -13,7 +14,7 @@ export default async function NotificationsPage() {
   const list = await notifications.list(store.id)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('notices.title')}</h1>
+      <PageTitle id="notices" />
       <Card>
         <SoundToggle label={t('notices.sound')} />
       </Card>

@@ -5,6 +5,7 @@ import { Button, Card, Field, LockBadge } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { saveBusiness } from '../settings-actions'
 import { currentSettings } from '@/server/request'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'SEO & Analytics' }
 
@@ -18,7 +19,7 @@ export default async function SeoPage() {
   const locked = features.filter((f) => !f.unlocked).map((f) => f.id)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('seo.title')}</h1>
+      <PageTitle id="seo" />
       <Card>
         <ActionForm action={saveBusiness} className="flex flex-col gap-4" saved={t('common.saved')}>
           <input type="hidden" name="version" value={version} />

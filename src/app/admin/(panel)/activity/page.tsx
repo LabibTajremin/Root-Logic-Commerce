@@ -6,6 +6,7 @@ import { Badge, Button, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { undoActivity } from './actions'
 import { actorName, chipHref, toFilter, type ActivitySearch } from './filters'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Activity log' }
 
@@ -35,7 +36,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Sea
   const total = counts.reduce((n, c) => n + c.n, 0)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('activity.title')}</h1>
+      <PageTitle id="activity" />
       <p className="text-sm text-muted">{t('activity.intro')}</p>
       <nav aria-label={t('activity.filter')} className="flex flex-wrap gap-2">
         {chip(undefined, `${t('activity.all')} (${total})`)}

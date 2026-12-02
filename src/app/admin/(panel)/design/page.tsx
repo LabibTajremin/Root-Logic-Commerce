@@ -7,6 +7,7 @@ import { AnnouncementForm } from './announcement-form'
 import { BrandImages } from './brand-images'
 import { DesignEditor } from './design-editor'
 import { currentSettings } from '@/server/request'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Design' }
 
@@ -80,7 +81,7 @@ export default async function DesignPage() {
   const themes = await Promise.all(themeIds.map(async (id) => [id, (await loadTheme(id)).defaults]))
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('design.title')}</h1>
+      <PageTitle id="design" />
       <BrandImages brand={design.brand} t={t} />
       <AnnouncementForm a={design.announcement} t={t} help={helpText(locale, 'announce')} />
       {/* J1: the checkout, order buttons and thank-you page are set where their rules live. */}

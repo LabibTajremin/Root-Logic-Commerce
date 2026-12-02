@@ -5,6 +5,7 @@ import { Badge, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { saveAutoCall } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Auto-calling' }
 
@@ -23,7 +24,7 @@ export default async function AutoCallPage() {
   const calls = await autoCall.recent(store.id)
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('call.title')}</h1>
+      <PageTitle id="call" />
       <p className="text-sm text-muted">{t('call.help')}</p>
       <Card>
         <ActionForm action={saveAutoCall} saved={t('common.saved')}>

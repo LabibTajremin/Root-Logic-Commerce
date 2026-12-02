@@ -5,6 +5,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { backUpNow } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Backups' }
 
@@ -17,7 +18,7 @@ export default async function BackupsPage() {
   const list = await backups.list()
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('backups.title')}</h1>
+      <PageTitle id="backups" />
       <p className="text-sm text-muted">{t('backups.help')}</p>
       <Card className="flex flex-col gap-3">
         <ActionForm action={backUpNow} saved={t('backups.done')}>

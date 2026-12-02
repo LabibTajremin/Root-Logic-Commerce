@@ -6,6 +6,7 @@ import { Icon } from '@/ui/icon'
 import { Badge, LockBadge } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { setFeature } from './actions'
+import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Features' }
 
@@ -19,7 +20,7 @@ export default async function FeaturesPage() {
   const unlock = `https://wa.me/${config.rootLogicLab.whatsapp.replace(/\D/g, '')}`
   return (
     <>
-      <h1 className="font-heading text-3xl">{t('features.title')}</h1>
+      <PageTitle id="features" />
       <p className="text-sm text-muted">{t('features.intro')}</p>
       {featureGroups.map((g) => (
         <section key={g} className="flex flex-col gap-3">

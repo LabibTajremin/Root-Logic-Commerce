@@ -6,6 +6,7 @@ import { currentSettings } from '@/server/request'
 import { Card } from '@/ui/primitives'
 import { adminContext } from '../../context'
 import { NewOrderForm } from './new-order-form'
+import { PageTitle } from '../../page-title'
 
 export const metadata: Metadata = { title: 'New order' }
 
@@ -41,7 +42,7 @@ export default async function NewOrderPage() {
       <Link href="/admin/orders" className="text-sm font-semibold underline">
         {t('orders.title')}
       </Link>
-      <h1 className="font-heading text-3xl">{t('manual.title')}</h1>
+      <PageTitle id="manual" />
       <Card>
         <NewOrderForm
           products={products}
