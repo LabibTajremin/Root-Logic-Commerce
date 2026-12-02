@@ -4,12 +4,25 @@ Configurable online shops for small businesses in Bangladesh — by Root Logic L
 One codebase serves many stores (one per domain). Each owner manages their shop in a mobile-first
 admin panel in English or বাংলা. Customers pay cash on delivery.
 
-- **Storefront:** home, categories, product pages, search, cart, guest checkout with optional
-  SMS/email OTP, order tracking, promo banners/videos, SEO (sitemap, JSON-LD), GA4.
-- **Admin:** orders (confirm → stock deducted, cancel → restocked, printable invoice), products with
-  photos (upload or Google Drive link), drag-and-drop categories, stock, design editor with live
-  preview (5 themes, colours, fonts, card/hover/motion styles), messages (email, SMS, WhatsApp),
-  insights dashboard, promotions, users and roles, premium plan locks.
+- **Storefront:** 5 themes with layout presets and a home-page builder; categories, brands,
+  filters and search that forgives typos; product pages with variants, size charts, reviews,
+  reels, related and "bought together" products; cart and guest checkout (district picker with
+  automatic delivery zone, coupons, gift cards, reward points, optional SMS code); online payment
+  (bKash, Nagad, SSLCommerz — in full or an advance with the rest as cash on delivery); order
+  tracking; landing pages; combos and flash sales; blog; popups, social proof, newsletter;
+  back-in-stock alerts and pre-orders; an installable app (PWA); SEO (sitemap, JSON-LD, feeds);
+  Meta/TikTok pixels with server events, GTM, GA4 and Clarity; English and বাংলা.
+- **AI (optional, with limits per shop):** a shop assistant that answers and takes orders in chat,
+  "just talk" voice checkout, try-on pictures, writing help, and "Do it with AI" for the owner —
+  every change is shown for a yes before it happens.
+- **Admin (mobile-first, Simple/Pro, light or dark):** orders with a full status flow, bulk actions,
+  invoices and packing slips, returns and exchanges, manual and counter (POS) sales; couriers
+  (Steadfast, Pathao, RedX) with tracking sync, payouts and parcel scanning; fraud guard and
+  courier score; customers, follow-ups and auto-assignment to staff; stock, purchases and
+  suppliers; expenses, profit calculator, reports and a daily summary; campaigns, re-order and
+  review reminders, affiliates; auto-calling to confirm orders; office (attendance, requests,
+  payroll); backups; design editor, pages, texts; activity log with undo; video guides.
+- **Plans:** Root Logic Lab grants premium modules per shop; the owner switches them on in Features.
 - **Quality:** TDD, 100% merged coverage (unit + integration + browser + server), zero console
   errors and zero axe violations in e2e, Lighthouse ≥ 95 on mobile. `pnpm verify` is the gate.
 
@@ -58,6 +71,26 @@ Measured footprint: 132 MB idle, 192 MB under load, 104 req/s on one CPU (see `P
 
 `vercel.json` runs the migrations during the build. Vercel Cron calls `/api/cron/outbox` every
 10 minutes; the Hobby plan only allows daily crons.
+
+## Services and keys
+
+Everything outside the shop is optional and set in `.env` (secrets) or the admin (per-shop keys,
+sealed with `SETTINGS_KEY`). Each has a `*_TRANSPORT=log` mode that writes what would be sent to
+`NOTIFY_LOG_FILE`, so development and the e2e suite never call a provider or move money.
+
+| Service | Where its keys go | Test mode |
+|---|---|---|
+| SMS / email / WhatsApp messages | Admin → Messages | `MESSAGES_TRANSPORT=log` |
+| Couriers (Steadfast, Pathao, RedX) | Admin → Couriers | `COURIER_TRANSPORT=log` |
+| Online payment (bKash, Nagad, SSLCommerz) | Admin → Online payment (sandbox switch) | `PAYMENT_TRANSPORT=log` |
+| Auto-calling (any IVR provider with a call link + token) | Admin → Auto-calling | `CALL_TRANSPORT=log` |
+| Meta / TikTok server events | Admin → Tracking | `TRACKING_TRANSPORT=log` |
+| AI chat, voice, writing, owner assistant (Claude) | `ANTHROPIC_API_KEY` | `AI_TRANSPORT=log` |
+| AI try-on pictures (Gemini) | `GEMINI_API_KEY` | `AI_TRANSPORT=log` |
+| Backups (`pg_dump`) | `BACKUP_DIR` | `BACKUP_TRANSPORT=log` |
+
+The payment gateways, couriers and IVR adapters follow each provider's published API and are tested
+against recorded replies only: run one sandbox transaction per provider before relying on it.
 
 ## Useful commands
 

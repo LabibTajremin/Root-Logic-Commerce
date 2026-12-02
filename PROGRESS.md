@@ -1,5 +1,5 @@
 IN_PROGRESS: Phase 18 (Extended modules) — spec docs/BUILD_SPEC.md
-Now: Phase 17 closed (377f8a3, 505/505 at 100%, CI run 46221350910). Phase 18: F8, G4 first; then G5, F9, F10, F11, H4, H9, B14, I4, J6, J7.
+Now: Phase 18 — all items in (F8, G4, G5, J7, J6, H4, B14, H9, F10, I4, F11, F9); closing on a green gate. NEXT: Phase 19 hardening & docs.
 
 ## Owner requests queued for J1 (design editor) — 2026-11-21
 - DONE: background sliders (cream→white, warm↔cool, midnight→black).
@@ -135,3 +135,15 @@ Namecheap Spark-class VPS (1 vCPU / 2 GB) fits: app ≤ ~450 MB worst case (PM2 
 - Phase 17 C8/C9: /admin/gift-cards — issue cards (code XXXX-XXXX-XXXX, unambiguous letters, optional expiry); checkout "Gift card code" + Check (balance), partial use, row-locked spend + ledger. Points: earn per ৳100 on DELIVERED (once), point value, expiry days (0 = never); spend at checkout; a return takes back what is still unspent; spends lapse with the earnings they used. Both credit orders.paid_amount (ref GIFT-xxxx / POINTS), so online payment and courier COD cover the rest.
 - Phase 17 A14: sold-out product page "Tell me" (BD phone) → stock_alerts (one waiting per phone+product); cron sends one SMS when the product is active with stock > 0; /admin/stock shows waiting/told per product.
 - Phase 17 A13: product "When out of stock: Take pre-orders" + note; with the module on the product stays buyable at 0 stock ("Pre-order <note>"), orders get a Pre-order tag, confirm may take stock (and a pre-order product's variants) below zero; product stock accepts negatives.
+- Phase 18 F8: admin Light/Dark switch (cookie admin-theme via /admin/mode?theme=); dark tokens on [data-admin-theme=dark], badges/accent text/tint and bell badge readable (axe clean).
+- Phase 18 G4: /admin/purchases — suppliers with what is owed (received orders − payments), purchase orders (plain products), receive = stock in (reason purchase) + cost = weighted average, cancel, record payments.
+- Phase 18 G5: /admin/pos — shift with opening cash; scan SKU or tap; discount; cash/bKash/Nagad/Rocket/card/bank; change; receipt; sale = order source pos, DELIVERED + paid, stock out in one transaction, no messages; close shift shows counted − expected cash. Walk-ins share one "Walk-in" customer.
+- Phase 18 J7: Root Logic Lab sets one YouTube guide per help topic (help_videos, platform-wide); owners watch via the click-to-play facade on Help.
+- Phase 18 J6: with the pwa module: /manifest.webmanifest (shop name/colours/icon), /sw.js (network-first, /offline fallback), /.well-known/assetlinks.json from the Android package + fingerprints (/admin/app).
+- Phase 18 H4: every server pixel event recorded (ok/refused + error) instead of throwing; /admin/tracking/report: 30 days per day/platform and the latest failures. TRACKING_TRANSPORT=log: pixel 9999999999 stands in for a refusal.
+- Phase 18 B14: /admin/blog (draft/publish keeps first date, slug from title, category, product links, SEO); /blog, /blog?category=, /blog/<slug> with BlogPosting + breadcrumbs, linked products; sitemap; CMS pages share the RichText renderer.
+- Phase 18 H9: /admin/affiliates — code links (?ref=, 30-day cookie on the device), commission % of goods after discount; pending on order → approved on delivered → void on cancel/return; pay out approved.
+- Phase 18 F10: /admin/auto-call — new orders get a call through the owner's IVR provider (JSON + Bearer, CALL_TRANSPORT=log); provider posts {digit} to /api/calls/<token>: 1 confirms, 2 cancels, else no answer; recent calls listed.
+- Phase 18 I4/F11: browser speech-to-text (Chrome, bn-BD/en-US; no audio stored or uploaded). Checkout "Just talk" → AI fills name/phone/address/area/district (one voice unit; phone and district normalised) for the shopper to check; assistant mic types the question.
+- Phase 18 F9: /admin/me (clock in/out, breaks, daily report, leave/advance requests, my month) and /admin/office (team today with lost time and target, approve/reject, pay & hours per person, payroll by month, worker month view). Lost time = late past grace + early leave + breaks over allowance at the shift per-minute rate; Fridays off; approved leave paid; approved advances deducted.
+- Phase 18 test isolation: each e2e test gets a unique client IP (per-process random start + counter), so checkout rate limits never leak between tests.

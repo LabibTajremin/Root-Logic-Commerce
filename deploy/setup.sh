@@ -45,7 +45,9 @@ BOOTSTRAP_HOSTS=
 ENV
   chmod 600 /etc/rlc/env
 }
-mkdir -p /var/lib/rlc/media /var/log/rlc /var/log/caddy
+mkdir -p /var/lib/rlc/media /var/log/rlc /var/log/caddy /var/backups/rlc/app
+# G6: backups made from the admin go next to the nightly ones (added to older installs too).
+grep -q '^BACKUP_DIR=' /etc/rlc/env || echo 'BACKUP_DIR=/var/backups/rlc/app' >> /etc/rlc/env
 
 # Code: clone or update, build the standalone server.
 if [ -d "$APP/.git" ]; then git -C "$APP" pull --ff-only; else git clone "$REPO" "$APP"; fi
