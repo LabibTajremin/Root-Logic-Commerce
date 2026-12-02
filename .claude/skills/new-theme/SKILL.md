@@ -39,6 +39,11 @@ working, registered theme. Code wins over any older doc: read `src/themes/_contr
    with a photo, sale and sold-out product, through axe.
 
 ## 3. Rules
+- **Theme ≠ layout.** A theme is tokens + slots. Which sections a page shows, and in what order, is the layout
+  (`src/sections/registry.ts`: `sectionSchemas` + `layoutPresets`, stored in `site_settings.layout`). Don't hard-code
+  sections into a theme's slots. If the niche needs a new home order, add a preset there; any layout must work in any theme.
+- Sections render through the theme's tokens, so a new theme gets every section (banners, reels, combos, flash sale,
+  newsletter …) for free. Check them with all home blocks on.
 - Tokens only: Tailwind classes backed by CSS variables (`bg-bg bg-surface bg-soft text-text text-muted border-line
   bg-accent text-accent-ink bg-button text-button-text bg-header text-header-text rounded-card rounded-control
   font-heading font-body`). No hard-coded colours or font families in slots.

@@ -18,3 +18,17 @@ What changed in `.claude/skills/automatic-agentic-run/SKILL.md` and why (copy it
 
 The PR-based flow (§4, one work branch + one PR, never push to `main`) was introduced at the owner's request
 during this run and proved workable: 50+ commits stacked on one PR with a section per phase in its body.
+
+## Phase 11–19 additions
+
+### automatic-agentic-run, §5
+Four more lessons:
+- **Unique client IP per e2e test.** Rate limiters tripped in CI when tests shared an IP.
+- **Designs that avoid untestable branches.** Logic lives in modules; empty states use CSS; browser APIs are stubbed.
+- **Framework constraints.** Server-action export rules; domain errors thrown inside async functions; `data-*` forwarding.
+- **ORM correlated subqueries lose table qualifiers.** Use raw SQL with explicit table names.
+
+### new-theme, §3
+Theme and layout are separate:
+- Sections and niche presets live in `src/sections/registry.ts`.
+- Themes stay tokens + slots, and every section renders in every theme.

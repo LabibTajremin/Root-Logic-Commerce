@@ -65,6 +65,10 @@ each phase:  implement with TDD → run verify
 - **Shared e2e state:** tests that flip store-wide settings run last, serially, in their own project; give each test its own client IP/data ids; stub every third-party host in the fixture so "no failed requests" stays meaningful.
 - **CI is slower than local:** expect timing races to show only in CI; read just the tail of failed job logs; PR concurrency cancels older runs — wait for the run on the latest sha.
 - **Long gates:** run `verify` in the background and draft the next step in a scratch dir; don't add new source files while a run is in its e2e/merge stage (the gate enumerates the tree).
+- **Rate limits in e2e:** per-IP limiters (checkout, login, OTP) collide when tests share an IP. Give every test a unique `x-forwarded-for` from the fixture.
+- **Untestable branches cost coverage rounds:** move logic into unit-tested modules; use i18n keys instead of locale ternaries; use CSS (`peer-empty`) for empty states; stub browser-only APIs (speech, camera) in e2e with `defineProperty`, prefixed and unprefixed.
+- **Framework constraints:** `'use server'` files export only async functions (put constants elsewhere); throw domain validation inside the async function so `.rejects` sees it; wrappers that don't forward `data-*` need the test id on an inner element.
+- **ORM raw-SQL pitfalls:** correlated subqueries inside a single-table select can lose table qualifiers. Write them as raw SQL with explicit table names.
 - **Measurements that wobble** (Lighthouse): warm up, run 3×, gate on the median — never lower the bar.
 
 ## 6. BLOCKED rule
