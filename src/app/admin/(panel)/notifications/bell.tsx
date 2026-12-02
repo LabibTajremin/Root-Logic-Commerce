@@ -59,7 +59,7 @@ export const Bell = ({
         <span className="sr-only">{labels.bell}</span>
         <span
           data-testid="bell-count"
-          className="absolute right-1 top-1 min-w-5 rounded-full bg-danger px-1 text-center text-xs font-semibold text-white"
+          className="absolute right-1 top-1 min-w-5 rounded-full bg-danger px-1 text-center text-xs font-semibold text-surface"
           hidden={unread === 0}
         >
           {unread}
