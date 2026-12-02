@@ -1,5 +1,5 @@
-IN_PROGRESS: Phase 19 (Hardening & docs) — spec docs/BUILD_SPEC.md
-Now: Phase 19 — security review, page help, footprint, skills done; waiting for CI on the last commit, then ALL_PHASES_DONE.
+ALL_PHASES_DONE eff0d55
+Now: all phases done (0–19). Open gaps are listed in the Phase 19 entries below; the PR (#2) awaits the owner’s review and merge.
 
 ## Owner requests queued for J1 (design editor) — 2026-11-21
 - DONE: background sliders (cream→white, warm↔cool, midnight→black).
@@ -24,7 +24,7 @@ Now: Phase 19 — security review, page help, footprint, skills done; waiting fo
 - [x] Phase 10 — Single merged Figma design — done (Figma 1NGfJz6PU8rxZ5pHgIcrsr; 187 Core screens + 5 theme pages; design/README.md) (9-page rule; first attempt rejected: no reel cover-flow, missing admin screens, v1/v2 pages duplicated)
 - [x] Phase 11 — Foundations — phase 11 done d547b1d (CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/45178997698; 232/232 files 100%)
 - [x] Phase 12 — Catalog — phase 12 done 9d9228f (CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/45276390548; 277/277 files 100%)
-- [x] 13 Checkout & orders (done 439ebcc, CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/45566836453; 307/307 files 100%) · [x] 14 Courier (done 8bb16ab, CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/45723652541) · [x] 15 Marketing (done 058ea99) · [x] 16 AI (done 63d1948) · [x] 17 Growth & business (done 501fbc7, CI green 377f8a3, 505/505 files 100%) · [x] 18 Extended modules (done 8195dcb, CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/46891983944; 571/571 files 100%) · [ ] 19 Hardening & docs
+- [x] 13 Checkout & orders (done 439ebcc, CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/45566836453; 307/307 files 100%) · [x] 14 Courier (done 8bb16ab, CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/45723652541) · [x] 15 Marketing (done 058ea99) · [x] 16 AI (done 63d1948) · [x] 17 Growth & business (done 501fbc7, CI green 377f8a3, 505/505 files 100%) · [x] 18 Extended modules (done 8195dcb, CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/46891983944; 571/571 files 100%) · [x] 19 Hardening & docs (done eff0d55, CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/46897318319; 571/571 files 100%)
 - Feature IDs done (§13): —
 - Also done earlier: CI split into lint / unit / integration / e2e jobs + full verify gate (`test:unit`, `test:integration`, `test:e2e`).
 
