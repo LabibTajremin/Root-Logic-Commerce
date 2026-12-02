@@ -47,6 +47,7 @@ describe('container', () => {
       'alerts',
       'assign',
       'assistant',
+      'autoCall',
       'backups',
       'blog',
       'bus',
@@ -89,6 +90,7 @@ describe('container', () => {
       'stores',
       'tracking',
       'tryOn',
+      'voice',
     ])
   })
 

@@ -14,6 +14,7 @@ export const e2eEnv = {
   MESSAGES_TRANSPORT: 'log',
   COURIER_TRANSPORT: 'log',
   PAYMENT_TRANSPORT: 'log',
+  CALL_TRANSPORT: 'log',
   TRACKING_TRANSPORT: 'log',
   AI_TRANSPORT: 'log',
   BACKUP_TRANSPORT: 'log',

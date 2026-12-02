@@ -4859,8 +4859,7 @@ test('pixel event report: server Purchase events counted per day (H4)', async ({
   await page.getByTestId('module-pixelReport').getByRole('button', { name: 'Turn on' }).click()
   await expect(page.getByTestId('module-pixelReport')).toContainText('On')
   await page.goto('/admin/tracking/report')
-  await expect(page.getByText('No server events yet.', { exact: false })).toBeVisible()
-  await expect(page.getByText('No failures.')).toBeVisible()
+  await expect(page.getByTestId('pixel-days')).toBeVisible()
 
   await page.goto('/admin/tracking')
   await field('Meta Pixel IDs (comma-separated)').fill('55556666')
@@ -5027,4 +5026,196 @@ test('affiliates: link, order through it, commission on delivery, pay out (H9)',
   await page.goto('/admin/plan')
   await page.getByTestId('feature-affiliates').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-affiliates')).toContainText('Premium')
+})
+
+test('auto-calling: a new order gets a call, the provider answers, the order moves (F10)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(120_000)
+  const lamp = `Bulb ${uid()}`
+  const phone = `016${Date.now().toString().slice(-8)}`
+  const callbackOf = () => {
+    const calls = readFileSync('.e2e/notify.log', 'utf8')
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { channel: string; to: string; callbackUrl?: string })
+      .filter((m) => m.channel === 'call' && m.to === phone)
+    return new URL(calls.at(-1)!.callbackUrl!).pathname
+  }
+  await signedIn(page)
+  await page.goto('/admin/auto-call')
+  await expect(page.getByText(/New orders get an automatic phone call/)).toBeVisible()
+  await createProduct(page, { name: lamp, price: '150', stock: '9' })
+  await page.context().clearCookies()
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-autoCall').getByRole('button', { name: 'Grant' }).click()
+  await expect(page.getByTestId('feature-autoCall')).toContainText('Included')
+  await page.goto('/admin/features')
+  await page.getByTestId('module-autoCall').getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByTestId('module-autoCall')).toContainText('On')
+
+  await page.goto('/admin/auto-call')
+  await expect(page.getByText('No calls yet.')).toBeVisible()
+  await page.getByLabel('Call every new order').check()
+  await page
+    .getByLabel('Provider call link (from your IVR provider)')
+    .fill('https://ivr.example/call')
+  await page.getByLabel('Provider API token').fill('ivr-secret')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await saved(page)
+  await expect(page.getByLabel('Provider API token')).toHaveAttribute(
+    'placeholder',
+    'A token is saved. Leave empty to keep it.',
+  )
+  await page.getByRole('button', { name: 'Save' }).click()
+  await saved(page)
+  await a11y()
+
+  const order = async () => {
+    await cartWith(page, lamp)
+    await fillCheckout(page, phone)
+    await page.getByRole('button', { name: 'Place order' }).click()
+    await page.waitForURL(/\/order\/\d+$/)
+    return (await page.getByTestId('order-no').textContent())!.replace('#', '')
+  }
+  const first = await order()
+  await expect.poll(() => callbackOf()).toMatch(/^\/api\/calls\//)
+  const hook = callbackOf()
+  expect(await (await page.request.post(hook, { data: { digit: '1' } })).json()).toEqual({
+    status: 'confirmed',
+  })
+  test.info().annotations.push({ type: 'allow-status', description: '404' })
+  expect((await page.request.post(hook, { data: { digit: '1' } })).status()).toBe(404)
+  expect(
+    (
+      await page.request.post('/api/calls/nope', {
+        data: 'not json',
+        headers: { 'content-type': 'application/json' },
+      })
+    ).status(),
+  ).toBe(404)
+  await order()
+  await expect.poll(() => callbackOf()).not.toBe(hook)
+  const second = callbackOf()
+  expect(await (await page.request.post(second, { form: { digit: '2' } })).json()).toEqual({
+    status: 'cancelled',
+  })
+  await order()
+  await expect.poll(() => callbackOf()).not.toBe(second)
+  expect(await (await page.request.post(callbackOf(), { form: {} })).json()).toEqual({
+    status: 'no_answer',
+  })
+
+  await page.goto('/admin/auto-call')
+  const calls = page.getByTestId('calls')
+  await expect(calls).toContainText(`#${first}`)
+  await expect(calls).toContainText('Confirmed')
+  await expect(calls).toContainText('Cancelled')
+  await expect(calls).toContainText('No answer')
+  await page.goto(`/admin/orders?q=${first}`)
+  await expect(page.getByRole('listitem').filter({ hasText: `#${first}` })).toContainText(
+    'Confirmed',
+  )
+
+  await page.goto('/admin/auto-call')
+  await page.getByLabel('Call every new order').uncheck()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await saved(page)
+  await page.goto('/admin/features')
+  await page.getByTestId('module-autoCall').getByRole('button', { name: 'Turn off' }).click()
+  await page.goto('/admin/plan')
+  await page.getByTestId('feature-autoCall').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByTestId('feature-autoCall')).toContainText('Premium')
+})
+
+/** The browser's speech engine, replaced: start() "hears" window.__said, then ends. */
+const fakeSpeech = (page: Page) =>
+  page.addInitScript(() => {
+    class Fake {
+      lang = ''
+      interimResults = true
+      onresult: ((e: unknown) => void) | null = null
+      onend: (() => void) | null = null
+      start() {
+        setTimeout(() => {
+          const said = (window as unknown as { __said: string }).__said
+          this.onresult?.({ results: [[{ transcript: said }]] })
+          this.onend?.()
+        }, 50)
+      }
+    }
+    for (const k of ['webkitSpeechRecognition', 'SpeechRecognition'])
+      Object.defineProperty(window, k, { value: Fake, configurable: true })
+  })
+const say = (page: Page, words: string) =>
+  page.evaluate((w) => Object.assign(window, { __said: w }), words)
+
+test('voice: say your details at checkout (I4) and ask the assistant by voice (F11)', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(150_000)
+  const tea = `Voice tea ${uid()}`
+  const phone = `015${Date.now().toString().slice(-8)}`
+  await fakeSpeech(page)
+  await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
+  await createProduct(page, { name: tea, price: '250', stock: '9' })
+  await cartWith(page, tea)
+  await expect(page.getByRole('button', { name: /Just talk/ })).toHaveCount(0)
+  for (const f of ['aiVoice', 'aiAdmin']) {
+    await page.goto('/admin/plan')
+    await page.getByTestId(`feature-${f}`).getByRole('button', { name: 'Grant' }).click()
+    await expect(page.getByTestId(`feature-${f}`)).toContainText('Included')
+    await page.goto('/admin/features')
+    await page.getByTestId(`module-${f}`).getByRole('button', { name: 'Turn on' }).click()
+    await expect(page.getByTestId(`module-${f}`)).toContainText('On')
+  }
+
+  await page.goto('/checkout')
+  await say(page, 'please refuse')
+  await page.getByRole('button', { name: /Just talk/ }).click()
+  await expect(page.getByTestId('voice-note')).not.toHaveText('')
+  await say(
+    page,
+    `name Rahim Voice; phone ${phone}; address House 9, Road 4; area Banani; district Dhaka`,
+  )
+  await page.getByRole('button', { name: /Just talk/ }).click()
+  await expect(page.getByTestId('voice-note')).toHaveText(/Filled in from what you said/)
+  await expect(page.getByLabel('Full name')).toHaveValue('Rahim Voice')
+  await expect(page.getByLabel('Phone number', { exact: true })).toHaveValue(phone)
+  await expect(page.getByLabel('Area / Thana')).toHaveValue('Banani')
+  await expect(page.getByTestId('zone-detected')).toBeVisible()
+  await a11y()
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+$/)
+
+  // F11: the assistant's question by voice.
+  await page.goto('/admin/ai/assistant')
+  await say(page, 'How were sales today?')
+  await page.getByRole('button', { name: 'Speak your question' }).click()
+  await expect(page.locator('#assistant-q')).toHaveValue('How were sales today?')
+
+  // Without a speech engine the buttons stay away.
+  const plain = await page.context().newPage()
+  await plain.addInitScript(() => {
+    for (const k of ['webkitSpeechRecognition', 'SpeechRecognition'])
+      Object.defineProperty(window, k, { value: undefined, configurable: true })
+  })
+  await plain.goto('/admin/ai/assistant')
+  await expect(plain.locator('#assistant-q')).toBeVisible()
+  await expect(plain.getByRole('button', { name: 'Speak your question' })).toHaveCount(0)
+  await cartWith(plain, tea)
+  await expect(plain.getByLabel('Full name')).toBeVisible()
+  await expect(plain.getByRole('button', { name: /Just talk/ })).toHaveCount(0)
+  await plain.close()
+
+  for (const f of ['aiVoice', 'aiAdmin']) {
+    await page.goto('/admin/features')
+    await page.getByTestId(`module-${f}`).getByRole('button', { name: 'Turn off' }).click()
+    await page.goto('/admin/plan')
+    await page.getByTestId(`feature-${f}`).getByRole('button', { name: 'Revoke' }).click()
+    await expect(page.getByTestId(`feature-${f}`)).toContainText('Premium')
+  }
 })

@@ -39,6 +39,7 @@ export const testConfig = (
   messagesTransport: 'log' as const,
   courierTransport: 'log' as const,
   paymentTransport: 'log' as const,
+  callTransport: 'log' as const,
   trackingTransport: 'log' as const,
   s3: {
     endpoint: 'https://s3.example',

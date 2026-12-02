@@ -28,6 +28,7 @@ import type { PaymentProvider } from '@/modules/payments'
 import type { PointsKind } from '@/modules/loyalty'
 import type { PurchaseStatus } from '@/modules/purchases'
 import type { CommissionStatus } from '@/modules/affiliates'
+import type { CallStatus } from '@/modules/auto-call'
 
 const id = () => uuid().primaryKey().defaultRandom()
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
@@ -1356,4 +1357,23 @@ export const affiliateCommissions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('affiliate_commissions_aff_idx').on(t.affiliateId)],
+)
+
+// F10: an automatic confirmation call for an order; the provider answers via the token.
+export const autoCalls = pgTable(
+  'auto_calls',
+  {
+    id: id(),
+    storeId: storeId(),
+    orderId: uuid()
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    phone: text().notNull(),
+    token: text().notNull().unique(),
+    status: text().$type<CallStatus>().notNull().default('calling'),
+    digit: text(),
+    answeredAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('auto_calls_store_idx').on(t.storeId, t.createdAt)],
 )

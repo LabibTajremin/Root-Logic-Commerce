@@ -15,6 +15,7 @@ import { comboSaving, type Combo } from '@/modules/deals/client'
 import { formatMoney, type MoneyFormat } from '@/modules/shared'
 import { cart, useCart, type CartLine } from '../cart-store'
 import { checkCredits, placeOrder, quoteOrder, saveDraft, type Quote } from './actions'
+import { VoiceCheckout } from './voice-checkout'
 
 // C1: this browser's own copy of what was typed (the shop's copy is the server draft).
 const KEPT = 'rlc-checkout'
@@ -89,6 +90,7 @@ export const CheckoutForm = ({
   combos,
   pay,
   credits,
+  voice,
 }: {
   zones: Zone[]
   labels: Record<string, string>
@@ -106,6 +108,8 @@ export const CheckoutForm = ({
   pay?: { value: string; label: string }[] | null
   /** C8/C9: a gift card box and/or the points tick-box. */
   credits?: { gift: boolean; points: boolean } | null
+  /** I4: the speech language, with voice ordering on. */
+  voice?: string | null
   /** H5: a landing page's own order — one product, the pack's quantity and saving; the cart is left alone. */
   landing?: { id: string; line: CartLine; saving: number; setQty: (qty: number) => void }
 }) => {
@@ -235,6 +239,17 @@ export const CheckoutForm = ({
           {L.draftRestored}
         </p>
         <Section title={L.details}>
+          {voice && (
+            <VoiceCheckout
+              lang={voice}
+              labels={{
+                speak: L.voiceSpeak!,
+                listening: L.voiceListening!,
+                working: L.voiceWorking!,
+                filled: L.voiceFilled!,
+              }}
+            />
+          )}
           <Input
             id="name"
             data-kept

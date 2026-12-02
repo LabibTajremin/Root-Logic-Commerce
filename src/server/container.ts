@@ -18,6 +18,10 @@ import { createPurchases } from '@/modules/purchases'
 import { createPos } from '@/modules/pos'
 import { createGuides } from '@/modules/guides'
 import { createAffiliates } from '@/modules/affiliates'
+import { createAutoCall } from '@/modules/auto-call'
+import { createCallsRepo } from '@/infrastructure/db/repositories/calls-repo'
+import { createCallers } from '@/infrastructure/calls/callers'
+import { canTransition } from '@/modules/orders'
 import { createAffiliatesRepo } from '@/infrastructure/db/repositories/affiliates-repo'
 import { createBlog } from '@/modules/blog'
 import { createBlogRepo } from '@/infrastructure/db/repositories/blog-repo'
@@ -44,11 +48,13 @@ import {
   createKnowledge,
   createShopChat,
   createTryOn,
+  createVoiceOrder,
 } from '@/modules/ai'
 import { createAnthropicChat } from '@/infrastructure/ai/anthropic-chat'
 import { createScriptedChat } from '@/infrastructure/ai/scripted-chat'
 import { createAnthropicText } from '@/infrastructure/ai/anthropic-text'
 import { createScriptedText } from '@/infrastructure/ai/scripted-text'
+import { createScriptedVoice } from '@/infrastructure/ai/scripted-voice'
 import { createScriptedAssistant } from '@/infrastructure/ai/scripted-assistant'
 import { createAiActionsRepo } from '@/infrastructure/db/repositories/ai-actions-repo'
 import { createAdminLookups } from './admin-lookups'
@@ -135,6 +141,7 @@ type Deps = {
     | 'messagesTransport'
     | 'courierTransport'
     | 'paymentTransport'
+    | 'callTransport'
     | 'trackingTransport'
     | 'authSecret'
   > & { notifyLogFile?: string }
@@ -312,6 +319,38 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
   })
   for (const s of ['delivered', 'cancelled', 'returned'] as const)
     bus.on(`order.${s}`, (e) => affiliates.onStatus(e.storeId, e.orderId, s))
+  const autoCall = createAutoCall({
+    repo: createCallsRepo(db),
+    async settings(storeId) {
+      const { business } = await storeSettings(storeId)
+      const bn = config.store.locale === 'bn'
+      return {
+        ...business.autoCall,
+        defaultScript: bn
+          ? 'আপনার অর্ডার নম্বর {no}, মোট {total}। কনফার্ম করতে ১ চাপুন, বাতিল করতে ২ চাপুন।'
+          : 'Your order number {no}, total {total}. Press 1 to confirm, 2 to cancel.',
+      }
+    },
+    isOn: (storeId) => features.isOn(storeId, 'autoCall'),
+    caller: createCallers({
+      mode: config.callTransport,
+      logFile: config.notifyLogFile,
+      open: (s) => secrets.open(s),
+    }),
+    async order(storeId, id) {
+      const o = (await orders.getOrder(storeId, id))!
+      return { orderNo: o.orderNo, phone: o.shipPhone, total: formatMoney(o.total) }
+    },
+    async confirm(storeId, id, to) {
+      const o = (await orders.getOrder(storeId, id))!
+      if (!canTransition(o.status, to)) return false
+      await orders.changeStatus(storeId, id, to, null, 'system: auto-call')
+      return true
+    },
+    origin: async (storeId) => `https://${await marketingRepo.host(storeId)}`,
+    token: () => randomBytes(16).toString('base64url'),
+  })
+  bus.on('order.placed', (e) => autoCall.onPlaced(e.storeId, e.orderId))
   const drafts = createDrafts({
     repo: createDraftsRepo(db),
     allow: createRateLimiter({ limit: 60, windowMs: 10 * 60_000 }).allow,
@@ -430,6 +469,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     payments,
     loyalty,
     affiliates,
+    autoCall,
     tracking,
     alerts,
     purchases: createPurchases({ repo: createPurchasesRepo(db) }),
@@ -466,6 +506,13 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
       },
       clean: cleanPhoto,
       costUsd: config.aiImageCostUsd,
+    }),
+    voice: createVoiceOrder({
+      model:
+        config.aiTransport === 'log'
+          ? createScriptedVoice()
+          : createAnthropicText({ model: config.aiChatModel }),
+      usage: aiUsage,
     }),
     copy: createCopy({
       model:

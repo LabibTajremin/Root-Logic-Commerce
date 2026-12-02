@@ -10,3 +10,9 @@ export * from './domain/assistant'
 export * from './application/assistant'
 export * from './domain/try-on'
 export * from './application/try-on'
+export {
+  createVoiceOrder,
+  voiceFields,
+  type VoiceFields,
+  type VoiceOrder,
+} from './application/voice'

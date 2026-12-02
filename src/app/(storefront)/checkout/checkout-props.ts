@@ -55,6 +55,10 @@ const KEYS = [
   'giftCode',
   'usePoints',
   'checkCredits',
+  'voiceSpeak',
+  'voiceListening',
+  'voiceWorking',
+  'voiceFilled',
 ]
 
 /** What the checkout form needs, shared by checkout and landing pages (H5). */
@@ -78,6 +82,8 @@ export const checkoutProps = async () => {
     freeRule: business.freeShipping,
     address: business.address,
     combos: on('combos') ? business.combos : [],
+    // I4: say your details instead of typing them.
+    voice: on('aiVoice') ? t('ai.speechLang') : null,
     // C8/C9: a gift card box and the points tick-box, with those modules on.
     credits:
       on('giftCards') || (on('rewardPoints') && business.points.on)

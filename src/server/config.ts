@@ -68,6 +68,7 @@ const envSchema = z.object({
   // 'log' gives parcels made-up references instead of calling the courier (dev/e2e).
   COURIER_TRANSPORT: z.enum(['live', 'log']).default('live'),
   PAYMENT_TRANSPORT: z.enum(['live', 'log']).default('live'),
+  CALL_TRANSPORT: z.enum(['live', 'log']).default('live'),
   // 'log' writes Meta / TikTok server events to NOTIFY_LOG_FILE instead of sending them (dev/e2e).
   TRACKING_TRANSPORT: z.enum(['live', 'log']).default('live'),
   // I7: once every store together has spent this much on AI this month, AI stops (fail closed).
@@ -147,6 +148,7 @@ export const loadConfig = (env: Record<string, string | undefined>, file: unknow
     messagesTransport: e.data.MESSAGES_TRANSPORT,
     courierTransport: e.data.COURIER_TRANSPORT,
     paymentTransport: e.data.PAYMENT_TRANSPORT,
+    callTransport: e.data.CALL_TRANSPORT,
     trackingTransport: e.data.TRACKING_TRANSPORT,
     cronSecret: e.data.CRON_SECRET,
     aiBudgetUsd: e.data.AI_GLOBAL_MONTHLY_BUDGET_USD,

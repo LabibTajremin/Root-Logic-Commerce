@@ -17,6 +17,9 @@ export default async function AssistantPage() {
       <AssistantPanel
         labels={{
           placeholder: t('ai.assistant.placeholder'),
+          speechLang: t('ai.speechLang'),
+          speak: t('ai.speak'),
+          listening: t('ai.listening'),
           send: t('chat.send'),
           working: t('ai.write.working'),
           check: t('ai.assistant.check'),

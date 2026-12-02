@@ -2,6 +2,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { cookies } from 'next/headers'
+import type { VoiceFields } from '@/modules/ai'
 import { otpTarget } from '@/modules/messages'
 import { PLACED_COOKIE, previewValue } from '@/server/preview'
 import { runtime } from '@/server/runtime'
@@ -200,4 +201,14 @@ export const checkCredits = async (form: FormData) => {
   ]
     .filter(Boolean)
     .join(' ')
+}
+
+/** I4: a spoken order's words to checkout fields (the shopper checks them before placing). */
+export const voiceFill = async (said: string): Promise<VoiceFields | { error: string }> => {
+  const { voice, store, t } = await shopper()
+  try {
+    return await voice.extract(store.id, said)
+  } catch (e) {
+    return actionError(t, e, 'voice')
+  }
 }

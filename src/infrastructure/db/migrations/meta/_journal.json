@@ -337,6 +337,13 @@
       "when": 1796211520187,
       "tag": "0047_guides_pixels_blog_affiliates",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796213429311,
+      "tag": "0048_auto_calls",
+      "breakpoints": true
     }
   ]
 }

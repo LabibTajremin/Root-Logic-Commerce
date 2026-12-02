@@ -1,5 +1,7 @@
 'use client'
 
+import { SpeakInto } from './speak-into'
+
 import { useState, useTransition, type FormEvent } from 'react'
 import type { AssistantTable, Proposal } from '@/modules/ai'
 import { ActionForm } from '@/ui/action-form'
@@ -15,6 +17,10 @@ type Turn = {
 
 export type AssistantLabels = {
   placeholder: string
+  /** F11: speech language and the mic button's names. */
+  speechLang: string
+  speak: string
+  listening: string
   send: string
   working: string
   check: string
@@ -135,6 +141,11 @@ export const AssistantPanel = ({ labels }: { labels: AssistantLabels }) => {
           autoComplete="off"
           placeholder={labels.placeholder}
           className="min-h-11 flex-1 rounded-control border border-line bg-surface px-3"
+        />
+        <SpeakInto
+          target="assistant-q"
+          lang={labels.speechLang}
+          labels={{ speak: labels.speak, listening: labels.listening }}
         />
         <button
           disabled={pending}

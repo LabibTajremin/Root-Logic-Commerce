@@ -22,32 +22,35 @@ export default async function PixelReportPage() {
         </Link>
       </p>
       <Card>
-        {days.length === 0 ? (
-          <p className="text-muted">{t('pixels.empty')}</p>
-        ) : (
-          <table className="w-full text-sm" data-testid="pixel-days">
-            <thead>
-              <tr className="border-b border-line text-left">
-                <th className="py-2 pr-3">{t('pixels.day')}</th>
-                <th className="py-2 pr-3">{t('pixels.platform')}</th>
-                <th className="py-2 pr-3">{t('pixels.event')}</th>
-                <th className="py-2 pr-3">{t('pixels.sent')}</th>
-                <th className="py-2 pr-3">{t('pixels.failed')}</th>
+        <table className="w-full text-sm" data-testid="pixel-days">
+          <thead>
+            <tr className="border-b border-line text-left">
+              <th className="py-2 pr-3">{t('pixels.day')}</th>
+              <th className="py-2 pr-3">{t('pixels.platform')}</th>
+              <th className="py-2 pr-3">{t('pixels.event')}</th>
+              <th className="py-2 pr-3">{t('pixels.sent')}</th>
+              <th className="py-2 pr-3">{t('pixels.failed')}</th>
+            </tr>
+          </thead>
+          <tbody className="peer">
+            {days.map((d) => (
+              <tr key={`${d.day}${d.platform}${d.event}`} className="border-b border-line">
+                <td className="py-2 pr-3">{d.day}</td>
+                <td className="py-2 pr-3">{t(`pixels.p.${d.platform}`)}</td>
+                <td className="py-2 pr-3">{d.event}</td>
+                <td className="py-2 pr-3">{d.sent}</td>
+                <td className="py-2 pr-3">{d.failed}</td>
               </tr>
-            </thead>
-            <tbody>
-              {days.map((d) => (
-                <tr key={`${d.day}${d.platform}${d.event}`} className="border-b border-line">
-                  <td className="py-2 pr-3">{d.day}</td>
-                  <td className="py-2 pr-3">{t(`pixels.p.${d.platform}`)}</td>
-                  <td className="py-2 pr-3">{d.event}</td>
-                  <td className="py-2 pr-3">{d.sent}</td>
-                  <td className="py-2 pr-3">{d.failed}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+            ))}
+          </tbody>
+          <tfoot className="hidden peer-empty:table-footer-group">
+            <tr>
+              <td colSpan={5} className="py-2 text-muted">
+                {t('pixels.empty')}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
       </Card>
       <Card className="flex flex-col gap-2">
         <h2 className="font-heading text-xl">{t('pixels.errors')}</h2>
