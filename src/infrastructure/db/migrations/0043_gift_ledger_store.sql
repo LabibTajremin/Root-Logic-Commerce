@@ -1,0 +1,2 @@
+ALTER TABLE "gift_card_ledger" ADD COLUMN "store_id" uuid NOT NULL;--> statement-breakpoint
+ALTER TABLE "gift_card_ledger" ADD CONSTRAINT "gift_card_ledger_store_id_stores_id_fk" FOREIGN KEY ("store_id") REFERENCES "public"."stores"("id") ON DELETE cascade ON UPDATE no action;
