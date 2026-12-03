@@ -50,7 +50,7 @@ export const CartDrawer = ({
     <dialog
       id={DRAWER}
       aria-label={L.cart}
-      className="ml-auto mr-0 h-dvh max-h-dvh w-full max-w-md bg-bg p-0 text-text backdrop:bg-black/40"
+      className="rlc-drawer ml-auto mr-0 h-dvh max-h-dvh w-full max-w-md bg-bg p-0 text-text backdrop:bg-black/40"
     >
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between border-b border-line px-4 py-2">

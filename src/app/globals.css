@@ -32,6 +32,70 @@ body {
   font-family: var(--font-body);
 }
 
+/* Motion system (iOS-like): fast start, long soft settle; only transform and opacity animate. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: var(--ease-ios);
+  --dur-fast: 160ms;
+  --dur-base: 300ms;
+  --dur-slow: 480ms;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    /* Damped spring (ζ 0.75): settles with a 2.8% overshoot. */
+    --ease-spring: linear(
+      0,
+      0.141,
+      0.407,
+      0.656,
+      0.838,
+      0.949,
+      1.005,
+      1.026,
+      1.028,
+      1.022,
+      1.014,
+      1.008,
+      1.003,
+      1.001,
+      1 58.3%,
+      1
+    );
+  }
+}
+/* Sheets and dialogs rise in; the drawer slides from the side (entry only, closing is instant). */
+dialog[open],
+[popover]:popover-open {
+  transition:
+    opacity var(--dur-base) var(--ease-ios),
+    transform var(--dur-slow) var(--ease-spring);
+}
+@starting-style {
+  dialog[open],
+  [popover]:popover-open {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  dialog.rlc-drawer[open] {
+    transform: translateX(100%);
+  }
+}
+/* An edge-anchored drawer must not overshoot past its edge. */
+dialog.rlc-drawer[open] {
+  transition:
+    opacity var(--dur-base) var(--ease-ios),
+    transform var(--dur-slow) var(--ease-ios);
+}
+dialog::backdrop {
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+@starting-style {
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -54,12 +118,37 @@ body {
   background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   backdrop-filter: blur(12px);
 }
+/* Motion levels: subtle = quick ease-out, smooth = iOS curve, playful = spring. */
+[data-motion='subtle'] {
+  --motion-ease: var(--ease-out);
+  --motion-dur: var(--dur-fast);
+}
+[data-motion='smooth'] {
+  --motion-ease: var(--ease-ios);
+  --motion-dur: var(--dur-base);
+}
+[data-motion='playful'] {
+  --motion-ease: var(--ease-spring);
+  --motion-dur: var(--dur-slow);
+}
 [data-motion='subtle'] .rlc-card,
 [data-motion='smooth'] .rlc-card,
 [data-motion='playful'] .rlc-card {
   transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease;
+    transform var(--motion-dur) var(--motion-ease),
+    box-shadow var(--motion-dur) var(--motion-ease);
+}
+[data-motion='subtle'] .rlc-media,
+[data-motion='smooth'] .rlc-media,
+[data-motion='playful'] .rlc-media {
+  transition: transform var(--dur-slow) var(--ease-ios);
+}
+/* Press feedback, like a tap on iOS: a slight sink that springs back. */
+[data-motion='subtle'] .rlc-card:active,
+[data-motion='smooth'] .rlc-card:active,
+[data-motion='playful'] .rlc-card:active {
+  transform: scale(0.98);
+  transition-duration: var(--dur-fast);
 }
 [data-hover='lift'] .rlc-card:hover {
   transform: translateY(-3px);
@@ -155,11 +244,11 @@ body {
 /* B3 hero slider: slides sit on top of each other; the active one is shown. */
 .rlc-slider[data-effect='slide'] .rlc-slide {
   transform: translateX(calc(var(--offset) * 100%));
-  transition: transform 500ms ease;
+  transition: transform var(--dur-slow) var(--ease-ios);
 }
 .rlc-slider[data-effect='fade'] .rlc-slide {
   opacity: 0;
-  transition: opacity 500ms ease;
+  transition: opacity var(--dur-slow) var(--ease-out);
 }
 .rlc-slider[data-effect='fade'] .rlc-slide[aria-hidden='false'] {
   opacity: 1;
@@ -208,7 +297,7 @@ body {
 }
 @media (hover: hover) {
   .rlc-zoom img {
-    transition: transform 0.3s;
+    transition: transform var(--dur-base) var(--ease-out);
   }
   .rlc-zoom:hover img {
     transform: scale(1.5);
@@ -261,8 +350,8 @@ body {
 }
 .rlc-reel > button {
   transition:
-    transform 0.45s ease,
-    opacity 0.45s ease;
+    transform var(--dur-slow) var(--ease-ios),
+    opacity var(--dur-slow) var(--ease-ios);
 }
 .rlc-reel[data-offset='-1'] > button {
   transform: rotateY(40deg) scale(0.88);
