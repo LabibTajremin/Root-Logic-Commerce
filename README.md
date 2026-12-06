@@ -75,6 +75,13 @@ plan allows; on Pro, change the schedule to `*/10 * * * *` so messages go out ev
 Neon Object Storage works as the S3 store (`S3_ENDPOINT` = the branch storage endpoint,
 `S3_REGION=ap-southeast-1`). The full list of variables is in `deploy/vercel.env.example`.
 
+### Demo shop
+
+`SEED_DEMO=attar-aloy` makes the build fill an empty shop (`pnpm db:seed`, `scripts/seed-demo.ts`):
+the Attar Aloy theme, 14 attars, body sprays and gift boxes with pictures, a month of orders in every
+status, approved reviews, policy pages and the coupon `ALOY10`. It does nothing once the shop has
+products. Product pictures are rendered in-house (`scripts/demo/attar-aloy/render.ts`).
+
 ## Services and keys
 
 Everything outside the shop is optional and set in `.env` (secrets) or the admin (per-shop keys,
