@@ -69,8 +69,11 @@ Measured footprint: 132 MB idle, 192 MB under load, 104 req/s on one CPU (see `P
 - `HOSTING_PROFILE=vercel`
 - `STORAGE_DRIVER=s3` with the `S3_*` values (Cloudflare R2 or AWS S3)
 
-`vercel.json` runs the migrations during the build. Vercel Cron calls `/api/cron/outbox` every
-10 minutes; the Hobby plan only allows daily crons.
+`vercel.json` runs the migrations during the build and keeps functions in Singapore (`sin1`, next to
+a Neon `ap-southeast-1` database). Vercel Cron calls `/api/cron/outbox` once a day, the most the Hobby
+plan allows; on Pro, change the schedule to `*/10 * * * *` so messages go out every 10 minutes.
+Neon Object Storage works as the S3 store (`S3_ENDPOINT` = the branch storage endpoint,
+`S3_REGION=ap-southeast-1`). The full list of variables is in `deploy/vercel.env.example`.
 
 ## Services and keys
 
