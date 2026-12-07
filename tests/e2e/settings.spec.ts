@@ -2553,7 +2553,8 @@ test('landing pages: build from a product, edit blocks, packs and inline order, 
   await expect(page.getByRole('heading', { level: 1, name: attar })).toBeVisible()
   await expect(page.locator('[data-landing="night"]')).toBeVisible()
   await expect(page.locator('header').first()).toBeHidden()
-  await expect(page.getByRole('timer')).toContainText(/Offer ends in \d+:\d\d:\d\d/)
+  // 2030 is days away: "Offer ends in 1120d 04:12:09".
+  await expect(page.getByRole('timer')).toContainText(/Offer ends in \d+d \d\d:\d\d:\d\d/)
   await expect(page.getByRole('button', { name: 'Play video' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'All you get' })).toBeVisible()
   await page.getByText('How long does delivery take?').click()
