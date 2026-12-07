@@ -549,18 +549,24 @@ test('activity log: a design change is logged with who and where, filtered, and 
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' })
   await page.getByLabel('From', { exact: true }).fill(today)
   await page.getByLabel('To', { exact: true }).fill(today)
-  // Clearing text that was never applied just empties the box; the page stays put.
-  await page.getByLabel('Search', { exact: true }).fill('draft')
-  await page.getByRole('button', { name: 'Clear search' }).click()
-  await expect(page.getByLabel('Search', { exact: true })).toHaveValue('')
-  await expect(page).not.toHaveURL(/q=/)
   await page.getByLabel('Search', { exact: true }).fill('design')
   await page.getByRole('button', { name: 'Apply' }).click()
   await page.waitForURL(/q=design/)
   await expect(page.getByTestId('activity-row').first()).toContainText('Design changed')
-  // ✕ empties the search and re-runs the filter without it.
+  // ✕ empties the search and re-runs the filter without it. The re-run is a full form
+  // navigation, which drops this page's browser coverage: answer it 204 (the page stays),
+  // then open the same URL with goto, which saves coverage first.
+  const cleared = (u: URL) => u.pathname === '/admin/activity' && u.searchParams.get('q') === ''
+  await page.route(cleared, (r) => r.fulfill({ status: 204 }), { times: 1 })
+  const rerun = page.waitForRequest((r) => cleared(new URL(r.url())))
   await page.getByRole('button', { name: 'Clear search' }).click()
+  await page.goto((await rerun).url())
   await page.waitForURL((u) => u.searchParams.get('q') === '')
+  // Clearing text that was never applied just empties the box; the page stays put.
+  await page.getByLabel('Search', { exact: true }).fill('draft')
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(page.getByLabel('Search', { exact: true })).toHaveValue('')
+  await expect(page).not.toHaveURL(/q=draft/)
   await chips.getByRole('link', { name: /^All/ }).click()
   await page.waitForURL((u) => !u.searchParams.has('action'))
 
