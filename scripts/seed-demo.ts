@@ -1,6 +1,7 @@
 // Fills a fresh shop with a realistic demo (pnpm db:seed). Runs only when SEED_DEMO names a demo
 // and the shop has no products yet, so it is safe in every build. Everything goes through the
 // shop's own services; only the dates are moved back afterwards so the last 30 days look lived-in.
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { eq } from 'drizzle-orm'
 import { dailyStats, orderEvents, orders, reviews, stores } from '@/infrastructure/db/schema'
@@ -10,6 +11,7 @@ import { runtime } from '@/server/runtime'
 import { mergeDesign } from '@/modules/site-settings'
 import type { OrderStatus } from '@/modules/orders'
 import { loadTheme } from '@/themes'
+import { entitlementIds, featureCatalog } from '@/modules/plans'
 import {
   attarSizes,
   categories,
@@ -97,6 +99,201 @@ const plan = (): Plan[] => {
   return out
 }
 
+type Container = Awaited<ReturnType<typeof runtime>>['container']
+const video = (key: string) =>
+  new Uint8Array(readFileSync(`scripts/demo/attar-aloy/video/${key}.mp4`))
+
+const addPosters = async (c: Container, sid: string) => {
+  for (const [i, poster] of posters.entries()) {
+    const media = await c.media.upload(sid, 'banner', img(poster.key))
+    await c.promotions.create(sid, {
+      kind: 'poster',
+      background: poster.bg[0],
+      imageId: media.id,
+      headline: i === 0 ? 'The Eid Attar Edit' : 'New: Blossom Mist',
+      sub:
+        i === 0
+          ? 'Oud, musk and rose, hand-blended and boxed for gifting.'
+          : 'Light, gas-free body sprays from ৳420.',
+      cta: 'Shop now',
+      href: i === 0 ? `/c/attar` : `/c/body-spray`,
+    })
+  }
+}
+
+const reelPlan = [
+  { key: 'wrist-spray', caption: 'Two sprays, all-day freshness', product: 'velvet-oud' },
+  {
+    key: 'satin-bottle',
+    caption: 'Black Musk Kasturi: made to be noticed',
+    product: 'black-musk-kasturi',
+  },
+  { key: 'amber-glow', caption: 'Mukhallat Amber in winter light', product: 'mukhallat-amber' },
+  { key: 'fresh-mist', caption: 'Aqua Fresh for Dhaka summers', product: 'aqua-fresh' },
+] as const
+
+const posts = [
+  {
+    title: 'How to wear attar so it lasts all day',
+    excerpt: 'Pulse points, the right amount and why you should never rub your wrists together.',
+    body: 'Attar is concentrated perfume oil, so a little goes a long way.\n\nDab once on each wrist, once behind each ear and once at the base of the throat. These pulse points are warm, and warmth slowly lifts the scent through the day.\n\nDo not rub your wrists together: it crushes the top notes. Let the oil settle for a minute instead.\n\nFor clothes, touch the applicator lightly to the collar or cuff. Natural fabrics like cotton hold attar for days.',
+    category: 'Guides',
+    products: ['oud-al-layl', 'white-musk'],
+  },
+  {
+    title: 'Attar or body spray: which one is for you?',
+    excerpt: 'Oil or spray, close to the skin or a fresh cloud: a simple guide to choosing.',
+    body: 'Attar sits close to the skin and lasts eight hours or more. It is alcohol-free, which many people prefer for prayer.\n\nA body spray is lighter and fresher, perfect after a shower or the gym, and easy to top up during the day.\n\nMany of our customers wear both: a body spray in the morning and a dab of attar in the evening.',
+    category: 'Guides',
+    products: ['aqua-fresh', 'jannatul-firdaus'],
+  },
+  {
+    title: 'Five Eid gifts under ৳2,500',
+    excerpt: 'From a single 6 ml attar to our velvet gift box, ideas for everyone on your list.',
+    body: 'Eid Gift Box (Trio of Attars): three of our best loved attars in a keepsake box.\n\nHis & Hers Couple Set: a body spray for each, packed together.\n\nOud Al Layl 6 ml: our signature night oud, for the one who loves deep scents.\n\nBeli Phool 6 ml: the scent of a beli garland after rain.\n\nBlossom Mist 200 ml: light and pretty for every day.',
+    category: 'Gifting',
+    products: ['eid-gift-trio', 'couple-set', 'oud-al-layl', 'beli-phool'],
+  },
+]
+
+// The premium demo: every paid module granted and switched on, with something to show for each.
+const premium = async (c: Container, sid: string, fresh: boolean) => {
+  for (const id of entitlementIds) await c.plans.grant(sid, id)
+  for (const f of featureCatalog) await c.features.setEnabled(sid, f.id, true)
+  if ((await c.reels.list(sid)).length) return console.log('[seed] premium demo already set up')
+
+  const products = await c.catalog.listProducts(sid, { status: 'active' })
+  const byKey = new Map(
+    items.map((item) => [item.key, products.find((p) => p.name === item.name)!.id]),
+  )
+  const id = (key: string) => byKey.get(key)!
+
+  // A shop seeded before the photos: swap its pictures and posters for the new ones.
+  if (!fresh) {
+    for (const item of items) {
+      for (const { media } of await c.media.forProducts(sid, [id(item.key)]))
+        await c.media.detach(sid, id(item.key), media.id)
+      const media = await c.media.upload(sid, 'product', img(item.key))
+      await c.media.attach(sid, id(item.key), media.id)
+    }
+    for (const b of await c.promotions.list(sid)) await c.promotions.remove(sid, b.id)
+    await addPosters(c, sid)
+  }
+
+  const s = await c.settings.get(sid, {
+    storeName: 'Attar Aloy',
+    design: (await loadTheme('attar-aloy')).defaults,
+  })
+  const now = Date.now()
+  const version = await c.settings.saveBusiness(
+    sid,
+    {
+      ...s.business,
+      points: { on: true, earnPer100: 2, pointValue: 100, expiryDays: 365 },
+      combos: [
+        {
+          id: randomUUID(),
+          name: 'Eid Gift Duo',
+          slug: 'eid-gift-duo',
+          items: [
+            { productId: id('eid-gift-trio'), qty: 1 },
+            { productId: id('couple-set'), qty: 1 },
+          ],
+          price: tk(3150),
+        },
+      ],
+      flashSale: {
+        name: 'Winter Oud Week',
+        startsAt: new Date(now - 86_400_000),
+        endsAt: new Date(now + 45 * 86_400_000),
+        cap: 3,
+        items: [
+          { productId: id('oud-al-layl'), percent: 15 },
+          { productId: id('white-musk'), percent: 20 },
+          { productId: id('jannatul-firdaus'), percent: 15 },
+          { productId: id('blossom-mist'), percent: 10 },
+        ],
+      },
+      popups: [
+        {
+          id: randomUUID(),
+          kind: 'offer',
+          title: '10% off your first order',
+          text: 'Use code ALOY10 on orders over ৳1,000. Cash on delivery all over Bangladesh.',
+          cta: 'Shop attar',
+          href: '/c/attar',
+          pages: 'home',
+          trigger: 'delay',
+          delay: 8,
+          everyDays: 3,
+        },
+      ],
+    },
+    s.version,
+  )
+  const ref = (sectionId: string) => ({ sectionId, enabled: true, settings: {} })
+  await c.settings.saveLayout(
+    sid,
+    {
+      preset: 'general',
+      home: [
+        ref('promo-banners'),
+        ref('hero'),
+        ref('flash-sale'),
+        ref('category-nav'),
+        ref('product-grid'),
+        ref('reels'),
+        ref('combos'),
+        ref('budget-bands'),
+        ref('trust-strip'),
+        ref('newsletter'),
+      ],
+    },
+    version,
+  )
+
+  // Each part checks what is there, so a build that stopped half-way can finish the rest.
+  if (!(await c.blog.all(sid)).length)
+    for (const p of posts)
+      await c.blog.save(sid, {
+        title: p.title,
+        excerpt: p.excerpt,
+        body: p.body,
+        category: p.category,
+        productIds: p.products.map(id),
+        published: true,
+      })
+  if (!(await c.landing.list(sid)).length)
+    await c.landing.create(
+      sid,
+      {
+        title: 'Oud Al Layl: the night oud',
+        slug: 'oud-al-layl',
+        productId: id('oud-al-layl'),
+        design: 'night',
+      },
+      'en',
+    )
+  if (!(await c.loyalty.cards(sid)).length)
+    for (const [amount, note] of [
+      [tk(1000), 'Eid gift card'],
+      [tk(2500), 'Corporate gift'],
+    ] as const)
+      await c.loyalty.issue(sid, { amount, note })
+  // Reels last: they mark the premium demo as done.
+  for (const r of reelPlan) {
+    const v = await c.media.uploadVideo(sid, video(r.key))
+    const cover = await c.media.upload(sid, 'product', img(`reel-${r.key}`))
+    await c.reels.add(sid, {
+      videoId: v.id,
+      coverId: cover.id,
+      caption: r.caption,
+      productIds: [id(r.product)],
+    })
+  }
+  console.log('[seed] premium demo: all modules on, 4 reels, combo, flash sale, blog, landing page')
+}
+
 const main = async () => {
   const demo = process.env.SEED_DEMO
   if (demo !== 'attar-aloy') return console.log('[seed] SEED_DEMO not set; skipped')
@@ -104,8 +301,11 @@ const main = async () => {
   const store = await c.stores.findBySlug(config.defaultStoreSlug)
   if (!store) throw new Error('[seed] no store yet: set BOOTSTRAP_OWNER_EMAIL/PASSWORD')
   const counts = await c.catalog.demoCounts(store.id)
-  if (counts.mine + counts.demo > 0) return console.log('[seed] shop has products; skipped')
   const sid = store.id
+  if (counts.mine + counts.demo > 0) {
+    console.log('[seed] shop has products; catalogue kept')
+    return premium(c, sid, false)
+  }
 
   // Look: the Attar Aloy theme, a poster slider and an announcement bar.
   const defaults = {
@@ -226,21 +426,7 @@ const main = async () => {
     made.set(item.key, { id: p.id, item, variants })
   }
 
-  for (const [i, poster] of posters.entries()) {
-    const media = await c.media.upload(sid, 'banner', img(poster.key))
-    await c.promotions.create(sid, {
-      kind: 'poster',
-      background: poster.bg[0],
-      imageId: media.id,
-      headline: i === 0 ? 'The Eid Attar Edit' : 'New: Blossom Mist',
-      sub:
-        i === 0
-          ? 'Oud, musk and rose, hand-blended and boxed for gifting.'
-          : 'Light, gas-free body sprays from ৳420.',
-      cta: 'Shop now',
-      href: i === 0 ? `/c/attar` : `/c/body-spray`,
-    })
-  }
+  await addPosters(c, sid)
 
   await c.pages.addTemplates(sid, 'en')
   await c.coupons.create(sid, {
@@ -429,6 +615,7 @@ const main = async () => {
   console.log(
     `[seed] attar-aloy: ${made.size} products, ${[...stats.values()].reduce((n, d) => n + d.ordersPlaced, 0)} orders, ${reviewed.length} reviews`,
   )
+  await premium(c, sid, true)
 }
 
 main().then(
