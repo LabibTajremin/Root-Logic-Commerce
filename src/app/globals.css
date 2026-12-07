@@ -424,3 +424,30 @@ dialog::backdrop {
 [data-admin-theme='dark'] [data-tone='danger'] {
   color: var(--color-danger);
 }
+
+/* The shopper's receipt prints alone: no shop frame, browser header/footer or empty second page. */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body:has(.rlc-receipt) :not(:has(.rlc-receipt), .rlc-receipt, .rlc-receipt *) {
+    display: none !important;
+  }
+  body:has(.rlc-receipt) :has(.rlc-receipt) {
+    display: block !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    max-width: none !important;
+  }
+  html:has(.rlc-receipt),
+  body:has(.rlc-receipt) {
+    background: #fff !important;
+  }
+  .rlc-receipt {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

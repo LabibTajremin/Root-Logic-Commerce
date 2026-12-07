@@ -14,9 +14,18 @@ import {
 import { comboSaving, type Combo } from '@/modules/deals/client'
 import { formatMoney, type MoneyFormat } from '@/modules/shared'
 import { cart, useCart, type CartLine } from '../cart-store'
+import { preciseLocation } from '@/ui/precise-location'
+import { SpeakInto } from '@/ui/speak-into'
 import { fillField } from '@/ui/use-speech'
-import { checkCredits, placeAt, placeOrder, quoteOrder, saveDraft, type Quote } from './actions'
-import { VoiceCheckout } from './voice-checkout'
+import {
+  checkCredits,
+  placeAt,
+  placeOrder,
+  quoteOrder,
+  saveDraft,
+  voiceFill,
+  type Quote,
+} from './actions'
 
 // C1: this browser's own copy of what was typed (the shop's copy is the server draft).
 const KEPT = 'rlc-checkout'
@@ -44,19 +53,23 @@ const Input = ({
   id,
   label,
   hint,
+  mic,
   ...rest
-}: { id: string; label?: string; hint?: string } & ComponentProps<'input'>) => (
+}: { id: string; label?: string; hint?: string; mic?: ReactNode } & ComponentProps<'input'>) => (
   <div className="flex flex-col gap-1.5">
     <label htmlFor={id} className="text-sm font-semibold">
       {label}
     </label>
-    <input
-      id={id}
-      name={id}
-      className="min-h-11 rounded-control border border-line bg-surface px-3"
-      aria-describedby={hint && `${id}-hint`}
-      {...rest}
-    />
+    <div className="flex gap-2">
+      <input
+        id={id}
+        name={id}
+        className="min-h-11 w-full min-w-0 rounded-control border border-line bg-surface px-3"
+        aria-describedby={hint && `${id}-hint`}
+        {...rest}
+      />
+      {mic}
+    </div>
     {hint && (
       <p id={`${id}-hint`} className="text-xs text-muted">
         {hint}
@@ -129,14 +142,44 @@ export const CheckoutForm = ({
   const [loc, setLoc] = useState<{ lat: number; lng: number; accuracy: number } | null>(null)
   const [locFailed, setLocFailed] = useState(false)
   const [placed, setPlaced] = useState(false)
-  const locate = () =>
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
+  const [voiceNote, setVoiceNote] = useState('')
+  // I4: a mic beside a field (only with voice ordering on and a browser that hears speech).
+  const mic = (
+    target: string,
+    kind: 'name' | 'phone' | 'text',
+    speak: string,
+    onText?: (said: string) => void,
+  ) =>
+    voice && (
+      <SpeakInto
+        target={target}
+        lang={voice}
+        kind={kind}
+        onText={onText}
+        labels={{ speak, listening: L.voiceListening! }}
+      />
+    )
+  // A spoken address also names the area and district: the AI splits it into those fields.
+  const hearAddress = (said: string) => {
+    setVoiceNote(L.voiceWorking!)
+    start(async () => {
+      const r = await voiceFill(`address: ${said}`)
+      if ('error' in r) return setVoiceNote(r.error)
+      for (const [id, v] of Object.entries(r)) fillField(id, v)
+      setVoiceNote(L.voiceFilled!)
+    })
+  }
+  const [finding, setFinding] = useState(false)
+  const locate = () => {
+    setFinding(true)
+    preciseLocation().then(
+      (coords) => {
         const at = {
           lat: coords.latitude,
           lng: coords.longitude,
           accuracy: Math.round(coords.accuracy),
         }
+        setFinding(false)
         setLocFailed(false)
         setLoc(at)
         // The spot's district, thana and street go into the form for the shopper to check.
@@ -146,9 +189,9 @@ export const CheckoutForm = ({
           setPlaced(Object.values(place).some(Boolean))
         })
       },
-      () => setLocFailed(true),
-      { enableHighAccuracy: true, timeout: 15_000 },
+      () => (setFinding(false), setLocFailed(true)),
     )
+  }
   // C17: the zone the typed address points to (shown as a chip; the shopper can still change it).
   const [detected, setDetected] = useState<string | null>(null)
   const onType = (e: FormEvent<HTMLFormElement>) => {
@@ -249,21 +292,11 @@ export const CheckoutForm = ({
           {L.draftRestored}
         </p>
         <Section title={L.details}>
-          {voice && (
-            <VoiceCheckout
-              lang={voice}
-              labels={{
-                speak: L.voiceSpeak!,
-                listening: L.voiceListening!,
-                working: L.voiceWorking!,
-                filled: L.voiceFilled!,
-              }}
-            />
-          )}
           <Input
             id="name"
             data-kept
             label={L.name}
+            mic={mic('name', 'name', L.voiceName!)}
             required
             minLength={2}
             maxLength={100}
@@ -279,6 +312,7 @@ export const CheckoutForm = ({
             inputMode="tel"
             autoComplete="tel"
             placeholder="01XXXXXXXXX"
+            mic={mic('phone', 'phone', L.voicePhone!)}
           />
           {fields.email !== 'off' && (
             <Input
@@ -306,18 +340,21 @@ export const CheckoutForm = ({
             <button
               type="button"
               onClick={locate}
+              disabled={finding}
               className="min-h-11 rounded-control border border-line px-4 text-sm font-semibold"
             >
               {L.shareLocation}
             </button>
             <input type="hidden" name="location" value={JSON.stringify(loc)} />
             <p role="status" className="text-sm" data-testid="location">
-              {loc
-                ? (placed ? L.locationFilled! : L.locationAdded!).replace(
-                    '{{m}}',
-                    String(loc.accuracy),
-                  )
-                : locFailed && L.locationFailed}
+              {finding
+                ? L.locationFinding
+                : loc
+                  ? (placed ? L.locationFilled! : L.locationAdded!).replace(
+                      '{{m}}',
+                      String(loc.accuracy),
+                    )
+                  : locFailed && L.locationFailed}
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -348,7 +385,11 @@ export const CheckoutForm = ({
             required
             minLength={5}
             autoComplete="street-address"
+            mic={mic('address', 'text', L.voiceAddress!, hearAddress)}
           />
+          <p role="status" className="text-sm empty:hidden" data-testid="voice-note">
+            {voiceNote}
+          </p>
           <Input id="note" data-kept label={L.note} maxLength={500} />
           {fields.preferredTime && (
             <div className="flex flex-col gap-1.5">

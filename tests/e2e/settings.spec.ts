@@ -1655,7 +1655,12 @@ test('thank-you page: owner texts, colour and buttons; the placing browser sees 
   const no = (await page.getByTestId('order-no').textContent())!.replace('#', '')
   await expect(page.getByRole('heading', { name: 'Shukria!' })).toBeVisible()
   await expect(page.getByTestId('thanks-message')).toHaveText('We pack every order by hand.')
-  await expect(page.getByTestId('placed-order')).toContainText(`${name} × 1`)
+  // The order card is the shopper's invoice and money receipt.
+  const receipt = page.getByTestId('placed-order')
+  await expect(receipt).toContainText('Invoice & money receipt')
+  await expect(receipt.getByRole('row').filter({ hasText: name })).toContainText('1৳250৳250')
+  await expect(receipt.getByText('Due on delivery')).toBeVisible()
+  await expect(page).toHaveTitle(/^Invoice #\d+ · \S/)
   await expect(page.getByTestId('placed-order')).toContainText('Rahim Uddin')
   await expect(page.getByRole('link', { name: 'Back to the shop' })).toBeHidden()
   await expect(page.getByRole('link', { name: 'Confirm on WhatsApp' })).toHaveAttribute(
@@ -5224,7 +5229,7 @@ test('voice: say your details at checkout (I4) and ask the assistant by voice (F
   await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
   await createProduct(page, { name: tea, price: '250', stock: '9' })
   await cartWith(page, tea)
-  await expect(page.getByRole('button', { name: /Just talk/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Say your name' })).toHaveCount(0)
   for (const f of ['aiVoice', 'aiAdmin']) {
     await page.goto('/admin/plan')
     await page.getByTestId(`feature-${f}`).getByRole('button', { name: 'Grant' }).click()
@@ -5241,24 +5246,24 @@ test('voice: say your details at checkout (I4) and ask the assistant by voice (F
   await expect(page.getByRole('button', { name: 'Speak your question' })).toHaveCount(0)
   await page.goto('/checkout')
   await expect(page.getByLabel('Full name')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Just talk/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Say your name' })).toHaveCount(0)
   await speech(page, 'webkit')
   await page.goto('/checkout')
+  // Each field has its own mic: what was said goes into that field only.
+  await say(page, 'my name is Rahim Voice.')
+  await page.getByRole('button', { name: 'Say your name' }).click()
+  await expect(page.getByLabel('Full name')).toHaveValue('Rahim Voice')
+  await say(page, phone.split('').join(' '))
+  await page.getByRole('button', { name: 'Say your phone number' }).click()
+  await expect(page.getByLabel('Phone number', { exact: true })).toHaveValue(phone)
+  // The address goes through the AI, which also picks out the area and district.
   await say(page, 'please refuse')
-  await page.getByRole('button', { name: /Just talk/ }).click()
-  await expect(page.getByTestId('voice-note')).not.toHaveText('')
-  // Only what was said is filled in.
-  await say(page, 'name Half Said')
-  await page.getByRole('button', { name: /Just talk/ }).click()
-  await expect(page.getByLabel('Full name')).toHaveValue('Half Said')
-  await say(
-    page,
-    `name Rahim Voice; phone ${phone}; address House 9, Road 4; area Banani; district Dhaka`,
-  )
-  await page.getByRole('button', { name: /Just talk/ }).click()
+  await page.getByRole('button', { name: 'Say your address' }).click()
+  await expect(page.getByTestId('voice-note')).not.toHaveText(/Filling in|^$/)
+  await say(page, 'House 9, Road 4; area Banani; district Dhaka')
+  await page.getByRole('button', { name: 'Say your address' }).click()
   await expect(page.getByTestId('voice-note')).toHaveText(/Filled in from what you said/)
   await expect(page.getByLabel('Full name')).toHaveValue('Rahim Voice')
-  await expect(page.getByLabel('Phone number', { exact: true })).toHaveValue(phone)
   await expect(page.getByLabel('Area / Thana')).toHaveValue('Banani')
   await expect(page.getByTestId('zone-detected')).toBeVisible()
   await a11y()
