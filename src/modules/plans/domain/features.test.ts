@@ -20,4 +20,13 @@ describe('feature catalogue (J5)', () => {
     expect(by.pos).toMatchObject({ enabled: false, locked: true, active: false })
     expect(view).toHaveLength(featureCatalog.length)
   })
+
+  it('with everything unlocked, paid features are on unless the owner switched them off', () => {
+    const owned = new Set<string>(entitlementIds)
+    const view = featureView(new Map([['popups', false]]), owned, true)
+    const by = Object.fromEntries(view.map((v) => [v.id, v]))
+    expect(by.reels).toMatchObject({ enabled: true, locked: false, active: true })
+    expect(by.popups).toMatchObject({ enabled: false, active: false })
+    expect(view.filter((v) => v.locked)).toEqual([])
+  })
 })

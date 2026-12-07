@@ -7,12 +7,21 @@ export type FeaturesRepo = {
   set(storeId: string, feature: FeatureId, enabled: boolean): Promise<void>
 }
 
-export const createFeatures = ({ repo, plans }: { repo: FeaturesRepo; plans: Plans }) => {
+export const createFeatures = ({
+  repo,
+  plans,
+  paidOn,
+}: {
+  repo: FeaturesRepo
+  plans: Plans
+  paidOn: boolean
+}) => {
   const view = async (storeId: string) => {
     const [rows, owned] = await Promise.all([repo.list(storeId), plans.features(storeId)])
     return featureView(
       new Map(rows.map((r) => [r.feature, r.enabled])),
       new Set(owned.filter((o) => o.unlocked).map((o) => o.id)),
+      paidOn,
     )
   }
   const assertId = (id: string): FeatureId => {

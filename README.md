@@ -23,6 +23,7 @@ admin panel in English or বাংলা. Customers pay cash on delivery.
   review reminders, affiliates; auto-calling to confirm orders; office (attendance, requests,
   payroll); backups; design editor, pages, texts; activity log with undo; video guides.
 - **Plans:** Root Logic Lab grants premium modules per shop; the owner switches them on in Features.
+  `UNLOCK_ALL_FEATURES=ON` unlocks and shows every premium module on that deploy (for demos); `OFF` is the default.
 - **Quality:** TDD, 100% merged coverage (unit + integration + browser + server), zero console
   errors and zero axe violations in e2e, Lighthouse ≥ 95 on mobile. `pnpm verify` is the gate.
 

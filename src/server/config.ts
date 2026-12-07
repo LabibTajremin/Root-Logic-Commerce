@@ -79,6 +79,8 @@ const envSchema = z.object({
   // G6: where the nightly database dumps are kept (deploy/backup.sh); 'log' fakes "Back up now".
   BACKUP_DIR: z.string().min(1).default('/var/backups/rlc'),
   BACKUP_TRANSPORT: z.enum(['live', 'log']).default('live'),
+  // Demo/override switch: ON unlocks every premium module for every shop on this deploy.
+  UNLOCK_ALL_FEATURES: z.enum(['ON', 'OFF']).default('OFF'),
   // I3 try-on pictures (Claude does not make images): Google Gemini's image model.
   GEMINI_API_KEY: z.string().min(1).optional(),
   AI_IMAGE_MODEL: z.string().min(1).default('gemini-2.5-flash-image'),
@@ -166,7 +168,8 @@ export const loadConfig = (env: Record<string, string | undefined>, file: unknow
     toggles: f.data.toggles,
     channels: f.data.channels,
     storage,
-    entitlements: f.data.entitlements,
+    unlockAll: e.data.UNLOCK_ALL_FEATURES === 'ON',
+    entitlements: e.data.UNLOCK_ALL_FEATURES === 'ON' ? [...entitlementIds] : f.data.entitlements,
     rootLogicLab: f.data.rootLogicLab,
   }
 }

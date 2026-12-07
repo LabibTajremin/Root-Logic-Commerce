@@ -127,6 +127,7 @@ type Deps = {
   config: Pick<
     AppConfig,
     | 'entitlements'
+    | 'unlockAll'
     | 'aiBudgetUsd'
     | 'aiTransport'
     | 'backupDir'
@@ -171,7 +172,11 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
   const orders = createOrders({ repo: createOrdersRepo(db), bus, coupons, fraud })
   const secrets = createSecretBox(config.settingsKey)
   const plans = createPlans({ repo: createEntitlementsRepo(db), configured: config.entitlements })
-  const features = createFeatures({ repo: createFeaturesRepo(db), plans })
+  const features = createFeatures({
+    repo: createFeaturesRepo(db),
+    plans,
+    paidOn: config.unlockAll,
+  })
   const aiUsage = createAiUsage({
     repo: createAiUsageRepo(db),
     // A module the owner switched off is as closed as one never bought (J5).

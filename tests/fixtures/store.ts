@@ -16,6 +16,7 @@ export const testConfig = (
   aiTransport: 'log' as const,
   backupDir: mkdtempSync(join(tmpdir(), 'rlc-backups-')),
   backupTransport: 'log' as const,
+  unlockAll: false,
   databaseUrl: 'postgres://test',
   aiChatModel: 'claude-opus-5-5',
   geminiApiKey: undefined,
