@@ -156,10 +156,55 @@ const posts = [
   },
 ]
 
+// Single-size attars, so the shop shows a pre-order and a "tell me when it is back" product.
+const extras = [
+  {
+    key: 'royal-oud-reserve',
+    name: 'Royal Oud Reserve Attar 12 ml',
+    description:
+      'Our rarest oud, aged for three years in small batches. Deep, resinous and very long-lasting.\n\nThe next batch is being bottled now: order today and we deliver as soon as it is ready.',
+    price: 3200,
+    preOrder: true,
+    preOrderNote: 'ships from 20 December',
+  },
+  {
+    key: 'musk-tahara',
+    name: 'Musk Tahara Attar 6 ml',
+    description:
+      'The clean, soft white musk many wear after wudu and before prayer.\n\nSold out for now: leave your number and we will text you when it is back.',
+    price: 480,
+    preOrder: false,
+    preOrderNote: '',
+  },
+] as const
+
+const addExtras = async (c: Container, sid: string) => {
+  const names = new Set((await c.catalog.listProducts(sid)).map((p) => p.name))
+  const attar = (await c.catalog.listCategories(sid)).find((x) => x.name === 'Attar')!
+  for (const x of extras.filter((e) => !names.has(e.name))) {
+    const p = await c.catalog.createProduct(sid, {
+      name: x.name,
+      description: x.description,
+      price: tk(x.price),
+      costPrice: Math.round(tk(x.price) * 0.45),
+      stock: 0,
+      preOrder: x.preOrder,
+      preOrderNote: x.preOrderNote,
+      status: 'active',
+      categoryId: attar.id,
+      badge: x.preOrder ? { text: 'Pre-order', tone: 'accent' } : null,
+      sku: `AA-${x.key.toUpperCase()}`,
+    })
+    const media = await c.media.upload(sid, 'product', img(x.key))
+    await c.media.attach(sid, p.id, media.id)
+  }
+}
+
 // The premium demo: every paid module granted and switched on, with something to show for each.
 const premium = async (c: Container, sid: string, fresh: boolean) => {
   for (const id of entitlementIds) await c.plans.grant(sid, id)
   for (const f of featureCatalog) await c.features.setEnabled(sid, f.id, true)
+  await addExtras(c, sid)
   if ((await c.reels.list(sid)).length) return console.log('[seed] premium demo already set up')
 
   const products = await c.catalog.listProducts(sid, { status: 'active' })
