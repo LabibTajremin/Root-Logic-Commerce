@@ -196,14 +196,14 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props)
         {/* Swatches, not a list: each pattern is shown as it will look, with its name. */}
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1 text-sm font-semibold">{L.pattern}</legend>
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
             {['none', ...patternIds].map((id) => {
               const name = id === 'none' ? L.patternNone! : L[`pat_${id}`]!
               return (
                 <label
                   key={id}
                   title={name}
-                  className="relative flex cursor-pointer flex-col items-center gap-1 rounded-control border border-line p-1.5 text-center text-xs leading-tight has-[:checked]:border-accent has-[:checked]:bg-accent-tint has-[:focus-visible]:outline-2"
+                  className="relative flex cursor-pointer flex-col items-center gap-1 rounded-control border border-line p-1 text-center text-xs leading-tight has-[:checked]:border-accent has-[:checked]:bg-accent-tint has-[:focus-visible]:outline-2"
                 >
                   <input
                     type="radio"
@@ -225,7 +225,9 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props)
                       style={{ maskImage: patternUrl(id), WebkitMaskImage: patternUrl(id) }}
                     />
                   )}
-                  <span className="line-clamp-2">{name}</span>
+                  <span className="line-clamp-2 w-full text-[11px] leading-tight tracking-tight">
+                    {name}
+                  </span>
                 </label>
               )
             })}

@@ -48,11 +48,16 @@ export const CommandPalette = ({ menu, labels }: { menu: SearchHit[]; labels: La
       <button
         type="button"
         onClick={open}
-        className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-control bg-soft px-3 text-sm text-muted md:max-w-sm"
+        className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-control bg-soft py-1 pr-1 pl-3 text-sm text-muted md:max-w-sm"
       >
-        <Icon name="search" size={18} className="shrink-0" />
         <span className="min-w-0 flex-1 truncate text-left">{labels.open}</span>
-        <kbd className="hidden rounded border border-line px-1.5 text-xs md:inline">⌘K</kbd>
+        {/* Looks like the field's search button; the whole bar opens the palette. */}
+        <span
+          aria-hidden
+          className="flex size-8 shrink-0 items-center justify-center rounded-control bg-button text-button-text"
+        >
+          <Icon name="search" size={16} />
+        </span>
       </button>
       <dialog
         ref={dialog}
