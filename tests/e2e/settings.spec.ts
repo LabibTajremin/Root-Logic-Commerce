@@ -145,7 +145,7 @@ test('design editor previews live, warns on low contrast and publishes', async (
   await page.getByLabel(/^Warm/).fill('30')
   await page.getByLabel(/^Dark background/).fill('100')
   await page.getByLabel('Let visitors switch light/dark').check()
-  await page.getByLabel('Background pattern').selectOption('p07')
+  await page.getByRole('radio', { name: 'Triangles' }).check()
   await page.getByLabel('Pattern opacity').fill('30')
   await page.getByLabel('Header opacity').fill('90')
   await page.getByLabel('Sticky header').uncheck()
@@ -160,6 +160,12 @@ test('design editor previews live, warns on low contrast and publishes', async (
   await expect
     .poll(() => preview.locator('#rlc-preview').evaluate((e) => e.textContent))
     .toMatch(/--color-accent:#A8763E/)
+  // The preview really repaints: its rules beat the page's own (later) <style>.
+  const live = (sel: string, prop: string) =>
+    preview.locator(sel).evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop)
+  await expect.poll(() => live('html', '--color-accent')).toBe('#A8763E')
+  await expect.poll(() => live('.rlc-pattern', 'opacity')).toBe('0.3')
+  await expect.poll(() => live('.rlc-pattern', 'mask-image')).toContain('data:image/svg+xml')
   await page.getByLabel('Footer style').selectOption('centered')
   for (const l of ['categories', 'help links and pages', 'payment methods'])
     await page.getByLabel(`Footer: show ${l}`).uncheck()
@@ -1439,7 +1445,15 @@ test('coupons: percent, fixed and automatic free delivery; checkout code box, or
   await expect(total).toHaveText('৳500')
   await page.getByLabel('Have a code?').fill('nope')
   await apply.click()
-  await expect(page.getByRole('alert').filter({ hasText: 'That code doesn’t work' })).toBeVisible()
+  const bad = page.getByRole('alert').filter({ hasText: 'That code doesn’t work' })
+  await expect(bad).toBeVisible()
+  // Emptying the box clears the stale error; Enter in it checks the code, never places the order.
+  await page.getByLabel('Have a code?').fill('')
+  await expect(bad).toHaveCount(0)
+  await page.getByLabel('Have a code?').pressSequentially('nope')
+  await page.getByLabel('Have a code?').press('Enter')
+  await expect(bad).toBeVisible()
+  await expect(page).toHaveURL(/\/checkout$/)
   await fillCheckout(page, '01633' + String(Date.now()).slice(-6))
   await page.getByLabel('Have a code?').fill(`save10-${id}`)
   await apply.click()
@@ -2959,6 +2973,12 @@ test('reels: link and upload sources, cover rules, order, cover-flow carousel, o
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await reels.getByRole('button', { name: /^Play reel: Reel ৳/ }).click()
   await expect(page.getByRole('dialog').locator('video')).toBeVisible()
+  // When a reel ends the next one plays, and the cover-flow scrolls to it.
+  const player = page.getByRole('dialog')
+  const first = (await player.getAttribute('aria-label'))!
+  await player.locator('video').dispatchEvent('ended')
+  await expect(player).not.toHaveAttribute('aria-label', first)
+  await expect(player).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await reels.getByRole('button', { name: `Play reel: Unboxing ${id}` }).click()

@@ -10,17 +10,18 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase()
 export const Header: Slots['Header'] = ({ store, categories, actions }) => (
   <header className="rlc-header sticky top-0 z-20 bg-header text-header-text">
     <div className="mx-auto flex max-w-6xl flex-col items-center gap-1 px-4 pt-3 pb-1">
-      <div className="flex w-full items-center justify-between">
-        <span aria-hidden className="flex-1" />
+      <div className="flex w-full items-center justify-between gap-2">
+        {/* Centred logo from md up; on a phone it sits left so the actions keep one line. */}
+        <span aria-hidden className="hidden flex-1 md:block" />
         <Link
           data-show-name={String(store.showName)}
           href="/"
-          className="flex min-h-11 items-center font-heading text-3xl font-light tracking-wide"
+          className="flex min-h-11 min-w-0 items-center font-heading text-2xl font-light tracking-wide whitespace-nowrap md:text-3xl"
         >
           <BrandLogo src={store.logo} fallback={null} />
-          <span className="rlc-brand-name">{store.name}</span>
+          <span className="rlc-brand-name truncate">{store.name}</span>
         </Link>
-        <div className="flex flex-1 items-center justify-end gap-1">{actions}</div>
+        <div className="flex shrink-0 items-center justify-end gap-1 md:flex-1">{actions}</div>
       </div>
       <nav aria-label="Categories" className="hidden gap-1 text-sm md:flex">
         {categories.map((c) => (

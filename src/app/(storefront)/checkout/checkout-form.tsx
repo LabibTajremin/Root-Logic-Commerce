@@ -14,7 +14,8 @@ import {
 import { comboSaving, type Combo } from '@/modules/deals/client'
 import { formatMoney, type MoneyFormat } from '@/modules/shared'
 import { cart, useCart, type CartLine } from '../cart-store'
-import { checkCredits, placeOrder, quoteOrder, saveDraft, type Quote } from './actions'
+import { fillField } from '@/ui/use-speech'
+import { checkCredits, placeAt, placeOrder, quoteOrder, saveDraft, type Quote } from './actions'
 import { VoiceCheckout } from './voice-checkout'
 
 // C1: this browser's own copy of what was typed (the shop's copy is the server draft).
@@ -127,16 +128,24 @@ export const CheckoutForm = ({
   // C5: the device's position, asked for only when the shopper taps the button.
   const [loc, setLoc] = useState<{ lat: number; lng: number; accuracy: number } | null>(null)
   const [locFailed, setLocFailed] = useState(false)
+  const [placed, setPlaced] = useState(false)
   const locate = () =>
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => (
-        setLocFailed(false),
-        setLoc({
+      ({ coords }) => {
+        const at = {
           lat: coords.latitude,
           lng: coords.longitude,
           accuracy: Math.round(coords.accuracy),
+        }
+        setLocFailed(false)
+        setLoc(at)
+        // The spot's district, thana and street go into the form for the shopper to check.
+        start(async () => {
+          const place = await placeAt(at.lat, at.lng)
+          for (const [id, v] of Object.entries(place)) fillField(id, v)
+          setPlaced(Object.values(place).some(Boolean))
         })
-      ),
+      },
       () => setLocFailed(true),
       { enableHighAccuracy: true, timeout: 15_000 },
     )
@@ -209,6 +218,7 @@ export const CheckoutForm = ({
     const form = new FormData(e.currentTarget)
     // A pending draft save must not land after the order (it would leave a stale draft).
     clearTimeout(typed)
+    setError('')
     start(async () => {
       const r = await placeOrder(form)
       if ('error' in r) return setError(r.error)
@@ -292,6 +302,24 @@ export const CheckoutForm = ({
           )}
         </Section>
         <Section title={L.address}>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={locate}
+              className="min-h-11 rounded-control border border-line px-4 text-sm font-semibold"
+            >
+              {L.shareLocation}
+            </button>
+            <input type="hidden" name="location" value={JSON.stringify(loc)} />
+            <p role="status" className="text-sm" data-testid="location">
+              {loc
+                ? (placed ? L.locationFilled! : L.locationAdded!).replace(
+                    '{{m}}',
+                    String(loc.accuracy),
+                  )
+                : locFailed && L.locationFailed}
+            </p>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
               id="district"
@@ -304,21 +332,6 @@ export const CheckoutForm = ({
             <Input id="area" data-kept label={L.area} required minLength={2} />
           </div>
           <p className="text-xs text-muted">{L.thanaHint}</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={locate}
-              className="min-h-11 rounded-control border border-line px-4 text-sm font-semibold"
-            >
-              {L.shareLocation}
-            </button>
-            <input type="hidden" name="location" value={JSON.stringify(loc)} />
-            <p role="status" className="text-sm" data-testid="location">
-              {loc
-                ? L.locationAdded!.replace('{{m}}', String(loc.accuracy))
-                : locFailed && L.locationFailed}
-            </p>
-          </div>
           {address.mode === 'picker' && (
             <datalist id="bd-districts">
               {bdDistricts
@@ -506,6 +519,15 @@ export const CheckoutForm = ({
                 id="couponCode"
                 name="couponCode"
                 autoComplete="off"
+                enterKeyHint="done"
+                // A changed code makes the last answer (and its error) stale, so it goes.
+                onChange={() => (setQuote(null), setError(''))}
+                // The phone keyboard's Go checks the code; it must not place the order.
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  applyCode(e.currentTarget.form!)
+                }}
                 className="min-h-11 min-w-0 flex-1 rounded-control border border-line bg-surface px-3 uppercase"
               />
               <button

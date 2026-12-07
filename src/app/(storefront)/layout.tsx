@@ -134,6 +134,7 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
       className="flex min-h-dvh flex-col"
     >
       <style>{themeCss(theme, d.mode.base) + toCssVars(d)}</style>
+      <div aria-hidden className="rlc-pattern" />
       {preview && (
         <div
           role="status"
@@ -167,7 +168,7 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
                 <Link
                   href="/flash-sale"
                   data-testid="flash-button"
-                  className="inline-flex min-h-11 items-center rounded-control bg-danger px-3 text-sm font-semibold text-white"
+                  className="inline-flex min-h-11 shrink-0 items-center rounded-control bg-danger px-2.5 text-xs font-semibold whitespace-nowrap text-white sm:px-3 sm:text-sm"
                 >
                   {t('flash.button')}
                 </Link>

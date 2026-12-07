@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { cookies } from 'next/headers'
 import type { VoiceFields } from '@/modules/ai'
 import { otpTarget } from '@/modules/messages'
+import { placeFromGeo } from '@/modules/orders'
 import { PLACED_COOKIE, previewValue } from '@/server/preview'
 import { runtime } from '@/server/runtime'
 import { actionError } from '../action-error'
@@ -211,4 +212,10 @@ export const voiceFill = async (said: string): Promise<VoiceFields | { error: st
   } catch (e) {
     return actionError(t, e, 'voice')
   }
+}
+
+/** C5: a shared location → district, area and street address (empty when nothing is known). */
+export const placeAt = async (lat: number, lng: number) => {
+  const { geocoder } = await shopper()
+  return placeFromGeo(await geocoder.reverse(lat, lng))
 }

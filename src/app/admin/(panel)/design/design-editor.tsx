@@ -9,6 +9,7 @@ import {
   footerStyles,
   mergeDesign,
   patternIds,
+  patternUrl,
   toCssVars,
   type DeepPartial,
   type Design,
@@ -59,7 +60,8 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props)
     const tag =
       doc.getElementById('rlc-preview') ??
       doc.head.appendChild(Object.assign(doc.createElement('style'), { id: 'rlc-preview' }))
-    tag.textContent = css
+    // The page's own <style> comes later in the document, so equal specificity would lose to it.
+    tag.textContent = css.replaceAll(':root{', ':root:root{')
   }
   useEffect(paint)
 
@@ -191,9 +193,44 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props)
         {check('visitorToggle', L.visitorToggle!, d.mode.visitorToggle, (b) =>
           set('mode', { visitorToggle: b }),
         )}
-        {select('pattern', L.pattern!, d.background.pattern, ['none', ...patternIds], (v) =>
-          set('background', { pattern: v }),
-        )}
+        {/* Swatches, not a list: each pattern is shown as it will look, with its name. */}
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1 text-sm font-semibold">{L.pattern}</legend>
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+            {['none', ...patternIds].map((id) => {
+              const name = id === 'none' ? L.patternNone! : L[`pat_${id}`]!
+              return (
+                <label
+                  key={id}
+                  title={name}
+                  className="relative flex cursor-pointer flex-col items-center gap-1 rounded-control border border-line p-1.5 text-center text-xs leading-tight has-[:checked]:border-accent has-[:checked]:bg-accent-tint has-[:focus-visible]:outline-2"
+                >
+                  <input
+                    type="radio"
+                    name="pattern"
+                    value={id}
+                    checked={d.background.pattern === id}
+                    onChange={() => set('background', { pattern: id })}
+                    className="absolute inset-0 z-10 size-full cursor-pointer opacity-0"
+                  />
+                  {id === 'none' ? (
+                    <span
+                      aria-hidden
+                      className="block aspect-square w-full rounded-[6px] border border-dashed border-line"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className="block aspect-square w-full rounded-[6px] bg-text/70"
+                      style={{ maskImage: patternUrl(id), WebkitMaskImage: patternUrl(id) }}
+                    />
+                  )}
+                  <span className="line-clamp-2">{name}</span>
+                </label>
+              )
+            })}
+          </div>
+        </fieldset>
         {range('patternOpacity', L.patternOpacity!, d.background.patternOpacity, (n) =>
           set('background', { patternOpacity: n }),
         )}

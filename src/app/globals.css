@@ -105,6 +105,18 @@ dialog::backdrop {
   }
 }
 
+/* Background pattern: a fixed layer behind the page, tinted with the text color via a mask. */
+.rlc-pattern {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--color-text);
+  opacity: var(--pattern-opacity, 0);
+  -webkit-mask-image: var(--pattern, none);
+  mask-image: var(--pattern, none);
+}
+
 /* Design style switches (site_settings.design.style) — set as data-* on <html>. */
 [data-card='flat'] .rlc-card {
   border-color: transparent;

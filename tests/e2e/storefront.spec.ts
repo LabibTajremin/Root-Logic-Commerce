@@ -1052,7 +1052,7 @@ test('share location: asked only on tap; a refusal is fine; the owner opens it i
   await page.getByRole('button', { name: 'Add to cart' }).click()
   await page.goto('/checkout')
   await fillCheckout(page)
-  const share = page.getByRole('button', { name: 'Share my location (optional)' })
+  const share = page.getByRole('button', { name: 'Use my location to fill the address' })
   await share.click()
   await expect(page.getByTestId('location')).toHaveText(
     'Couldn’t get your location — the address is enough.',
@@ -1060,7 +1060,13 @@ test('share location: asked only on tap; a refusal is fine; the owner opens it i
   await context.grantPermissions(['geolocation'])
   await context.setGeolocation({ latitude: 23.8103, longitude: 90.4125, accuracy: 30 })
   await share.click()
-  await expect(page.getByTestId('location')).toHaveText('Location added (within 30 m).')
+  // The spot's district, thana and street fill the form (GEOCODE_TRANSPORT=log: a Dhanmondi street).
+  await expect(page.getByTestId('location')).toHaveText(
+    'Location added (within 30 m) — address filled in, please check it.',
+  )
+  await expect(page.getByLabel('District')).toHaveValue('Dhaka')
+  await expect(page.locator('#area')).toHaveValue('Dhanmondi')
+  await expect(page.locator('#address')).toHaveValue('12 Road 5, Jigatola')
   await a11y()
   const no = await placeOrder(page)
   await page.goto(`/admin/orders?q=${no}`)

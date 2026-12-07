@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { helpText } from '@/help'
 import { loadTheme, themeIds } from '@/themes'
+import { patternIds } from '@/modules/site-settings'
 import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { AnnouncementForm } from './announcement-form'
@@ -31,6 +32,8 @@ const KEYS = [
   'visitorToggle',
   'pattern',
   'patternOpacity',
+  'patternNone',
+  ...patternIds.map((id) => `pat_${id}`),
   'headerOpacity',
   'sticky',
   'card',

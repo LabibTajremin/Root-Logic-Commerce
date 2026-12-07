@@ -30,9 +30,9 @@ export {
   cardShapes,
   footerStyles,
   mergeDesign,
-  patternIds,
   socialKinds,
   toCssVars,
   type DeepPartial,
   type Design,
 } from './domain/design'
+export { patternIds, patternUrl, patterns } from './domain/patterns'

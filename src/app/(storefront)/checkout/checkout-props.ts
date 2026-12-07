@@ -48,6 +48,7 @@ const KEYS = [
   'phoneHint',
   'shareLocation',
   'locationAdded',
+  'locationFilled',
   'locationFailed',
   'packSaving',
   'comboSaving',

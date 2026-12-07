@@ -48,8 +48,15 @@ export const ReelsCarousel = ({ reels, labels }: { reels: ReelView[]; labels: La
     setActive(dist.indexOf(Math.min(...dist)))
   }
   useEffect(() => {
-    if (open) dialog.current!.showModal()
+    // Already open when one reel hands over to the next.
+    if (open && !dialog.current!.open) dialog.current!.showModal()
   }, [open])
+  // A finished reel hands over to the next one (round to the first), and the cover-flow follows.
+  const playNext = () => {
+    const i = (reels.indexOf(open!) + 1) % reels.length
+    setOpen(reels[i]!)
+    go(i)
+  }
   return (
     <div className="flex flex-col items-center gap-4">
       <ul
@@ -139,7 +146,7 @@ export const ReelsCarousel = ({ reels, labels }: { reels: ReelView[]; labels: La
               muted
               playsInline
               controls
-              loop
+              onEnded={playNext}
               className="aspect-[9/16] w-full bg-black"
             />
           ) : (
