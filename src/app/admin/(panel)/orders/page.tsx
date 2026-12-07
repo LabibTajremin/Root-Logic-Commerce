@@ -12,6 +12,7 @@ import { currentSettings } from '@/server/request'
 import { Icon } from '@/ui/icon'
 import { ActionForm } from '@/ui/action-form'
 import { Badge, Card } from '@/ui/primitives'
+import { SearchInput } from '@/ui/search-input'
 import { bulkOrders } from './actions'
 import { adminContext } from '../context'
 import { CourierScore } from './courier-score'
@@ -89,7 +90,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
           {t('orders.trash')}
         </Link>
       </nav>
-      <form className="flex gap-2" role="search">
+      <form className="flex flex-wrap gap-2" role="search">
         {active && <input type="hidden" name="status" value={active} />}
         <label className="sr-only" htmlFor="q">
           {t('orders.search')}
@@ -110,12 +111,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
             </option>
           ))}
         </select>
-        <input
+        <SearchInput
           id="q"
           name="q"
           defaultValue={q}
           placeholder={t('orders.search')}
-          className="min-h-11 flex-1 rounded-control border border-line bg-surface px-3"
+          clearLabel={t('common.clearSearch')}
+          wrapperClassName="min-w-48 flex-1"
+          className="min-h-11 rounded-control border border-line bg-surface"
         />
         <button className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-semibold">
           <Icon name="search" size={18} />

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { changedPaths, isUndoable } from '@/modules/activity'
 import { ActionForm } from '@/ui/action-form'
 import { Badge, Button, Card } from '@/ui/primitives'
+import { SearchInput } from '@/ui/search-input'
 import { adminContext } from '../context'
 import { undoActivity } from './actions'
 import { actorName, chipHref, toFilter, type ActivitySearch } from './filters'
@@ -65,7 +66,12 @@ export default async function ActivityPage({ searchParams }: { searchParams: Sea
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {t('activity.search')}
-          <input name="q" defaultValue={s.q} className={field} />
+          <SearchInput
+            name="q"
+            defaultValue={s.q}
+            clearLabel={t('common.clearSearch')}
+            className={`${field} font-normal`}
+          />
         </label>
         <Button type="submit" variant="secondary" icon="search">
           {t('activity.apply')}

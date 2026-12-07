@@ -547,6 +547,9 @@ test('activity log: a design change is logged with who and where, filtered, and 
   await page.getByRole('button', { name: 'Apply' }).click()
   await page.waitForURL(/q=design/)
   await expect(page.getByTestId('activity-row').first()).toContainText('Design changed')
+  // ✕ empties the search and re-runs the filter without it.
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await page.waitForURL((u) => u.searchParams.get('q') === '')
   await chips.getByRole('link', { name: /^All/ }).click()
   await page.waitForURL((u) => !u.searchParams.has('action'))
 

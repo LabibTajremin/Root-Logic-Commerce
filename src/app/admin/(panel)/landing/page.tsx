@@ -4,6 +4,7 @@ import { conversion, landingDesigns } from '@/modules/landing'
 import { currentSettings } from '@/server/request'
 import { ActionForm } from '@/ui/action-form'
 import { Card } from '@/ui/primitives'
+import { SearchInput } from '@/ui/search-input'
 import { adminContext } from '../context'
 import { copyLanding, createLandingPage, saveLandingPrefix, toggleLanding } from './actions'
 import { PageTitle } from '../page-title'
@@ -77,7 +78,12 @@ export default async function LandingPages({ searchParams }: Props) {
       <form className="flex flex-wrap items-end gap-2" role="search">
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t('common.search')}
-          <input name="q" defaultValue={params.q} className={field} />
+          <SearchInput
+            name="q"
+            defaultValue={params.q}
+            clearLabel={t('common.clearSearch')}
+            className={field}
+          />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t('landing.designLabel')}

@@ -244,12 +244,15 @@ test('admin shell: Simple/Pro menu and ⌘K finds screens, orders and products',
   await page.keyboard.press('Control+k')
   const dialog = page.getByRole('dialog', { name: 'Search orders, products, menus…' })
   await expect(dialog).toBeVisible()
-  const box = dialog.getByRole('textbox')
+  const box = dialog.getByRole('searchbox')
   await box.fill('Pages')
   await expect(
     dialog.getByRole('region', { name: 'Screens' }).getByRole('link', { name: /Pages/ }),
   ).toBeVisible()
   await a11y()
+  await dialog.getByRole('button', { name: 'Clear search' }).click()
+  await expect(box).toHaveValue('')
+  await expect(box).toBeFocused()
   await box.fill('z')
   await box.fill('zzzz-no-match')
   await expect(dialog.getByText('Nothing found yet')).toBeVisible()
