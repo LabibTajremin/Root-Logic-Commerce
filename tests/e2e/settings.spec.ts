@@ -549,6 +549,11 @@ test('activity log: a design change is logged with who and where, filtered, and 
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' })
   await page.getByLabel('From', { exact: true }).fill(today)
   await page.getByLabel('To', { exact: true }).fill(today)
+  // Clearing text that was never applied just empties the box; the page stays put.
+  await page.getByLabel('Search', { exact: true }).fill('draft')
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(page.getByLabel('Search', { exact: true })).toHaveValue('')
+  await expect(page).not.toHaveURL(/q=/)
   await page.getByLabel('Search', { exact: true }).fill('design')
   await page.getByRole('button', { name: 'Apply' }).click()
   await page.waitForURL(/q=design/)
