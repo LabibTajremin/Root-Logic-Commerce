@@ -58,6 +58,7 @@ import { createScriptedChat } from '@/infrastructure/ai/scripted-chat'
 import { createAnthropicText } from '@/infrastructure/ai/anthropic-text'
 import { createScriptedText } from '@/infrastructure/ai/scripted-text'
 import { createScriptedVoice } from '@/infrastructure/ai/scripted-voice'
+import { createNominatim, createScriptedGeocoder } from '@/infrastructure/geo/nominatim'
 import { createScriptedAssistant } from '@/infrastructure/ai/scripted-assistant'
 import { createAiActionsRepo } from '@/infrastructure/db/repositories/ai-actions-repo'
 import { createAdminLookups } from './admin-lookups'
@@ -130,6 +131,7 @@ type Deps = {
     | 'unlockAll'
     | 'aiBudgetUsd'
     | 'aiTransport'
+    | 'geocodeTransport'
     | 'backupDir'
     | 'backupTransport'
     | 'databaseUrl'
@@ -514,6 +516,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
       clean: cleanPhoto,
       costUsd: config.aiImageCostUsd,
     }),
+    geocoder: config.geocodeTransport === 'log' ? createScriptedGeocoder() : createNominatim(fetch),
     voice: createVoiceOrder({
       model:
         config.aiTransport === 'log'

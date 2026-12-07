@@ -14,6 +14,7 @@ export const testConfig = (
   entitlements: [],
   aiBudgetUsd: 50,
   aiTransport: 'log' as const,
+  geocodeTransport: 'log' as const,
   backupDir: mkdtempSync(join(tmpdir(), 'rlc-backups-')),
   backupTransport: 'log' as const,
   unlockAll: false,

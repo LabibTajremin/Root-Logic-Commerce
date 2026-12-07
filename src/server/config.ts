@@ -74,6 +74,8 @@ const envSchema = z.object({
   // I7: once every store together has spent this much on AI this month, AI stops (fail closed).
   // 'log' answers with a scripted stand-in instead of calling the model (dev/e2e).
   AI_TRANSPORT: z.enum(['live', 'log']).default('live'),
+  // C5: 'log' answers every "Use my location" with a fixed Dhaka street (dev/e2e).
+  GEOCODE_TRANSPORT: z.enum(['live', 'log']).default('live'),
   // Spec §14: Opus 5.5 by default; an owner may pick claude-haiku-5-5 for cost.
   AI_CHAT_MODEL: z.string().min(1).default('claude-opus-5-5'),
   // G6: where the nightly database dumps are kept (deploy/backup.sh); 'log' fakes "Back up now".
@@ -155,6 +157,7 @@ export const loadConfig = (env: Record<string, string | undefined>, file: unknow
     cronSecret: e.data.CRON_SECRET,
     aiBudgetUsd: e.data.AI_GLOBAL_MONTHLY_BUDGET_USD,
     aiTransport: e.data.AI_TRANSPORT,
+    geocodeTransport: e.data.GEOCODE_TRANSPORT,
     backupDir: e.data.BACKUP_DIR,
     backupTransport: e.data.BACKUP_TRANSPORT,
     aiChatModel: e.data.AI_CHAT_MODEL,

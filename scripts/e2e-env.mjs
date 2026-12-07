@@ -17,6 +17,7 @@ export const e2eEnv = {
   CALL_TRANSPORT: 'log',
   TRACKING_TRANSPORT: 'log',
   AI_TRANSPORT: 'log',
+  GEOCODE_TRANSPORT: 'log',
   BACKUP_TRANSPORT: 'log',
   BACKUP_DIR: '.e2e/backups',
   SETTINGS_KEY: 'e2e-settings-key-e2e-settings-key-00',
