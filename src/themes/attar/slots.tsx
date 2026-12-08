@@ -79,7 +79,9 @@ export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) =
         {product.inStock ? (
           <div className="relative z-10">{action}</div>
         ) : (
-          <p className="text-sm uppercase tracking-widest text-muted">{labels.soldOut}</p>
+          <p className="rlc-note uppercase tracking-widest" data-tone="danger">
+            {labels.soldOut}
+          </p>
         )}
       </div>
     </div>

@@ -289,9 +289,34 @@ dialog::backdrop {
   background: var(--color-surface);
   color: var(--color-text);
 }
-/* A4: amber pulled toward the theme text colour stays readable on light and dark surfaces. */
-.rlc-stock-left {
-  color: color-mix(in oklab, var(--color-warning) 45%, var(--color-text));
+/* Status badges: yellow warnings, red errors, green success. The tone is mixed into the
+   theme's own surface and text colours, so each stays readable on light and dark themes. */
+.rlc-note {
+  --tone: var(--color-muted);
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 1rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  background: color-mix(in oklab, var(--tone) 20%, var(--color-surface));
+  color: color-mix(in oklab, var(--tone) 35%, var(--color-text));
+}
+.rlc-note:empty {
+  display: none;
+}
+.rlc-note[data-tone='warning'] {
+  --tone: #eab308;
+}
+.rlc-note[data-tone='danger'] {
+  --tone: var(--color-danger);
+}
+.rlc-note[data-tone='success'] {
+  --tone: var(--color-success);
 }
 /* A12 gallery: picture fit, thumbnails beside on wide screens, hover zoom where hover exists. */
 [data-fit='contain'] .rlc-gallery img {

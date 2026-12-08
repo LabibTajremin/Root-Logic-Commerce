@@ -16,7 +16,7 @@ export const OptOutForm = ({
     <form action={run} className="flex flex-col gap-3">
       <input type="hidden" name="t" value={token} />
       {state.bad && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="rlc-note" data-tone="danger">
           {labels.bad}
         </p>
       )}

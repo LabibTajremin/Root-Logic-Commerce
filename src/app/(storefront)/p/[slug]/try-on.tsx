@@ -85,7 +85,7 @@ export const TryOn = ({ productId, labels }: { productId: string; labels: TryOnL
             </div>
           )}
           {error && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="rlc-note" data-tone="danger">
               {error}
             </p>
           )}

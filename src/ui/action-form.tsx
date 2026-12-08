@@ -45,12 +45,12 @@ export const ActionForm = ({
     <form ref={ref} id={id} onSubmit={submit} className={className} aria-busy={pending}>
       {children}
       {state.error && (
-        <p role="alert" className="rounded-control bg-danger/10 p-3 text-sm text-danger">
+        <p role="alert" className="rlc-note" data-tone="danger">
           {state.error}
         </p>
       )}
       {state.ok && saved && (
-        <p role="status" className="text-sm text-success">
+        <p role="status" className="rlc-note" data-tone="success">
           {saved}
         </p>
       )}

@@ -20,7 +20,9 @@ export const ProductBadges = ({ badges, className }: { badges: CardBadge[]; clas
 /** A4: "Only N left" — shown only when the storefront computed a count. */
 export const StockLeft = ({ n, label }: { n: number | null; label: string }) =>
   n !== null && (
-    <p className="rlc-stock-left text-xs font-semibold">{label.replace('{{n}}', String(n))}</p>
+    <p className="rlc-note" data-tone="warning">
+      {label.replace('{{n}}', String(n))}
+    </p>
   )
 
 /** Stars and review count on a product card — nothing until the product has approved reviews. */

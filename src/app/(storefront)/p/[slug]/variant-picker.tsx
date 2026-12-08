@@ -103,7 +103,9 @@ export const VariantPicker = ({
           </button>
         </div>
       ) : (
-        <p className="text-sm font-semibold">{labels.soldOut}</p>
+        <p className="rlc-note" data-tone="danger">
+          {labels.soldOut}
+        </p>
       )}
       {picks.length > 0 && (
         <section aria-label={labels.selected} className="rounded-card border border-line p-3">
