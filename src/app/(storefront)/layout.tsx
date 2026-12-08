@@ -177,6 +177,7 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
               {/* Wide screens get a search box in the header; phones search from the bottom nav. */}
               <form
                 role="search"
+                aria-label={t('shop.searchPlaceholder')}
                 action="/search"
                 className="hidden h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm text-text lg:flex"
               >
