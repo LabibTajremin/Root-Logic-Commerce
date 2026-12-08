@@ -8,7 +8,7 @@ import { Reels } from './reels/reels'
 import { Countdown } from './countdown'
 import { sliderPosters } from './hero-posters'
 import { HeroSlider } from './hero-slider'
-import { Poster } from './poster'
+import { HeroPoster } from './poster'
 import { ProductGrid } from './product-grid'
 import { PromoBanners } from './promo-banners'
 import { ScreenshotStrip } from './screenshot-strip'
@@ -85,7 +85,7 @@ const renderers: Record<SectionId, Render> = {
           <h1 className="sr-only">{store.name}</h1>
           <HeroSlider
             slides={posters.map((p, i) => (
-              <Poster key={p.id} d={p.data} priority={i === 0} />
+              <HeroPoster key={p.id} d={p.data} priority={i === 0} />
             ))}
             interval={design.heroSlider.interval}
             effect={design.heroSlider.effect}

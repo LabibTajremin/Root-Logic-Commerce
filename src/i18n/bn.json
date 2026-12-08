@@ -887,6 +887,7 @@
   "shop.photos": "ছবি",
   "list.filters": "ফিল্টার",
   "list.price": "দাম (৳)",
+  "list.availability": "স্টক",
   "list.min": "থেকে",
   "list.max": "পর্যন্ত",
   "list.inStock": "শুধু স্টকে আছে",

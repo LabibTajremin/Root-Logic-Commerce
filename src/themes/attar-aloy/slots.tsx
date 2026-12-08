@@ -9,31 +9,31 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase()
 // Airy, light and floral: centred thin-serif type, pill shapes and soft rose/plum tints.
 export const Header: Slots['Header'] = ({ store, categories, actions }) => (
   <header className="rlc-header sticky top-0 z-20 bg-header text-header-text">
-    <div className="mx-auto flex max-w-6xl flex-col items-center gap-1 px-4 pt-3 pb-1">
-      <div className="flex w-full items-center justify-between gap-2">
-        {/* Centred logo from md up; on a phone it sits left so the actions keep one line. */}
-        <span aria-hidden className="hidden flex-1 md:block" />
-        <Link
-          data-show-name={String(store.showName)}
-          href="/"
-          className="flex min-h-11 min-w-0 items-center font-heading text-2xl font-light tracking-wide whitespace-nowrap md:text-3xl"
-        >
-          <BrandLogo src={store.logo} fallback={null} />
-          <span className="rlc-brand-name truncate">{store.name}</span>
-        </Link>
-        <div className="flex shrink-0 items-center justify-end gap-1 md:flex-1">{actions}</div>
-      </div>
-      <nav aria-label="Categories" className="hidden gap-1 text-sm md:flex">
+    {/* One row on wide screens (logo, menu, search, icons); the menu wraps below on tablets. */}
+    <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2 lg:px-8">
+      <Link
+        data-show-name={String(store.showName)}
+        href="/"
+        className="flex min-h-11 min-w-0 items-center font-heading text-2xl font-light tracking-wide whitespace-nowrap md:text-3xl"
+      >
+        <BrandLogo src={store.logo} fallback={null} />
+        <span className="rlc-brand-name truncate">{store.name}</span>
+      </Link>
+      <nav
+        aria-label="Categories"
+        className="order-last hidden w-full justify-center gap-1 text-sm md:flex lg:order-none lg:w-auto lg:flex-1 lg:justify-start"
+      >
         {categories.map((c) => (
           <Link
             key={c.slug}
             href={`/c/${c.slug}`}
-            className="rounded-full px-4 py-2.5 hover:bg-soft"
+            className="rounded-full px-3 py-2.5 whitespace-nowrap hover:bg-soft"
           >
             {c.name}
           </Link>
         ))}
       </nav>
+      <div className="flex shrink-0 items-center justify-end gap-1">{actions}</div>
     </div>
   </header>
 )
@@ -60,33 +60,37 @@ export const Hero: Slots['Hero'] = ({ title, sub, cta }) => (
 )
 
 export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) => (
-  <article className="rlc-card flex h-full flex-col items-center gap-3 rounded-card bg-surface p-3 text-center">
+  // Figma "Editor's picks": photo to the card's edges, then left-aligned name, price and a
+  // full-width button.
+  <article className="rlc-card flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-sm">
     {/* Duplicate of the title link: hidden from AT and tab order to avoid a nameless link. */}
     <Link
       href={`/p/${product.slug}`}
       aria-hidden
       tabIndex={-1}
-      className="relative block w-full overflow-hidden rounded-card"
+      className="relative block w-full overflow-hidden"
     >
-      <span className="rlc-media relative flex aspect-[4/5] items-center justify-center bg-soft font-heading text-6xl font-light text-muted">
+      <span className="rlc-media relative flex aspect-square items-center justify-center bg-soft font-heading text-6xl font-light text-muted">
         {product.image ? (
           <ProductImage image={product.image} sizes="(min-width: 768px) 25vw, 50vw" />
         ) : (
           initial(product.name)
         )}
       </span>
-      <ProductBadges badges={product.badges} className="absolute right-3 top-3" />
+      <ProductBadges badges={product.badges} className="absolute left-3 top-3" />
     </Link>
-    <Link href={`/p/${product.slug}`} className="font-heading text-xl font-light">
-      {product.name}
-    </Link>
-    <p className="flex items-baseline gap-2 text-sm tracking-wide">
-      {product.price}
-      {product.compareAt && <s className="text-muted">{product.compareAt}</s>}
-    </p>
-    <div className="mt-auto w-full">
-      <StockLeft n={product.left} label={labels.left} />
-      {product.inStock ? action : <p className="text-sm text-muted">{labels.soldOut}</p>}
+    <div className="flex flex-1 flex-col gap-1.5 p-3 md:p-4">
+      <Link href={`/p/${product.slug}`} className="line-clamp-2 font-semibold leading-snug">
+        {product.name}
+      </Link>
+      <p className="flex flex-wrap items-baseline gap-2 font-semibold text-accent-ink">
+        {product.price}
+        {product.compareAt && <s className="text-sm font-normal text-muted">{product.compareAt}</s>}
+      </p>
+      <div className="mt-auto flex w-full flex-col gap-1 pt-2">
+        <StockLeft n={product.left} label={labels.left} />
+        {product.inStock ? action : <p className="text-sm text-muted">{labels.soldOut}</p>}
+      </div>
     </div>
   </article>
 )

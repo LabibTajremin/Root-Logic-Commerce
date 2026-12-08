@@ -58,10 +58,11 @@ export const ProductListing = async ({
           <summary className="min-h-11 cursor-pointer content-center font-semibold">
             {t('list.filters')}
           </summary>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <fieldset className="flex items-end gap-2">
+          <div className="mt-3 flex flex-wrap items-start gap-x-8 gap-y-4">
+            {/* Fieldsets default to min-content width: min-w-0 lets the boxes shrink instead of spilling. */}
+            <fieldset className="flex w-full min-w-0 gap-2 sm:w-72">
               <legend className="mb-1 text-sm font-semibold">{t('list.price')}</legend>
-              <label className="flex flex-1 flex-col text-xs" htmlFor="min">
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs" htmlFor="min">
                 {t('list.min')}
                 <input
                   id="min"
@@ -69,10 +70,10 @@ export const ProductListing = async ({
                   type="number"
                   min={0}
                   defaultValue={q.min === null ? '' : q.min / 100}
-                  className={box}
+                  className={`${box} w-full min-w-0`}
                 />
               </label>
-              <label className="flex flex-1 flex-col text-xs" htmlFor="max">
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs" htmlFor="max">
                 {t('list.max')}
                 <input
                   id="max"
@@ -80,12 +81,12 @@ export const ProductListing = async ({
                   type="number"
                   min={0}
                   defaultValue={q.max === null ? '' : q.max / 100}
-                  className={box}
+                  className={`${box} w-full min-w-0`}
                 />
               </label>
             </fieldset>
             {brands.length > 0 && (
-              <div className="flex flex-col gap-1 text-sm font-semibold">
+              <div className="flex w-full min-w-0 flex-col gap-1 text-sm font-semibold sm:w-48">
                 <label htmlFor="brand">{t('shop.brand')}</label>
                 <select
                   id="brand"
@@ -103,7 +104,7 @@ export const ProductListing = async ({
               </div>
             )}
             {[...facets].map(([name, values]) => (
-              <fieldset key={name} className="flex flex-col gap-1">
+              <fieldset key={name} className="flex min-w-0 flex-col gap-1">
                 <legend className="mb-1 text-sm font-semibold">{name}</legend>
                 <div className="flex flex-wrap gap-x-3">
                   {[...values].map((v) => (
@@ -121,16 +122,19 @@ export const ProductListing = async ({
                 </div>
               </fieldset>
             ))}
-            <label className="flex min-h-11 items-center gap-2 self-end text-sm">
-              <input
-                type="checkbox"
-                name="stock"
-                value="1"
-                defaultChecked={q.inStock}
-                className="size-5"
-              />
-              {t('list.inStock')}
-            </label>
+            <fieldset className="flex min-w-0 flex-col gap-1">
+              <legend className="mb-1 text-sm font-semibold">{t('list.availability')}</legend>
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="stock"
+                  value="1"
+                  defaultChecked={q.inStock}
+                  className="size-5"
+                />
+                {t('list.inStock')}
+              </label>
+            </fieldset>
           </div>
         </details>
         <div className="flex flex-wrap items-end gap-3">
@@ -159,6 +163,9 @@ export const ProductListing = async ({
             {t('list.apply')}
           </button>
           <nav aria-label={t('list.cols')} className="ms-auto hidden items-center gap-1 md:flex">
+            <span aria-hidden className="me-1 text-xs text-muted">
+              {t('list.cols')}
+            </span>
             {gridCols.map((c) => (
               <a
                 key={c}

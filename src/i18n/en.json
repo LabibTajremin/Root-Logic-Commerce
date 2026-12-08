@@ -887,6 +887,7 @@
   "shop.photos": "Photos",
   "list.filters": "Filters",
   "list.price": "Price (৳)",
+  "list.availability": "Availability",
   "list.min": "From",
   "list.max": "To",
   "list.inStock": "In stock only",

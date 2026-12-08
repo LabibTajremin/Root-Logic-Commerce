@@ -169,7 +169,11 @@ export const ProductGallery: Slots['ProductGallery'] = ({ name, images, labels }
   )
 
 export const CategoryNav: Slots['CategoryNav'] = ({ categories, active, allLabel }) => (
-  <nav aria-label={allLabel} className="-mx-4 flex gap-2 overflow-x-auto px-4">
+  // The fading edge tells phone shoppers the row scrolls; the end padding lets the last chip clear it.
+  <nav
+    aria-label={allLabel}
+    className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pe-12 [mask-image:linear-gradient(to_right,#000_80%,transparent)] md:pe-4 md:[mask-image:none]"
+  >
     {[{ name: allLabel, slug: '' }, ...categories].map((c) => (
       <Link
         key={c.slug}

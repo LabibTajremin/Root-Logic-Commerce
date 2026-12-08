@@ -47,6 +47,13 @@ export const ReelsCarousel = ({ reels, labels }: { reels: ReelView[]; labels: La
     const dist = cards.map((c) => Math.abs(c.offsetLeft + c.offsetWidth / 2 - middle))
     setActive(dist.indexOf(Math.min(...dist)))
   }
+  // Start on the middle reel so the cover-flow has neighbours on both sides, as in Figma.
+  useEffect(() => {
+    const t = track.current!
+    const mid = t.children[Math.floor(t.children.length / 2)]!.getBoundingClientRect()
+    const box = t.getBoundingClientRect()
+    t.scrollLeft += mid.left + mid.width / 2 - (box.left + box.width / 2)
+  }, [])
   useEffect(() => {
     // Already open when one reel hands over to the next.
     if (open && !dialog.current!.open) dialog.current!.showModal()

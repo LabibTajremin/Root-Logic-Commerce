@@ -217,8 +217,9 @@ dialog::backdrop {
 
 /* B10: leave room above the phone bottom nav so it never covers content. */
 @media (width < 64rem) {
-  [data-bottom-nav='true'] {
-    padding-bottom: 4rem;
+  /* A transparent border paints the footer's own background under the nav, not the page's. */
+  [data-bottom-nav='true'] footer {
+    border-bottom: 4rem solid transparent;
   }
   /* One cart button per screen: on phones it lives in the bottom nav. */
   [data-bottom-nav='true'] .rlc-header-cart {

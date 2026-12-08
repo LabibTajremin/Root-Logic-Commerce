@@ -30,7 +30,13 @@ export const MiniCart = ({
         className="flex min-h-12 items-center gap-2 rounded-full bg-button px-4 text-sm font-semibold text-button-text shadow-lg"
       >
         <Icon name="bag" size={18} />
-        {labels.items.replace('{{n}}', String(n))} · {total} · {labels.view}
+        {/* On wide screens a small badge, so the pill never sits over product cards. */}
+        <span aria-hidden className="hidden lg:inline">
+          {n}
+        </span>
+        <span className="lg:sr-only">
+          {labels.items.replace('{{n}}', String(n))} · {total} · {labels.view}
+        </span>
       </button>
     </aside>
   )

@@ -2964,22 +2964,19 @@ test('reels: link and upload sources, cover rules, order, cover-flow carousel, o
   await page.goto('/')
   const reels = page.getByRole('region', { name: 'Watch & shop' })
   await expect(reels.getByRole('button', { name: /^Play reel/ })).toHaveCount(3)
-  await expect(reels.getByRole('button', { name: 'Reel 1', exact: true })).toHaveAttribute(
-    'aria-current',
-    'true',
-  )
+  // It opens on the middle reel, with a neighbour on each side.
+  const current = (n: number) =>
+    expect(reels.getByRole('button', { name: `Reel ${n}`, exact: true })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+  await current(2)
   await reels.getByRole('button', { name: 'Next reel' }).click()
-  await expect(reels.getByRole('button', { name: 'Reel 2', exact: true })).toHaveAttribute(
-    'aria-current',
-    'true',
-  )
+  await current(3)
   await reels.getByRole('button', { name: 'Previous reel' }).click()
+  await current(2)
+  await reels.getByRole('button', { name: 'Reel 1', exact: true }).click()
   await expect(reels.getByRole('button', { name: 'Reel 1', exact: true })).toHaveAttribute(
-    'aria-current',
-    'true',
-  )
-  await reels.getByRole('button', { name: 'Reel 3', exact: true }).click()
-  await expect(reels.getByRole('button', { name: 'Reel 3', exact: true })).toHaveAttribute(
     'aria-current',
     'true',
   )
