@@ -15,3 +15,16 @@ export const BrandLogo = ({ src, fallback }: { src: string | null; fallback: Rea
   ) : (
     fallback
   )
+
+/**
+ * A round badge with the shop's first letter: the mark on invoices and receipts until the
+ * owner uploads a logo, so the brand always heads the page.
+ */
+export const ShopMonogram = ({ name }: { name: string }) => (
+  <span
+    aria-hidden
+    className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-accent font-heading text-2xl text-text"
+  >
+    {name.trim().charAt(0).toUpperCase()}
+  </span>
+)

@@ -1,5 +1,5 @@
 import { lineName, type OrderDetail } from '@/modules/orders'
-import { BrandLogo } from '@/ui/brand-logo'
+import { BrandLogo, ShopMonogram } from '@/ui/brand-logo'
 
 type Props = {
   o: OrderDetail
@@ -36,7 +36,7 @@ export const Receipt = ({ o, t, money, shop }: Props) => {
       <div className="flex flex-col gap-6 p-5 sm:p-8 print:p-[14mm]">
         <header className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-start sm:justify-between print:flex-row print:items-start print:justify-between">
           <div className="flex min-w-0 items-center gap-3">
-            <BrandLogo src={shop.logo} fallback={null} />
+            <BrandLogo src={shop.logo} fallback={<ShopMonogram name={shop.name} />} />
             <div className="min-w-0">
               <p className="font-heading text-2xl leading-tight">{shop.name}</p>
               <p className="text-xs text-muted">
