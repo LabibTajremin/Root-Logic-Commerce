@@ -45,7 +45,7 @@ export const Receipt = ({ o, t, money, shop }: Props) => {
             </div>
           </div>
           <div className="shrink-0 sm:text-end print:text-end">
-            <p className="text-xs font-semibold tracking-[0.18em] text-accent uppercase">
+            <p className="text-xs font-semibold tracking-[0.18em] text-text uppercase">
               {t('receipt.title')}
             </p>
             <p className="font-heading text-2xl">#{o.orderNo}</p>
