@@ -15,6 +15,7 @@ const PATHS = {
   home: 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',
   box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
   receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
   palette: 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-2 0-3h3a4 4 0 0 0 4-4c0-5-4-9-9-9z',

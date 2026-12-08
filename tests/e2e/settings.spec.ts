@@ -1705,6 +1705,17 @@ test('thank-you page: owner texts, colour and buttons; the placing browser sees 
   })
   await page.getByRole('button', { name: 'Print invoice' }).click()
   await expect(page.locator('body')).toHaveAttribute('data-printed', '1')
+  // The same invoice also downloads as a PDF.
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download invoice (PDF)' }).click()
+  const file = await downloading
+  expect(file.suggestedFilename()).toBe(`invoice-${no}.pdf`)
+  expect(
+    readFileSync(await file.path())
+      .subarray(0, 5)
+      .toString(),
+  ).toBe('%PDF-')
+  await expect(page.getByRole('button', { name: 'Download invoice (PDF)' })).toBeEnabled()
 
   await thanks({ ...plain, wa: original })
   await page.goto(`/admin/orders?q=${no}`)
@@ -5229,12 +5240,19 @@ const fakeSpeech = (page: Page) =>
       interimResults = true
       onresult: ((e: unknown) => void) | null = null
       onend: (() => void) | null = null
+      onerror: ((e: { error: string }) => void) | null = null
+      // '(hold)' keeps listening until stop(); '!code' ends with that browser error.
       start() {
         setTimeout(() => {
           const said = (window as unknown as { __said: string }).__said
-          this.onresult?.({ results: [[{ transcript: said }]] })
+          if (said === '(hold)') return
+          if (said.startsWith('!')) this.onerror?.({ error: said.slice(1) })
+          else this.onresult?.({ results: [[{ transcript: said }]] })
           this.onend?.()
         }, 50)
+      }
+      stop() {
+        this.onend?.()
       }
     }
     // 'none': no engine; 'webkit': only the prefixed one; 'both': the standard one too.
@@ -5280,6 +5298,34 @@ test('voice: say your details at checkout (I4) and ask the assistant by voice (F
   await expect(page.getByRole('button', { name: 'Say your name' })).toHaveCount(0)
   await speech(page, 'webkit')
   await page.goto('/checkout')
+  // The mic stays pressed (blue) while it listens; a second tap stops it.
+  const nameMic = page.getByRole('button', { name: 'Say your name' })
+  await say(page, '(hold)')
+  await nameMic.click()
+  await expect(page.getByLabel('Full name')).toBeFocused()
+  const listening = page.getByRole('button', { name: 'Listening…' })
+  await expect(listening).toHaveAttribute('aria-pressed', 'true')
+  await listening.click()
+  await expect(nameMic).toHaveAttribute('aria-pressed', 'false')
+  // What doesn't fit the field is still typed in, with a warning; errors say what to do.
+  await say(page, 'my name is 017')
+  await nameMic.click()
+  await expect(page.getByLabel('Full name')).toHaveValue('017')
+  await expect(page.getByText(/sounds like a number, not a name/)).toBeVisible()
+  const phoneMic = page.getByRole('button', { name: 'Say your phone number' })
+  await say(page, 'hello there')
+  await phoneMic.click()
+  await expect(page.getByText(/couldn’t hear a phone number/)).toBeVisible()
+  await say(page, 'one two three')
+  await phoneMic.click()
+  await expect(page.getByLabel('Phone number', { exact: true })).toHaveValue('123')
+  await expect(page.getByText(/doesn’t look like a mobile number/)).toBeVisible()
+  await say(page, '!not-allowed')
+  await nameMic.click()
+  await expect(page.getByText(/microphone is blocked/)).toBeVisible()
+  await say(page, '!network')
+  await nameMic.click()
+  await expect(page.getByText(/isn’t working in this browser/)).toBeVisible()
   // Each field has its own mic: what was said goes into that field only.
   await say(page, 'my name is Rahim Voice.')
   await page.getByRole('button', { name: 'Say your name' }).click()
@@ -5287,6 +5333,7 @@ test('voice: say your details at checkout (I4) and ask the assistant by voice (F
   await say(page, phone.split('').join(' '))
   await page.getByRole('button', { name: 'Say your phone number' }).click()
   await expect(page.getByLabel('Phone number', { exact: true })).toHaveValue(phone)
+  await expect(page.getByText(/doesn’t look like a mobile number|isn’t working/)).toHaveCount(0)
   // The address goes through the AI, which also picks out the area and district.
   await say(page, 'please refuse')
   await page.getByRole('button', { name: 'Say your address' }).click()
