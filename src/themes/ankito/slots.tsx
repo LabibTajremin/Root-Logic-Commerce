@@ -60,7 +60,7 @@ export const Hero: Slots['Hero'] = ({ store, title, sub, cta }) => (
 )
 
 export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) => (
-  <article className="rlc-card flex h-full flex-col overflow-hidden rounded-card bg-surface shadow-[0_10px_30px_-18px_rgb(34_56_28/0.45)]">
+  <article className="rlc-card relative flex h-full flex-col overflow-hidden rounded-card bg-surface shadow-[0_10px_30px_-18px_rgb(34_56_28/0.45)]">
     {/* Duplicate of the title link: hidden from AT and tab order to avoid a nameless link. */}
     <Link href={`/p/${product.slug}`} aria-hidden tabIndex={-1} className="relative block">
       <span className="rlc-media relative flex aspect-square items-center justify-center bg-soft font-heading text-5xl text-muted">
@@ -73,7 +73,10 @@ export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) =
       <ProductBadges badges={product.badges} className="absolute left-3 top-3" />
     </Link>
     <div className="flex flex-1 flex-col gap-2 p-4">
-      <Link href={`/p/${product.slug}`} className="font-semibold leading-snug">
+      <Link
+        href={`/p/${product.slug}`}
+        className="after:absolute after:inset-0 font-semibold leading-snug"
+      >
         {product.name}
       </Link>
       <CardRating rating={product.rating} />
@@ -83,7 +86,11 @@ export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) =
       </p>
       <div className="mt-auto">
         <StockLeft n={product.left} label={labels.left} />
-        {product.inStock ? action : <p className="text-sm text-muted">{labels.soldOut}</p>}
+        {product.inStock ? (
+          <div className="relative z-10">{action}</div>
+        ) : (
+          <p className="text-sm text-muted">{labels.soldOut}</p>
+        )}
       </div>
     </div>
   </article>

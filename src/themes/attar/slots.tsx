@@ -45,7 +45,7 @@ export const Hero: Slots['Hero'] = ({ title, sub, cta }) => (
 )
 
 export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) => (
-  <article className="rlc-card flex h-full flex-col border border-line bg-surface text-center">
+  <article className="rlc-card relative flex h-full flex-col border border-line bg-surface text-center">
     {/* Duplicate of the title link: hidden from AT and tab order to avoid a nameless link. */}
     <Link
       href={`/p/${product.slug}`}
@@ -63,7 +63,10 @@ export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) =
       <ProductBadges badges={product.badges} className="absolute left-0 top-3" />
     </Link>
     <div className="flex flex-1 flex-col gap-2 p-4">
-      <Link href={`/p/${product.slug}`} className="font-heading text-xl">
+      <Link
+        href={`/p/${product.slug}`}
+        className="after:absolute after:inset-0 font-heading text-xl"
+      >
         {product.name}
       </Link>
       <CardRating rating={product.rating} />
@@ -74,7 +77,7 @@ export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) =
       <div className="mt-auto">
         <StockLeft n={product.left} label={labels.left} />
         {product.inStock ? (
-          action
+          <div className="relative z-10">{action}</div>
         ) : (
           <p className="text-sm uppercase tracking-widest text-muted">{labels.soldOut}</p>
         )}
