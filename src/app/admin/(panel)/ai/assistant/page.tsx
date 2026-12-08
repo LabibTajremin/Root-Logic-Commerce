@@ -1,3 +1,4 @@
+import { voiceNotes } from '@/ui/voice-notes'
 import type { Metadata } from 'next'
 import { adminContext } from '../../context'
 import { Locked } from '../../locked'
@@ -21,6 +22,7 @@ export default async function AssistantPage() {
           speechLang: t('ai.speechLang'),
           speak: t('ai.speak'),
           listening: t('ai.listening'),
+          notes: voiceNotes(t),
           send: t('chat.send'),
           working: t('ai.write.working'),
           check: t('ai.assistant.check'),

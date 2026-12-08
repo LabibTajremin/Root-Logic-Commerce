@@ -1,13 +1,15 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 
 type Recognition = {
   lang: string
   interimResults: boolean
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
   onend: (() => void) | null
+  onerror: ((e: { error: string }) => void) | null
   start(): void
+  stop(): void
 }
 type SpeechWindow = {
   SpeechRecognition?: new () => Recognition
@@ -31,8 +33,13 @@ export const useSpeech = (lang: string, onText: (text: string) => void) => {
     () => false,
   )
   const [listening, setListening] = useState(false)
+  // Why it stopped without words: 'not-allowed' (mic blocked), 'no-speech', 'network'…
+  const [error, setError] = useState('')
+  // Held so the browser can't drop the session mid-sentence, and so a second tap stops it.
+  const live = useRef<Recognition>(null)
   const listen = () => {
     const r = new (engine()!)()
+    live.current = r
     r.lang = lang
     r.interimResults = false
     r.onresult = (e) =>
@@ -41,11 +48,14 @@ export const useSpeech = (lang: string, onText: (text: string) => void) => {
           .map((x) => x[0]!.transcript)
           .join(' '),
       )
+    r.onerror = (e) => setError(e.error)
     r.onend = () => setListening(false)
+    setError('')
     setListening(true)
     r.start()
   }
-  return { supported, listening, listen }
+  const stop = () => live.current!.stop()
+  return { supported, listening, error, listen, stop }
 }
 
 /** Sets a form field the way typing would, so React's onChange/onInput handlers run. */
