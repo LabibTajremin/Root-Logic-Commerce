@@ -37,7 +37,7 @@ export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) =
       href={`/p/${product.slug}`}
       aria-hidden
       tabIndex={-1}
-      className="relative block overflow-hidden rounded-card"
+      className="relative z-10 block overflow-hidden rounded-card"
     >
       <span className="rlc-media relative flex aspect-[4/5] items-center justify-center bg-soft font-heading text-5xl text-muted">
         {product.image ? (

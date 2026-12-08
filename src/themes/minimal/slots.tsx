@@ -120,7 +120,7 @@ export const Hero: Slots['Hero'] = ({ title, sub, cta }) => (
 export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) => (
   <article className="rlc-card relative flex flex-col overflow-hidden rounded-card border border-line bg-surface">
     {/* Duplicate of the title link: hidden from AT and tab order to avoid a nameless link. */}
-    <Link href={`/p/${product.slug}`} aria-hidden tabIndex={-1} className="relative block">
+    <Link href={`/p/${product.slug}`} aria-hidden tabIndex={-1} className="relative z-10 block">
       {/* Fixed 1:1 box: any upload size fits without shifting the layout. */}
       <span
         aria-hidden
