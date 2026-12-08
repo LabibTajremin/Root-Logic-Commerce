@@ -12,7 +12,12 @@ export const BrandImages = ({ brand, t }: { brand: Design['brand']; t: (k: strin
       {brandImageSlots.map((slot) => {
         const ref = brand[slot]
         return (
-          <li key={slot} className="flex flex-col gap-2" data-testid={`brand-${slot}`}>
+          <li
+            key={slot}
+            id={`brand-${slot}`}
+            className="flex scroll-mt-20 flex-col gap-2"
+            data-testid={`brand-${slot}`}
+          >
             <p className="font-semibold">{t(`brand.${slot}`)}</p>
             <p className="text-xs text-muted">{t(`brand.${slot}Hint`)}</p>
             {ref && (

@@ -56,7 +56,7 @@ export default async function ProductPage({ params }: Props) {
   } = await storefront()
   const { ProductGallery } = theme.slots
   const images = (await imagesOf([p])).get(p.id)!
-  const v = view(p, images)
+  const v = view(p, images, null)
   const base = await origin()
   const item = {
     id: p.id,
@@ -94,7 +94,7 @@ export default async function ProductPage({ params }: Props) {
     price: x.price,
   })
   const variants = (await catalog.listVariants(store.id, [p.id])).map((x) => {
-    const shown = view({ ...p, price: x.price, compareAtPrice: x.compareAtPrice }, images)
+    const shown = view({ ...p, price: x.price, compareAtPrice: x.compareAtPrice }, images, null)
     const label = variantLabel(p.options, x.options)
     return {
       options: x.options,

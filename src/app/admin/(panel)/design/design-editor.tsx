@@ -319,6 +319,13 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props)
             </Fragment>
           ))}
         </fieldset>
+        {/* The footer logo is uploaded with the other logos, at the top of this page. */}
+        <a
+          href="#brand-footerLogo"
+          className="min-h-11 content-center text-sm font-semibold underline"
+        >
+          {L.footerLogo}
+        </a>
         {select('footerStyle', L.footerStyle!, d.footer.style, footerStyles, (v) =>
           set('footer', { style: v as 'classic' }),
         )}

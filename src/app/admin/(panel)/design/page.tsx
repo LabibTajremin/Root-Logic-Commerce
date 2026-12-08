@@ -62,6 +62,7 @@ const KEYS = [
   'mnav_cart',
   'footer',
   'footerStyle',
+  'footerLogo',
   'footer_categories',
   'footer_help',
   'footer_payments',

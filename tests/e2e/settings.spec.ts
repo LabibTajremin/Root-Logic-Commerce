@@ -127,6 +127,10 @@ test('design editor previews live, warns on low contrast and publishes', async (
   await page.goto('/admin/design')
   await expect(page.getByRole('heading', { level: 1, name: 'Design' })).toBeVisible()
   await a11y('iframe') // the storefront inside the preview is checked on its own
+  // The footer settings point to where the footer logo is uploaded.
+  await page.getByRole('link', { name: /^Footer logo: upload it/ }).click()
+  await expect(page).toHaveURL(/#brand-footerLogo$/)
+  await expect(page.getByTestId('brand-footerLogo')).toBeInViewport()
   await page.locator('#color-accent').fill('#a8763e')
   await page.locator('#color-text').fill('#eeeeee')
   await alert(page, /Low contrast: text/)
@@ -1210,10 +1214,24 @@ test('home builder: new sections, order, category row count; trust strip and bud
   a11y,
 }) => {
   await signedIn(page)
+  // Category photo tiles: one category with a photographed product, one without a photo.
+  const id = uid()
+  const [shot, plain] = [`Tiles ${id}`, `Plain ${id}`]
+  for (const c of [shot, plain]) {
+    await page.goto('/admin/categories')
+    await page.getByLabel('Category name').fill(c)
+    await page.getByRole('button', { name: 'Add category' }).click()
+    await expect(page.getByRole('link', { name: c })).toBeVisible()
+    await createProduct(page, { name: `${c} item`, price: '100', stock: '3', category: c })
+  }
+  await editProduct(page, `${shot} item`)
+  await uploadPhoto(page)
+
   await page.goto('/admin/layouts')
   const row = (id: string) => page.getByTestId(`section-${id}`)
   await expect(row('trust-strip')).toContainText('Off')
   for (const id of [
+    'category-tiles',
     'category-rows',
     'brands',
     'budget-bands',
@@ -1253,6 +1271,13 @@ test('home builder: new sections, order, category row count; trust strip and bud
   await expect(page.getByRole('region', { name: 'Verified business' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Shop by budget' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Shop by brand' })).toBeVisible()
+  const tiles = page.getByRole('region', { name: 'Shop by category' })
+  await expect(tiles.getByRole('link', { name: `${shot} 1 items` })).toBeVisible()
+  await expect(tiles.getByRole('link', { name: `${shot} 1 items` }).locator('img')).toHaveCount(1)
+  await expect(tiles.getByRole('link', { name: `${plain} 1 items` }).locator('img')).toHaveCount(0)
+  await tiles.getByRole('link', { name: `${shot} 1 items` }).click()
+  await expect(page.getByRole('heading', { level: 1, name: shot })).toBeVisible()
+  await page.goto('/')
   const rows = page.locator('section[aria-labelledby^="row-"]')
   await expect(rows.first()).toBeVisible()
   expect(await rows.first().locator('.rlc-card').count()).toBeLessThanOrEqual(2)
@@ -1311,7 +1336,14 @@ test('home builder: new sections, order, category row count; trust strip and bud
   await page.getByRole('button', { name: 'Save' }).click()
   await saved(page)
   await page.goto('/admin/layouts')
-  for (const id of ['category-rows', 'brands', 'budget-bands', 'trust-strip', 'screenshot-reviews'])
+  for (const id of [
+    'category-tiles',
+    'category-rows',
+    'brands',
+    'budget-bands',
+    'trust-strip',
+    'screenshot-reviews',
+  ])
     await row(id).getByRole('button', { name: 'Turn off' }).click()
   await expect(row('trust-strip')).toContainText('Off')
 })

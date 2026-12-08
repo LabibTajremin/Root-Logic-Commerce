@@ -56,6 +56,15 @@ export const createReviews = ({ repo, lookup }: { repo: ReviewsRepo; lookup: Ord
       const reviews = await repo.list(storeId, { productId, status: 'approved' })
       return { reviews, summary: summarize(reviews.map((r) => r.rating)) }
     },
+    /** Product cards: approved-review summaries by product id (unrated products are absent). */
+    async ratings(storeId: string) {
+      const approved = await repo.list(storeId, { status: 'approved' })
+      const ratingsOf = (id: string) =>
+        approved.filter((r) => r.productId === id).map((r) => r.rating)
+      return new Map(
+        [...new Set(approved.map((r) => r.productId))].map((id) => [id, summarize(ratingsOf(id))!]),
+      )
+    },
     queue: (storeId: string, status?: ReviewStatus) => repo.list(storeId, { status }),
     /** A7 screenshot reviews: owner-uploaded chat screenshots, newest first. */
     screenshots: (storeId: string) => repo.listShots(storeId),

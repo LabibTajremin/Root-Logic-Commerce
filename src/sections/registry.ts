@@ -8,6 +8,8 @@ export const sectionSchemas = {
   'promo-banners': none,
   hero: none,
   'category-nav': none,
+  // Figma "Shop by category": a photo tile per top category, from its own products.
+  'category-tiles': none,
   'product-grid': none,
   // B5: one row per top category, `count` products each, with "Shop X →".
   'category-rows': z.object({ count: z.number().int().min(2).max(8).default(4) }).strict(),

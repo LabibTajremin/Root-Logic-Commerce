@@ -51,7 +51,11 @@ export const storefront = cache(async () => {
     for (const r of rows) by.get(r.productId)!.push(image(r.media))
     return by
   }
-  const view = (p: Product, images: ImageView[]): ProductView => {
+  const view = (
+    p: Product,
+    images: ImageView[],
+    rating: { average: number; count: number } | null,
+  ): ProductView => {
     const price = priceOf(p)
     // On sale, the usual price becomes the crossed-out one.
     const was = price < p.price ? (p.compareAtPrice ?? p.price) : p.compareAtPrice
@@ -69,6 +73,10 @@ export const storefront = cache(async () => {
       // A13: a pre-order product stays buyable at 0 stock.
       inStock: p.stock > 0 || (p.preOrder && active.has('preOrder')),
       image: images[0] ?? null,
+      rating: rating && {
+        ...rating,
+        label: t('reviews.summary', { avg: rating.average, n: rating.count }),
+      },
     }
   }
   const live = categories.filter((c) => !c.archived)

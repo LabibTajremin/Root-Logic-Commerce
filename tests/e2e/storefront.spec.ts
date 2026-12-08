@@ -745,6 +745,11 @@ test('reviews: a delivered order reviews its item, the owner approves and replie
 
   await page.goto(`/p/${slug(name)}`)
   await expect(page.getByTestId('rating')).toContainText('4 (1 reviews)')
+  // Its product card shows the stars too.
+  await page.goto(`/search?q=${encodeURIComponent(name)}`)
+  await expect(page.getByTestId('card-rating')).toContainText('★★★★☆')
+  await expect(page.getByTestId('card-rating')).toContainText('4 (1 reviews)')
+  await page.goto(`/p/${slug(name)}`)
   const reviews = page.getByRole('region', { name: 'Customer reviews' })
   await expect(reviews).toContainText('Fresh and well packed.')
   await expect(reviews).toContainText('Thank you, Rahima!')
