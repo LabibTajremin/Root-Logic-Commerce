@@ -10,7 +10,7 @@ describe('feature toggles (J5)', () => {
     const db = await createTestDb()
     const store = await seedStore(db)
     const plans = createPlans({ repo: createEntitlementsRepo(db), configured: [] })
-    const features = createFeatures({ repo: createFeaturesRepo(db), plans })
+    const features = createFeatures({ repo: createFeaturesRepo(db), plans, paidOn: false })
 
     expect(await features.isOn(store, 'coupons')).toBe(true)
     await features.setEnabled(store, 'coupons', false)

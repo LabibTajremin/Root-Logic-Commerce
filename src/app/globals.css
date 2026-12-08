@@ -105,6 +105,18 @@ dialog::backdrop {
   }
 }
 
+/* Background pattern: a fixed layer behind the page, tinted with the text color via a mask. */
+.rlc-pattern {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--color-text);
+  opacity: var(--pattern-opacity, 0);
+  -webkit-mask-image: var(--pattern, none);
+  mask-image: var(--pattern, none);
+}
+
 /* Design style switches (site_settings.design.style) — set as data-* on <html>. */
 [data-card='flat'] .rlc-card {
   border-color: transparent;
@@ -205,8 +217,9 @@ dialog::backdrop {
 
 /* B10: leave room above the phone bottom nav so it never covers content. */
 @media (width < 64rem) {
-  [data-bottom-nav='true'] {
-    padding-bottom: 4rem;
+  /* A transparent border paints the footer's own background under the nav, not the page's. */
+  [data-bottom-nav='true'] footer {
+    border-bottom: 4rem solid transparent;
   }
   /* One cart button per screen: on phones it lives in the bottom nav. */
   [data-bottom-nav='true'] .rlc-header-cart {
@@ -411,4 +424,31 @@ dialog::backdrop {
 }
 [data-admin-theme='dark'] [data-tone='danger'] {
   color: var(--color-danger);
+}
+
+/* The shopper's receipt prints alone: no shop frame, browser header/footer or empty second page. */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body:has(.rlc-receipt) :not(:has(.rlc-receipt), .rlc-receipt, .rlc-receipt *) {
+    display: none !important;
+  }
+  body:has(.rlc-receipt) :has(.rlc-receipt) {
+    display: block !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    max-width: none !important;
+  }
+  html:has(.rlc-receipt),
+  body:has(.rlc-receipt) {
+    background: #fff !important;
+  }
+  .rlc-receipt {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
 }

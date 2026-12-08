@@ -8,9 +8,10 @@ import { Reels } from './reels/reels'
 import { Countdown } from './countdown'
 import { sliderPosters } from './hero-posters'
 import { HeroSlider } from './hero-slider'
-import { Poster } from './poster'
+import { HeroPoster } from './poster'
 import { ProductGrid } from './product-grid'
 import { PromoBanners } from './promo-banners'
+import { ProductImage } from '@/ui/product-image'
 import { ScreenshotStrip } from './screenshot-strip'
 import { TrustStrip } from './trust-strip'
 import type { storefront } from './storefront'
@@ -85,7 +86,7 @@ const renderers: Record<SectionId, Render> = {
           <h1 className="sr-only">{store.name}</h1>
           <HeroSlider
             slides={posters.map((p, i) => (
-              <Poster key={p.id} d={p.data} priority={i === 0} />
+              <HeroPoster key={p.id} d={p.data} priority={i === 0} />
             ))}
             interval={design.heroSlider.interval}
             effect={design.heroSlider.effect}
@@ -121,6 +122,55 @@ const renderers: Record<SectionId, Render> = {
       <div className="mx-auto w-full max-w-6xl px-4">
         <CategoryNav categories={categories} allLabel={t('shop.all')} />
       </div>
+    )
+  },
+  'category-tiles': async ({ ctx: { catalog, store, allCategories, imagesOf, t } }) => {
+    const tiles = await Promise.all(
+      allCategories
+        .filter((c) => !c.parentId)
+        .map(async (c) => {
+          const products = await catalog.listProducts(store.id, {
+            status: 'active',
+            categoryId: c.id,
+          })
+          // The tile wears the first photo among the category's own products.
+          const image = [...(await imagesOf(products)).values()].flat()[0]
+          return { c, n: products.length, image }
+        }),
+    )
+    return (
+      <section aria-labelledby="tiles-title" className={`${wrap} has-[ul:empty]:hidden`}>
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="tiles-title" className="font-heading text-2xl">
+            {t('home.categories')}
+          </h2>
+          <Link href="/search" className="text-sm font-semibold underline">
+            {t('shop.all')} →
+          </Link>
+        </div>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {tiles
+            .filter((x) => x.n > 0)
+            .map(({ c, n, image }) => (
+              <li key={c.id}>
+                <Link href={`/c/${c.slug}`} className="group flex flex-col gap-2">
+                  <span className="relative block aspect-square overflow-hidden rounded-card bg-soft">
+                    {image && (
+                      <ProductImage
+                        image={image}
+                        sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw"
+                      />
+                    )}
+                  </span>
+                  <span className="text-center">
+                    <span className="block font-semibold group-hover:underline">{c.name}</span>
+                    <span className="block text-xs text-muted">{t('home.items', { n })}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+        </ul>
+      </section>
     )
   },
   'product-grid': async ({ ctx: { catalog, store, t } }) => (

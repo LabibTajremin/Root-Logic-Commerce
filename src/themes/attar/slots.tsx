@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { BrandLogo } from '@/ui/brand-logo'
-import { ProductBadges, StockLeft } from '@/ui/product-badges'
+import { CardRating, ProductBadges, StockLeft } from '@/ui/product-badges'
 import { ProductImage } from '@/ui/product-image'
 import type { Slots } from '../_contract'
 
@@ -66,6 +66,7 @@ export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) =
       <Link href={`/p/${product.slug}`} className="font-heading text-xl">
         {product.name}
       </Link>
+      <CardRating rating={product.rating} />
       <p className="text-sm tracking-widest">
         {product.price}
         {product.compareAt && <s className="ml-2 text-muted">{product.compareAt}</s>}

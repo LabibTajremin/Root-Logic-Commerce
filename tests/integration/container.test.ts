@@ -60,6 +60,7 @@ describe('container', () => {
       'expenses',
       'features',
       'fraud',
+      'geocoder',
       'guides',
       'insights',
       'knowledge',

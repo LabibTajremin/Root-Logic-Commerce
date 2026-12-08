@@ -20,16 +20,17 @@ export const AnnouncementBar = ({
   const body = (
     <div
       data-mode={a.mode}
-      className="rlc-announce relative h-9 flex-1 overflow-hidden text-center text-sm font-semibold"
+      className="rlc-announce relative h-10 flex-1 overflow-hidden text-center text-xs leading-tight font-semibold sm:h-9 sm:text-sm"
       style={{ '--n': n, '--rotate': `rlc-rotate-${n}` } as CSSProperties}
     >
       {a.messages.map((m, i) => (
         <p
           key={i}
           style={{ '--i': i } as CSSProperties}
-          className="absolute inset-0 content-center truncate px-10"
+          className="absolute inset-0 flex items-center justify-center px-10"
         >
-          {m}
+          {/* Two lines on phones instead of cutting the message off with "…". */}
+          <span className="line-clamp-2">{m}</span>
         </p>
       ))}
     </div>

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { passesAA, readableOn } from './contrast'
+import { patternIds, patternUrl } from './patterns'
 
 export const fontIds = [
   'inter',
@@ -16,7 +17,6 @@ export const fontIds = [
   'anek-bangla',
   'tiro-bangla',
 ] as const
-export const patternIds = Array.from({ length: 24 }, (_, i) => `p${String(i + 1).padStart(2, '0')}`)
 export const footerStyles = ['classic', 'centered', 'minimal'] as const
 export const cardShapes = ['theme', '1:1', '4:5', '3:4'] as const
 export const socialKinds = ['facebook', 'instagram', 'youtube', 'tiktok', 'whatsapp', 'x'] as const
@@ -228,7 +228,10 @@ export const toCssVars = (d: Design) => {
     // Bangla glyphs fall back to Hind Siliguri whatever Latin font is chosen.
     '--font-heading': `var(--font-${d.brand.nameFont}),var(--font-hind-siliguri),serif`,
     '--font-body': `var(--font-${d.brand.siteFont}),var(--font-hind-siliguri),sans-serif`,
-    '--pattern-opacity': String(d.background.patternOpacity / 100),
+    '--pattern': patternUrl(d.background.pattern),
+    // 'none' masks nothing (a solid layer), so the layer is hidden instead.
+    '--pattern-opacity':
+      d.background.pattern === 'none' ? '0' : String(d.background.patternOpacity / 100),
     '--header-opacity': String(d.header.opacity / 100),
     '--cols-mobile': String(d.grid.mobile),
     '--cols-desktop': String(d.grid.desktop),

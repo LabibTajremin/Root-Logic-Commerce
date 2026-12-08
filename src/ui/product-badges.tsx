@@ -1,4 +1,5 @@
 import type { CardBadge } from '@/modules/catalog'
+import type { ProductView } from '@/themes/_contract'
 
 /** A3 badges on a product card/page: "Save N%" then the owner's badge; themes pass the position. */
 export const ProductBadges = ({ badges, className }: { badges: CardBadge[]; className: string }) =>
@@ -20,4 +21,18 @@ export const ProductBadges = ({ badges, className }: { badges: CardBadge[]; clas
 export const StockLeft = ({ n, label }: { n: number | null; label: string }) =>
   n !== null && (
     <p className="rlc-stock-left text-xs font-semibold">{label.replace('{{n}}', String(n))}</p>
+  )
+
+/** Stars and review count on a product card — nothing until the product has approved reviews. */
+export const CardRating = ({ rating }: { rating: ProductView['rating'] }) =>
+  rating !== null && (
+    <p className="flex items-center gap-1 text-xs" data-testid="card-rating">
+      <span aria-hidden className="tracking-tight text-warning">
+        {'★'.repeat(Math.round(rating.average)) + '☆'.repeat(5 - Math.round(rating.average))}
+      </span>
+      <span aria-hidden className="text-muted">
+        {rating.average} ({rating.count})
+      </span>
+      <span className="sr-only">{rating.label}</span>
+    </p>
   )

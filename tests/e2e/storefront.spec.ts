@@ -745,6 +745,11 @@ test('reviews: a delivered order reviews its item, the owner approves and replie
 
   await page.goto(`/p/${slug(name)}`)
   await expect(page.getByTestId('rating')).toContainText('4 (1 reviews)')
+  // Its product card shows the stars too.
+  await page.goto(`/search?q=${encodeURIComponent(name)}`)
+  await expect(page.getByTestId('card-rating')).toContainText('★★★★☆')
+  await expect(page.getByTestId('card-rating')).toContainText('4 (1 reviews)')
+  await page.goto(`/p/${slug(name)}`)
   const reviews = page.getByRole('region', { name: 'Customer reviews' })
   await expect(reviews).toContainText('Fresh and well packed.')
   await expect(reviews).toContainText('Thank you, Rahima!')
@@ -1052,7 +1057,7 @@ test('share location: asked only on tap; a refusal is fine; the owner opens it i
   await page.getByRole('button', { name: 'Add to cart' }).click()
   await page.goto('/checkout')
   await fillCheckout(page)
-  const share = page.getByRole('button', { name: 'Share my location (optional)' })
+  const share = page.getByRole('button', { name: 'Use my location to fill the address' })
   await share.click()
   await expect(page.getByTestId('location')).toHaveText(
     'Couldn’t get your location — the address is enough.',
@@ -1060,7 +1065,22 @@ test('share location: asked only on tap; a refusal is fine; the owner opens it i
   await context.grantPermissions(['geolocation'])
   await context.setGeolocation({ latitude: 23.8103, longitude: 90.4125, accuracy: 30 })
   await share.click()
-  await expect(page.getByTestId('location')).toHaveText('Location added (within 30 m).')
+  // A rough fix: it keeps listening for a sharper one, then settles for the best it got.
+  await expect(page.getByTestId('location')).toHaveText(/^Finding your exact location/)
+  // The spot's district, thana and street fill the form (GEOCODE_TRANSPORT=log: a Dhanmondi street).
+  await expect(page.getByTestId('location')).toHaveText(
+    'Location added (within 30 m) — address filled in, please check it.',
+    { timeout: 15_000 },
+  )
+  // A sharp GPS fix is taken straight away.
+  await context.setGeolocation({ latitude: 23.8103, longitude: 90.4125, accuracy: 8 })
+  await share.click()
+  await expect(page.getByTestId('location')).toHaveText(
+    'Location added (within 8 m) — address filled in, please check it.',
+  )
+  await expect(page.getByLabel('District')).toHaveValue('Dhaka')
+  await expect(page.locator('#area')).toHaveValue('Dhanmondi')
+  await expect(page.locator('#address')).toHaveValue('12 Road 5, Jigatola')
   await a11y()
   const no = await placeOrder(page)
   await page.goto(`/admin/orders?q=${no}`)
@@ -1070,7 +1090,7 @@ test('share location: asked only on tap; a refusal is fine; the owner opens it i
     'https://www.google.com/maps?q=23.8103,90.4125',
   )
   await expect(page.getByTestId('order-location')).toHaveText(
-    'Open the shared location in Maps (±30 m)',
+    'Open the shared location in Maps (±8 m)',
   )
   await page.getByRole('button', { name: 'Cancel order' }).click()
   await expect(page.getByTestId('order-events')).toContainText('Cancelled')

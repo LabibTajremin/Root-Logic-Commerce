@@ -20,7 +20,7 @@ export const ProductGrid = async ({
   /** A11 grid toggle: products per row on wide screens, over the design setting. */
   cols?: number | null
 }) => {
-  const { theme, design, view, imagesOf, t } = await storefront()
+  const { theme, design, view, imagesOf, reviews, store, t } = await storefront()
   const { ProductCard, EmptyState } = theme.slots
   if (products.length === 0)
     return (
@@ -35,7 +35,7 @@ export const ProductGrid = async ({
         }
       />
     )
-  const images = await imagesOf(products)
+  const [images, ratings] = await Promise.all([imagesOf(products), reviews.ratings(store.id)])
   const show = design.productCard
   return (
     <ul
@@ -46,7 +46,7 @@ export const ProductGrid = async ({
       {products.map((p) => (
         <li key={p.id}>
           <ProductCard
-            product={cardView(view(p, images.get(p.id)!), show)}
+            product={cardView(view(p, images.get(p.id)!, ratings.get(p.id) ?? null), show)}
             labels={{ soldOut: t('shop.soldOut'), left: t('shop.left') }}
             action={
               show.button &&

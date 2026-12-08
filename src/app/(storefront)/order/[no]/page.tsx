@@ -1,19 +1,31 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { notFound } from 'next/navigation'
-import { lineName } from '@/modules/orders'
 import { textOr } from '@/modules/site-settings'
 import { PLACED_COOKIE, readPreview } from '@/server/preview'
 import { runtime } from '@/server/runtime'
+import { normalizeHost } from '@/server/tenant'
 import { PrintButton } from '@/ui/print-button'
 import { purchaseEventId, trackingPlan } from '@/modules/tracking'
 import { TrackOnView } from '../../ga'
 import { storefront } from '../../storefront'
 import { TrustStrip } from '../../trust-strip'
 import { payDue } from './actions'
+import { Receipt } from './receipt'
 
-export const metadata: Metadata = { robots: { index: false } }
+export const generateMetadata = async ({
+  params,
+}: {
+  params: Promise<{ no: string }>
+}): Promise<Metadata> => {
+  const [{ no }, { t, store }] = await Promise.all([params, storefront()])
+  // Also the file name a browser suggests for "Save as PDF".
+  return {
+    title: { absolute: t('receipt.docTitle', { no, shop: store.name }) },
+    robots: { index: false },
+  }
+}
 
 const button =
   'inline-flex min-h-11 items-center rounded-control border border-line px-6 font-semibold'
@@ -31,11 +43,9 @@ export default async function OrderPlaced({
 }) {
   const [{ no }, { paid }] = await Promise.all([params, searchParams])
   if (!/^\d{1,9}$/.test(no)) notFound()
-  const [{ t, business, orders, store, money }, { config, container }, jar] = await Promise.all([
-    storefront(),
-    runtime(),
-    cookies(),
-  ])
+  const [{ t, business, orders, store, money }, { config, container }, jar, head] =
+    await Promise.all([storefront(), runtime(), cookies(), headers()])
+  const host = normalizeHost(head.get('host'))
   const ty = business.thankYou
   const [placedNo, phone] = (
     readPreview(config.authSecret, store.id, jar.get(PLACED_COOKIE)?.value) ?? ''
@@ -95,31 +105,23 @@ export default async function OrderPlaced({
         </form>
       )}
       {order && (
-        <div
-          className="flex w-full flex-col gap-2 rounded-card border border-line bg-surface p-5 text-start text-sm"
-          data-testid="placed-order"
-        >
-          <ul className="flex flex-col gap-1">
-            {order.items.map((i) => (
-              <li key={lineName(i)} className="flex justify-between gap-3">
-                <span>
-                  {lineName(i)} × {i.quantity}
-                </span>
-                <span>{money(i.unitPrice * i.quantity)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="flex justify-between border-t border-line pt-2 font-semibold">
-            <span>{t('success.total')}</span>
-            <span>{money(order.total)}</span>
-          </p>
-          <p className="text-muted">
-            {order.shipName} · {order.shipAddress}, {order.shipArea}, {order.shipDistrict}
-          </p>
+        <>
+          <Receipt
+            o={order}
+            t={t}
+            money={money}
+            shop={{
+              name: store.name,
+              logo: store.logo,
+              phone: business.contact.phone,
+              address: business.contact.address,
+              site: host,
+            }}
+          />
           <div hidden={!ty.invoice} className="print:hidden">
             <PrintButton label={t('success.print')} />
           </div>
-        </div>
+        </>
       )}
       <div className="flex flex-wrap justify-center gap-2 print:hidden">
         <Link

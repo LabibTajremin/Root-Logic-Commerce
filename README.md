@@ -23,6 +23,7 @@ admin panel in English or বাংলা. Customers pay cash on delivery.
   review reminders, affiliates; auto-calling to confirm orders; office (attendance, requests,
   payroll); backups; design editor, pages, texts; activity log with undo; video guides.
 - **Plans:** Root Logic Lab grants premium modules per shop; the owner switches them on in Features.
+  `UNLOCK_ALL_FEATURES=ON` unlocks and shows every premium module on that deploy (for demos); `OFF` is the default.
 - **Quality:** TDD, 100% merged coverage (unit + integration + browser + server), zero console
   errors and zero axe violations in e2e, Lighthouse ≥ 95 on mobile. `pnpm verify` is the gate.
 
@@ -78,9 +79,11 @@ Neon Object Storage works as the S3 store (`S3_ENDPOINT` = the branch storage en
 ### Demo shop
 
 `SEED_DEMO=attar-aloy` makes the build fill an empty shop (`pnpm db:seed`, `scripts/seed-demo.ts`):
-the Attar Aloy theme, 14 attars, body sprays and gift boxes with pictures, a month of orders in every
-status, approved reviews, policy pages and the coupon `ALOY10`. It does nothing once the shop has
-products. Product pictures are rendered in-house (`scripts/demo/attar-aloy/render.ts`).
+the Attar Aloy theme, 14 attars, body sprays and gift boxes with photos, a month of orders in every
+status, approved reviews, policy pages and the coupon `ALOY10`. Every build with `SEED_DEMO` also
+grants every premium module and switches it on, with content for each: reels, a combo, a flash sale,
+blog posts, a popup, a landing page (`/offer/oud-al-layl`), gift cards and reward points. Each part is
+added once. Photos and videos are free stock from [Pexels](https://www.pexels.com/license/).
 
 ## Services and keys
 

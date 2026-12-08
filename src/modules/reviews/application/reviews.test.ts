@@ -105,6 +105,8 @@ describe('reviews (A7)', () => {
     ])
     await r.reply('s', a.id, '  ')
     expect((await r.forProduct('s', 'p1')).reviews[0]!.reply).toBeNull()
+    // Product cards: one summary per product with approved reviews; pending ones don't count.
+    expect(Object.fromEntries(await r.ratings('s'))).toEqual({ p1: { count: 1, average: 5 } })
     expect((await r.queue('s', 'pending')).length).toBe(1)
     await expect(r.moderate('s', 'nope', 'rejected')).rejects.toThrow('review.not_found')
     await expect(r.moderate('s', a.id, 'evil' as 'approved')).rejects.toThrow('validation')

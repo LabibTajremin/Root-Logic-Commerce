@@ -35,6 +35,8 @@ export type ProductView = {
   /** A4: units left when low (null = don't show). */
   left: number | null
   image: ImageView | null
+  /** Approved-review average; `label` reads it out ("4.8 (214 reviews)"). Null = no reviews yet. */
+  rating: { average: number; count: number; label: string } | null
 }
 
 export type Slots = {

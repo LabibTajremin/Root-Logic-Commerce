@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { entitlementIds } from '@/modules/plans'
 import { ConfigError, defineStoreConfig, loadConfig } from './config'
 
 const env = {
@@ -64,6 +65,19 @@ describe('loadConfig', () => {
       secretAccessKey: 'SK',
     })
     expect(c.entitlements).toEqual(['removeBranding'])
+    expect(c.unlockAll).toBe(false)
+  })
+
+  it('UNLOCK_ALL_FEATURES=ON unlocks every premium module; OFF keeps the granted ones', () => {
+    const on = loadConfig({ ...env, UNLOCK_ALL_FEATURES: 'ON' }, file)
+    expect(on.unlockAll).toBe(true)
+    expect(on.entitlements).toEqual([...entitlementIds])
+    const off = loadConfig(
+      { ...env, UNLOCK_ALL_FEATURES: 'OFF' },
+      { ...file, entitlements: ['reels'] },
+    )
+    expect(off).toMatchObject({ unlockAll: false, entitlements: ['reels'] })
+    expect(() => loadConfig({ ...env, UNLOCK_ALL_FEATURES: 'on' }, file)).toThrow(ConfigError)
   })
 
   it('needs every S3 setting when the driver is s3', () => {

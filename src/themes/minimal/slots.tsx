@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { BrandLogo } from '@/ui/brand-logo'
-import { ProductBadges, StockLeft } from '@/ui/product-badges'
+import { CardRating, ProductBadges, StockLeft } from '@/ui/product-badges'
 import { Gallery } from '@/ui/gallery'
 import { ProductImage } from '@/ui/product-image'
 import type { Slots } from '../_contract'
@@ -138,6 +138,7 @@ export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) =
       <Link href={`/p/${product.slug}`} className="font-semibold leading-snug">
         {product.name}
       </Link>
+      <CardRating rating={product.rating} />
       <p className="flex items-baseline gap-2">
         <span className="font-semibold">{product.price}</span>
         {product.compareAt && <s className="text-sm text-muted">{product.compareAt}</s>}
@@ -169,7 +170,11 @@ export const ProductGallery: Slots['ProductGallery'] = ({ name, images, labels }
   )
 
 export const CategoryNav: Slots['CategoryNav'] = ({ categories, active, allLabel }) => (
-  <nav aria-label={allLabel} className="-mx-4 flex gap-2 overflow-x-auto px-4">
+  // The fading edge tells phone shoppers the row scrolls; the end padding lets the last chip clear it.
+  <nav
+    aria-label={allLabel}
+    className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pe-12 [mask-image:linear-gradient(to_right,#000_80%,transparent)] md:pe-4 md:[mask-image:none]"
+  >
     {[{ name: allLabel, slug: '' }, ...categories].map((c) => (
       <Link
         key={c.slug}

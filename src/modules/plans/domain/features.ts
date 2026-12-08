@@ -77,12 +77,14 @@ export type FeatureState = {
   active: boolean
 }
 
+/** `paidOn`: paid modules start switched on too (everything unlocked by the deploy). */
 export const featureView = (
   stored: ReadonlyMap<string, boolean>,
   owned: ReadonlySet<string>,
+  paidOn = false,
 ): FeatureState[] =>
   featureCatalog.map((f) => {
-    const enabled = stored.get(f.id) ?? !f.paid
+    const enabled = stored.get(f.id) ?? (paidOn || !f.paid)
     const locked = f.paid && !owned.has(f.id)
     return { id: f.id, group: f.group, paid: f.paid, enabled, locked, active: enabled && !locked }
   })

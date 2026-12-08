@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { brandImages, toCssVars } from '@/modules/site-settings'
 import { themeCss } from '@/themes'
+import { Icon } from '@/ui/icon'
 import { LangToggle } from '@/ui/lang-toggle'
 import { trackingPlan } from '@/modules/tracking'
 import type { Business } from '@/modules/site-settings'
@@ -134,6 +135,7 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
       className="flex min-h-dvh flex-col"
     >
       <style>{themeCss(theme, d.mode.base) + toCssVars(d)}</style>
+      <div aria-hidden className="rlc-pattern" />
       {preview && (
         <div
           role="status"
@@ -167,11 +169,27 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
                 <Link
                   href="/flash-sale"
                   data-testid="flash-button"
-                  className="inline-flex min-h-11 items-center rounded-control bg-danger px-3 text-sm font-semibold text-white"
+                  className="inline-flex min-h-11 shrink-0 items-center rounded-control bg-danger px-2.5 text-xs font-semibold whitespace-nowrap text-white sm:px-3 sm:text-sm"
                 >
                   {t('flash.button')}
                 </Link>
               )}
+              {/* Wide screens get a search box in the header; phones search from the bottom nav. */}
+              <form
+                role="search"
+                aria-label={t('shop.searchPlaceholder')}
+                action="/search"
+                className="hidden h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm text-text lg:flex"
+              >
+                <Icon name="search" size={16} />
+                <input
+                  type="search"
+                  name="q"
+                  aria-label={t('shop.search')}
+                  placeholder={t('shop.searchPlaceholder')}
+                  className="w-44 bg-transparent outline-none placeholder:text-muted"
+                />
+              </form>
               {business.language.switcher && <LangToggle locale={locale} />}
               {on('wishlist') && <WishlistLink label={t('wishlist.title')} />}
               <span className="rlc-header-cart">

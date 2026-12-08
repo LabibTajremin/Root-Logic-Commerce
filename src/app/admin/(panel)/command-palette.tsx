@@ -3,9 +3,13 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { Icon } from '@/ui/icon'
+import { SearchInput } from '@/ui/search-input'
 import { adminSearch, type SearchHit } from './search-actions'
 
-type Labels = Record<'open' | 'placeholder' | 'menus' | 'orders' | 'products' | 'none', string>
+type Labels = Record<
+  'open' | 'placeholder' | 'menus' | 'orders' | 'products' | 'none' | 'clear',
+  string
+>
 
 /** ⌘K / Ctrl+K: jump to any screen, order or product. */
 export const CommandPalette = ({ menu, labels }: { menu: SearchHit[]; labels: Labels }) => {
@@ -44,24 +48,31 @@ export const CommandPalette = ({ menu, labels }: { menu: SearchHit[]; labels: La
       <button
         type="button"
         onClick={open}
-        className="flex min-h-10 flex-1 items-center gap-2 rounded-control bg-soft px-3 text-sm text-muted md:max-w-sm"
+        className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-control bg-soft py-1 pr-1 pl-3 text-sm text-muted md:max-w-sm"
       >
-        <Icon name="search" size={16} />
-        <span className="flex-1 text-left">{labels.open}</span>
-        <kbd className="hidden rounded border border-line px-1.5 text-xs md:inline">⌘K</kbd>
+        <span className="min-w-0 flex-1 truncate text-left">{labels.open}</span>
+        {/* Looks like the field's search button; the whole bar opens the palette. */}
+        <span
+          aria-hidden
+          className="flex size-8 shrink-0 items-center justify-center rounded-control bg-button text-button-text"
+        >
+          <Icon name="search" size={16} />
+        </span>
       </button>
       <dialog
         ref={dialog}
         aria-label={labels.open}
         className="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-card bg-surface p-0 text-text shadow-xl backdrop:bg-black/40"
       >
-        <input
+        <SearchInput
           autoFocus
           value={q}
-          onChange={(e) => search(e.target.value)}
+          onValueChange={search}
+          clearLabel={labels.clear}
           placeholder={labels.placeholder}
           aria-label={labels.placeholder}
-          className="min-h-12 w-full border-b border-line bg-transparent px-4 text-base outline-none"
+          wrapperClassName="border-b border-line"
+          className="min-h-12 bg-transparent text-base outline-none"
         />
         <div className="max-h-[60vh] overflow-y-auto p-2">
           {groups.every(([, hits]) => hits.length === 0) && (

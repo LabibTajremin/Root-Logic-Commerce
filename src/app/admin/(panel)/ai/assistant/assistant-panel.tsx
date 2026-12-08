@@ -1,10 +1,9 @@
 'use client'
 
-import { SpeakInto } from './speak-into'
-
 import { useState, useTransition, type FormEvent } from 'react'
 import type { AssistantTable, Proposal } from '@/modules/ai'
 import { ActionForm } from '@/ui/action-form'
+import { SpeakInto } from '@/ui/speak-into'
 import { askAssistant, cancelAiAction, confirmAiAction } from './actions'
 
 type Turn = {

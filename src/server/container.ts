@@ -58,6 +58,7 @@ import { createScriptedChat } from '@/infrastructure/ai/scripted-chat'
 import { createAnthropicText } from '@/infrastructure/ai/anthropic-text'
 import { createScriptedText } from '@/infrastructure/ai/scripted-text'
 import { createScriptedVoice } from '@/infrastructure/ai/scripted-voice'
+import { createNominatim, createScriptedGeocoder } from '@/infrastructure/geo/nominatim'
 import { createScriptedAssistant } from '@/infrastructure/ai/scripted-assistant'
 import { createAiActionsRepo } from '@/infrastructure/db/repositories/ai-actions-repo'
 import { createAdminLookups } from './admin-lookups'
@@ -127,8 +128,10 @@ type Deps = {
   config: Pick<
     AppConfig,
     | 'entitlements'
+    | 'unlockAll'
     | 'aiBudgetUsd'
     | 'aiTransport'
+    | 'geocodeTransport'
     | 'backupDir'
     | 'backupTransport'
     | 'databaseUrl'
@@ -171,7 +174,11 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
   const orders = createOrders({ repo: createOrdersRepo(db), bus, coupons, fraud })
   const secrets = createSecretBox(config.settingsKey)
   const plans = createPlans({ repo: createEntitlementsRepo(db), configured: config.entitlements })
-  const features = createFeatures({ repo: createFeaturesRepo(db), plans })
+  const features = createFeatures({
+    repo: createFeaturesRepo(db),
+    plans,
+    paidOn: config.unlockAll,
+  })
   const aiUsage = createAiUsage({
     repo: createAiUsageRepo(db),
     // A module the owner switched off is as closed as one never bought (J5).
@@ -509,6 +516,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
       clean: cleanPhoto,
       costUsd: config.aiImageCostUsd,
     }),
+    geocoder: config.geocodeTransport === 'log' ? createScriptedGeocoder() : createNominatim(fetch),
     voice: createVoiceOrder({
       model:
         config.aiTransport === 'log'

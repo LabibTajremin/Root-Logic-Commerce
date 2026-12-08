@@ -17,6 +17,7 @@ export default async function WishlistPage() {
           empty: t('wishlist.empty'),
           toCart: t('wishlist.toCart'),
           remove: t('shop.remove'),
+          browse: t('shop.all'),
         }}
         moneyFormat={moneyFormat}
       />

@@ -39,9 +39,9 @@ export const HeroSlider = ({
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="rlc-slider relative mx-auto w-full max-w-6xl overflow-hidden px-4"
+      className="rlc-slider relative mx-auto w-full max-w-7xl overflow-hidden px-4 pt-3 md:pt-4 lg:px-8"
     >
-      <div className="relative aspect-[4/5] overflow-hidden rounded-card md:aspect-[3/1]">
+      <div className="relative h-[34rem] overflow-hidden rounded-card md:h-[36rem] lg:h-[40rem]">
         {slides.map((s, i) => (
           <div
             key={i}

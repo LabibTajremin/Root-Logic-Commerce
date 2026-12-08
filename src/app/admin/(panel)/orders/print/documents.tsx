@@ -1,6 +1,6 @@
 import { lineName, type OrderDetail } from '@/modules/orders'
 import { Barcode } from '@/ui/barcode'
-import { BrandLogo } from '@/ui/brand-logo'
+import { BrandLogo, ShopMonogram } from '@/ui/brand-logo'
 
 export const invoiceDesigns = ['classic', 'compact', 'bold'] as const
 export type InvoiceDesign = (typeof invoiceDesigns)[number]
@@ -27,7 +27,7 @@ type Doc = {
 const Head = ({ o, shop, design, title }: Doc & { title: string }) => (
   <header className={`flex items-start justify-between gap-3 ${LOOK[design].head}`}>
     <div className="flex items-center gap-3">
-      <BrandLogo src={shop.logo} fallback={null} />
+      <BrandLogo src={shop.logo} fallback={<ShopMonogram name={shop.name} />} />
       <div>
         <p className="font-heading text-xl">{shop.name}</p>
         <p className="text-xs">{[shop.phone, shop.address].filter(Boolean).join(' · ')}</p>

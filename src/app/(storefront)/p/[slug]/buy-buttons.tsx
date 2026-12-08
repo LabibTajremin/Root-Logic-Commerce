@@ -68,7 +68,7 @@ export const QtyBuy = ({
   const step = (d: number) => setQty(Math.max(1, Math.min(max, qty + d)))
   const btn = 'size-11 rounded-control border border-line text-lg'
   return (
-    <div className="flex flex-col gap-2 sm:max-w-sm">
+    <div className="flex flex-col gap-2">
       <div role="group" aria-label={qtyLabel} className="flex items-center gap-2">
         <button type="button" aria-label="−" onClick={() => step(-1)} className={btn}>
           −

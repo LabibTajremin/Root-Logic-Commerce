@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Badge, Card } from '@/ui/primitives'
+import { SearchInput } from '@/ui/search-input'
 import { dayOrDash, percentOrDash } from '@/modules/customers'
 import { adminContext } from '../context'
 import { PageTitle } from '../page-title'
@@ -26,7 +27,12 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
       <form className="flex flex-wrap items-end gap-2" role="search">
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {t('crm.search')}
-          <input name="q" type="search" defaultValue={q} className={`${field} font-normal`} />
+          <SearchInput
+            name="q"
+            defaultValue={q}
+            clearLabel={t('common.clearSearch')}
+            className={`${field} font-normal`}
+          />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {t('crm.tag')}

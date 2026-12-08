@@ -89,6 +89,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
               orders: t('nav.orders'),
               products: t('nav.products'),
               none: t('search.none'),
+              clear: t('common.clearSearch'),
             }}
           />
           <Bell

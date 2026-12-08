@@ -127,6 +127,10 @@ test('design editor previews live, warns on low contrast and publishes', async (
   await page.goto('/admin/design')
   await expect(page.getByRole('heading', { level: 1, name: 'Design' })).toBeVisible()
   await a11y('iframe') // the storefront inside the preview is checked on its own
+  // The footer settings point to where the footer logo is uploaded.
+  await page.getByRole('link', { name: /^Footer logo: upload it/ }).click()
+  await expect(page).toHaveURL(/#brand-footerLogo$/)
+  await expect(page.getByTestId('brand-footerLogo')).toBeInViewport()
   await page.locator('#color-accent').fill('#a8763e')
   await page.locator('#color-text').fill('#eeeeee')
   await alert(page, /Low contrast: text/)
@@ -145,7 +149,7 @@ test('design editor previews live, warns on low contrast and publishes', async (
   await page.getByLabel(/^Warm/).fill('30')
   await page.getByLabel(/^Dark background/).fill('100')
   await page.getByLabel('Let visitors switch light/dark').check()
-  await page.getByLabel('Background pattern').selectOption('p07')
+  await page.getByRole('radio', { name: 'Triangles' }).check()
   await page.getByLabel('Pattern opacity').fill('30')
   await page.getByLabel('Header opacity').fill('90')
   await page.getByLabel('Sticky header').uncheck()
@@ -160,6 +164,12 @@ test('design editor previews live, warns on low contrast and publishes', async (
   await expect
     .poll(() => preview.locator('#rlc-preview').evaluate((e) => e.textContent))
     .toMatch(/--color-accent:#A8763E/)
+  // The preview really repaints: its rules beat the page's own (later) <style>.
+  const live = (sel: string, prop: string) =>
+    preview.locator(sel).evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop)
+  await expect.poll(() => live('html', '--color-accent')).toBe('#A8763E')
+  await expect.poll(() => live('.rlc-pattern', 'opacity')).toBe('0.3')
+  await expect.poll(() => live('.rlc-pattern', 'mask-image')).toContain('data:image/svg+xml')
   await page.getByLabel('Footer style').selectOption('centered')
   for (const l of ['categories', 'help links and pages', 'payment methods'])
     await page.getByLabel(`Footer: show ${l}`).uncheck()
@@ -547,6 +557,20 @@ test('activity log: a design change is logged with who and where, filtered, and 
   await page.getByRole('button', { name: 'Apply' }).click()
   await page.waitForURL(/q=design/)
   await expect(page.getByTestId('activity-row').first()).toContainText('Design changed')
+  // ✕ empties the search and re-runs the filter without it. The re-run is a full form
+  // navigation, which drops this page's browser coverage: answer it 204 (the page stays),
+  // then open the same URL with goto, which saves coverage first.
+  const cleared = (u: URL) => u.pathname === '/admin/activity' && u.searchParams.get('q') === ''
+  await page.route(cleared, (r) => r.fulfill({ status: 204 }), { times: 1 })
+  const rerun = page.waitForRequest((r) => cleared(new URL(r.url())))
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await page.goto((await rerun).url())
+  await page.waitForURL((u) => u.searchParams.get('q') === '')
+  // Clearing text that was never applied just empties the box; the page stays put.
+  await page.getByLabel('Search', { exact: true }).fill('draft')
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(page.getByLabel('Search', { exact: true })).toHaveValue('')
+  await expect(page).not.toHaveURL(/q=draft/)
   await chips.getByRole('link', { name: /^All/ }).click()
   await page.waitForURL((u) => !u.searchParams.has('action'))
 
@@ -1190,10 +1214,24 @@ test('home builder: new sections, order, category row count; trust strip and bud
   a11y,
 }) => {
   await signedIn(page)
+  // Category photo tiles: one category with a photographed product, one without a photo.
+  const id = uid()
+  const [shot, plain] = [`Tiles ${id}`, `Plain ${id}`]
+  for (const c of [shot, plain]) {
+    await page.goto('/admin/categories')
+    await page.getByLabel('Category name').fill(c)
+    await page.getByRole('button', { name: 'Add category' }).click()
+    await expect(page.getByRole('link', { name: c })).toBeVisible()
+    await createProduct(page, { name: `${c} item`, price: '100', stock: '3', category: c })
+  }
+  await editProduct(page, `${shot} item`)
+  await uploadPhoto(page)
+
   await page.goto('/admin/layouts')
   const row = (id: string) => page.getByTestId(`section-${id}`)
   await expect(row('trust-strip')).toContainText('Off')
   for (const id of [
+    'category-tiles',
     'category-rows',
     'brands',
     'budget-bands',
@@ -1233,6 +1271,13 @@ test('home builder: new sections, order, category row count; trust strip and bud
   await expect(page.getByRole('region', { name: 'Verified business' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Shop by budget' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Shop by brand' })).toBeVisible()
+  const tiles = page.getByRole('region', { name: 'Shop by category' })
+  await expect(tiles.getByRole('link', { name: `${shot} 1 items` })).toBeVisible()
+  await expect(tiles.getByRole('link', { name: `${shot} 1 items` }).locator('img')).toHaveCount(1)
+  await expect(tiles.getByRole('link', { name: `${plain} 1 items` }).locator('img')).toHaveCount(0)
+  await tiles.getByRole('link', { name: `${shot} 1 items` }).click()
+  await expect(page.getByRole('heading', { level: 1, name: shot })).toBeVisible()
+  await page.goto('/')
   const rows = page.locator('section[aria-labelledby^="row-"]')
   await expect(rows.first()).toBeVisible()
   expect(await rows.first().locator('.rlc-card').count()).toBeLessThanOrEqual(2)
@@ -1291,7 +1336,14 @@ test('home builder: new sections, order, category row count; trust strip and bud
   await page.getByRole('button', { name: 'Save' }).click()
   await saved(page)
   await page.goto('/admin/layouts')
-  for (const id of ['category-rows', 'brands', 'budget-bands', 'trust-strip', 'screenshot-reviews'])
+  for (const id of [
+    'category-tiles',
+    'category-rows',
+    'brands',
+    'budget-bands',
+    'trust-strip',
+    'screenshot-reviews',
+  ])
     await row(id).getByRole('button', { name: 'Turn off' }).click()
   await expect(row('trust-strip')).toContainText('Off')
 })
@@ -1436,7 +1488,15 @@ test('coupons: percent, fixed and automatic free delivery; checkout code box, or
   await expect(total).toHaveText('৳500')
   await page.getByLabel('Have a code?').fill('nope')
   await apply.click()
-  await expect(page.getByRole('alert').filter({ hasText: 'That code doesn’t work' })).toBeVisible()
+  const bad = page.getByRole('alert').filter({ hasText: 'That code doesn’t work' })
+  await expect(bad).toBeVisible()
+  // Emptying the box clears the stale error; Enter in it checks the code, never places the order.
+  await page.getByLabel('Have a code?').fill('')
+  await expect(bad).toHaveCount(0)
+  await page.getByLabel('Have a code?').pressSequentially('nope')
+  await page.getByLabel('Have a code?').press('Enter')
+  await expect(bad).toBeVisible()
+  await expect(page).toHaveURL(/\/checkout$/)
   await fillCheckout(page, '01633' + String(Date.now()).slice(-6))
   await page.getByLabel('Have a code?').fill(`save10-${id}`)
   await apply.click()
@@ -1627,7 +1687,12 @@ test('thank-you page: owner texts, colour and buttons; the placing browser sees 
   const no = (await page.getByTestId('order-no').textContent())!.replace('#', '')
   await expect(page.getByRole('heading', { name: 'Shukria!' })).toBeVisible()
   await expect(page.getByTestId('thanks-message')).toHaveText('We pack every order by hand.')
-  await expect(page.getByTestId('placed-order')).toContainText(`${name} × 1`)
+  // The order card is the shopper's invoice and money receipt.
+  const receipt = page.getByTestId('placed-order')
+  await expect(receipt).toContainText('Invoice & money receipt')
+  await expect(receipt.getByRole('row').filter({ hasText: name })).toContainText('1৳250৳250')
+  await expect(receipt.getByText('Due on delivery')).toBeVisible()
+  await expect(page).toHaveTitle(/^Invoice #\d+ · \S/)
   await expect(page.getByTestId('placed-order')).toContainText('Rahim Uddin')
   await expect(page.getByRole('link', { name: 'Back to the shop' })).toBeHidden()
   await expect(page.getByRole('link', { name: 'Confirm on WhatsApp' })).toHaveAttribute(
@@ -2536,7 +2601,8 @@ test('landing pages: build from a product, edit blocks, packs and inline order, 
   await expect(page.getByRole('heading', { level: 1, name: attar })).toBeVisible()
   await expect(page.locator('[data-landing="night"]')).toBeVisible()
   await expect(page.locator('header').first()).toBeHidden()
-  await expect(page.getByRole('timer')).toContainText(/Offer ends in \d+:\d\d:\d\d/)
+  // 2030 is days away: "Offer ends in 1120d 04:12:09".
+  await expect(page.getByRole('timer')).toContainText(/Offer ends in \d+d \d\d:\d\d:\d\d/)
   await expect(page.getByRole('button', { name: 'Play video' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'All you get' })).toBeVisible()
   await page.getByText('How long does delivery take?').click()
@@ -2930,22 +2996,19 @@ test('reels: link and upload sources, cover rules, order, cover-flow carousel, o
   await page.goto('/')
   const reels = page.getByRole('region', { name: 'Watch & shop' })
   await expect(reels.getByRole('button', { name: /^Play reel/ })).toHaveCount(3)
-  await expect(reels.getByRole('button', { name: 'Reel 1', exact: true })).toHaveAttribute(
-    'aria-current',
-    'true',
-  )
+  // It opens on the middle reel, with a neighbour on each side.
+  const current = (n: number) =>
+    expect(reels.getByRole('button', { name: `Reel ${n}`, exact: true })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+  await current(2)
   await reels.getByRole('button', { name: 'Next reel' }).click()
-  await expect(reels.getByRole('button', { name: 'Reel 2', exact: true })).toHaveAttribute(
-    'aria-current',
-    'true',
-  )
+  await current(3)
   await reels.getByRole('button', { name: 'Previous reel' }).click()
+  await current(2)
+  await reels.getByRole('button', { name: 'Reel 1', exact: true }).click()
   await expect(reels.getByRole('button', { name: 'Reel 1', exact: true })).toHaveAttribute(
-    'aria-current',
-    'true',
-  )
-  await reels.getByRole('button', { name: 'Reel 3', exact: true }).click()
-  await expect(reels.getByRole('button', { name: 'Reel 3', exact: true })).toHaveAttribute(
     'aria-current',
     'true',
   )
@@ -2956,6 +3019,12 @@ test('reels: link and upload sources, cover rules, order, cover-flow carousel, o
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await reels.getByRole('button', { name: /^Play reel: Reel ৳/ }).click()
   await expect(page.getByRole('dialog').locator('video')).toBeVisible()
+  // When a reel ends the next one plays, and the cover-flow scrolls to it.
+  const player = page.getByRole('dialog')
+  const first = (await player.getAttribute('aria-label'))!
+  await player.locator('video').dispatchEvent('ended')
+  await expect(player).not.toHaveAttribute('aria-label', first)
+  await expect(player).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await reels.getByRole('button', { name: `Play reel: Unboxing ${id}` }).click()
@@ -5135,9 +5204,11 @@ test('auto-calling: a new order gets a call, the provider answers, the order mov
   await expect(calls).toContainText('Cancelled')
   await expect(calls).toContainText('No answer')
   await page.goto(`/admin/orders?q=${first}`)
-  await expect(page.getByRole('listitem').filter({ hasText: `#${first}` })).toContainText(
-    'Confirmed',
-  )
+  // Match the number itself: a later order's row can mention this one (e.g. a repeat of it).
+  const firstRow = page
+    .getByRole('listitem')
+    .filter({ has: page.getByText(`#${first}`, { exact: true }) })
+  await expect(firstRow).toContainText('Confirmed')
 
   await page.goto('/admin/auto-call')
   await page.getByLabel('Call every new order').uncheck()
@@ -5189,7 +5260,7 @@ test('voice: say your details at checkout (I4) and ask the assistant by voice (F
   await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
   await createProduct(page, { name: tea, price: '250', stock: '9' })
   await cartWith(page, tea)
-  await expect(page.getByRole('button', { name: /Just talk/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Say your name' })).toHaveCount(0)
   for (const f of ['aiVoice', 'aiAdmin']) {
     await page.goto('/admin/plan')
     await page.getByTestId(`feature-${f}`).getByRole('button', { name: 'Grant' }).click()
@@ -5206,24 +5277,24 @@ test('voice: say your details at checkout (I4) and ask the assistant by voice (F
   await expect(page.getByRole('button', { name: 'Speak your question' })).toHaveCount(0)
   await page.goto('/checkout')
   await expect(page.getByLabel('Full name')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Just talk/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Say your name' })).toHaveCount(0)
   await speech(page, 'webkit')
   await page.goto('/checkout')
+  // Each field has its own mic: what was said goes into that field only.
+  await say(page, 'my name is Rahim Voice.')
+  await page.getByRole('button', { name: 'Say your name' }).click()
+  await expect(page.getByLabel('Full name')).toHaveValue('Rahim Voice')
+  await say(page, phone.split('').join(' '))
+  await page.getByRole('button', { name: 'Say your phone number' }).click()
+  await expect(page.getByLabel('Phone number', { exact: true })).toHaveValue(phone)
+  // The address goes through the AI, which also picks out the area and district.
   await say(page, 'please refuse')
-  await page.getByRole('button', { name: /Just talk/ }).click()
-  await expect(page.getByTestId('voice-note')).not.toHaveText('')
-  // Only what was said is filled in.
-  await say(page, 'name Half Said')
-  await page.getByRole('button', { name: /Just talk/ }).click()
-  await expect(page.getByLabel('Full name')).toHaveValue('Half Said')
-  await say(
-    page,
-    `name Rahim Voice; phone ${phone}; address House 9, Road 4; area Banani; district Dhaka`,
-  )
-  await page.getByRole('button', { name: /Just talk/ }).click()
+  await page.getByRole('button', { name: 'Say your address' }).click()
+  await expect(page.getByTestId('voice-note')).not.toHaveText(/Filling in|^$/)
+  await say(page, 'House 9, Road 4; area Banani; district Dhaka')
+  await page.getByRole('button', { name: 'Say your address' }).click()
   await expect(page.getByTestId('voice-note')).toHaveText(/Filled in from what you said/)
   await expect(page.getByLabel('Full name')).toHaveValue('Rahim Voice')
-  await expect(page.getByLabel('Phone number', { exact: true })).toHaveValue(phone)
   await expect(page.getByLabel('Area / Thana')).toHaveValue('Banani')
   await expect(page.getByTestId('zone-detected')).toBeVisible()
   await a11y()

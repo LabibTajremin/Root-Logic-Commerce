@@ -47,9 +47,23 @@ export const ReelsCarousel = ({ reels, labels }: { reels: ReelView[]; labels: La
     const dist = cards.map((c) => Math.abs(c.offsetLeft + c.offsetWidth / 2 - middle))
     setActive(dist.indexOf(Math.min(...dist)))
   }
+  // Start on the middle reel so the cover-flow has neighbours on both sides, as in Figma.
   useEffect(() => {
-    if (open) dialog.current!.showModal()
+    const t = track.current!
+    const mid = t.children[Math.floor(t.children.length / 2)]!.getBoundingClientRect()
+    const box = t.getBoundingClientRect()
+    t.scrollLeft += mid.left + mid.width / 2 - (box.left + box.width / 2)
+  }, [])
+  useEffect(() => {
+    // Already open when one reel hands over to the next.
+    if (open && !dialog.current!.open) dialog.current!.showModal()
   }, [open])
+  // A finished reel hands over to the next one (round to the first), and the cover-flow follows.
+  const playNext = () => {
+    const i = (reels.indexOf(open!) + 1) % reels.length
+    setOpen(reels[i]!)
+    go(i)
+  }
   return (
     <div className="flex flex-col items-center gap-4">
       <ul
@@ -139,7 +153,7 @@ export const ReelsCarousel = ({ reels, labels }: { reels: ReelView[]; labels: La
               muted
               playsInline
               controls
-              loop
+              onEnded={playNext}
               className="aspect-[9/16] w-full bg-black"
             />
           ) : (
