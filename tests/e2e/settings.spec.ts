@@ -5172,9 +5172,11 @@ test('auto-calling: a new order gets a call, the provider answers, the order mov
   await expect(calls).toContainText('Cancelled')
   await expect(calls).toContainText('No answer')
   await page.goto(`/admin/orders?q=${first}`)
-  await expect(page.getByRole('listitem').filter({ hasText: `#${first}` })).toContainText(
-    'Confirmed',
-  )
+  // Match the number itself: a later order's row can mention this one (e.g. a repeat of it).
+  const firstRow = page
+    .getByRole('listitem')
+    .filter({ has: page.getByText(`#${first}`, { exact: true }) })
+  await expect(firstRow).toContainText('Confirmed')
 
   await page.goto('/admin/auto-call')
   await page.getByLabel('Call every new order').uncheck()
