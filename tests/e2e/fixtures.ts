@@ -68,6 +68,16 @@ export const test = base.extend<Fixtures>({
     await provide(async (exclude) => {
       // Next streams <title> in after the body: don't audit a page that's still arriving.
       await expect(page).toHaveTitle(/\S/)
+      // A drawer still fading in reads as low contrast: let finite animations settle first
+      // (looping ones, like the announcement rotation, never finish).
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+            .map((a) => a.finished.catch(() => undefined)),
+        ),
+      )
       const axe = new AxeBuilder({ page })
       const { violations } = await (exclude ? axe.exclude(exclude) : axe).analyze()
       expect(
