@@ -1,3 +1,5 @@
+'use client'
+
 /**
  * Hosts cap one request near 4.5 MB (Vercel answers 413 before the shop sees it), and a phone
  * photo is often bigger. Photos over 1 MB shrink in the browser — the shop serves at most
