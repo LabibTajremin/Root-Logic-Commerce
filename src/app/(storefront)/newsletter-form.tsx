@@ -10,7 +10,7 @@ export const NewsletterForm = ({ labels }: { labels: NewsletterLabels }) => {
   const [state, run, pending] = useActionState(subscribeNewsletter, {})
   if (state.ok)
     return (
-      <p role="status" className="font-semibold text-success">
+      <p role="status" className="rlc-note" data-tone="success">
         {labels.thanks}
       </p>
     )
@@ -39,7 +39,7 @@ export const NewsletterForm = ({ labels }: { labels: NewsletterLabels }) => {
         {labels.consent}
       </label>
       {state.error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="rlc-note" data-tone="danger">
           {state.error}
         </p>
       )}

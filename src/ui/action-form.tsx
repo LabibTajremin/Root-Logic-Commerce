@@ -5,9 +5,12 @@ import {
   useActionState,
   useEffect,
   useRef,
+  useState,
   type FormEvent,
   type ReactNode,
 } from 'react'
+import { stageUpload } from '@/app/admin/(panel)/upload-actions'
+import { shrinkImages, stageVideos } from './fit-upload'
 
 export type FormState = { error?: string; ok?: boolean }
 type Action = (prev: FormState, form: FormData) => Promise<FormState>
@@ -33,24 +36,35 @@ export const ActionForm = ({
 }) => {
   const [state, run, pending] = useActionState(action, {})
   const ref = useRef<HTMLFormElement>(null)
+  // Photos are shrinking or a video is going up in parts before the action runs.
+  const [preparing, setPreparing] = useState(false)
   useEffect(() => {
     if (state.ok) ref.current?.reset()
   }, [state])
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter)
+    const raw = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter)
+    setPreparing(true)
+    const data = await stageVideos(await shrinkImages(raw), stageUpload)
+    setPreparing(false)
     startTransition(() => run(data))
   }
   return (
-    <form ref={ref} id={id} onSubmit={submit} className={className} aria-busy={pending}>
+    <form
+      ref={ref}
+      id={id}
+      onSubmit={submit}
+      className={className}
+      aria-busy={pending || preparing}
+    >
       {children}
       {state.error && (
-        <p role="alert" className="rounded-control bg-danger/10 p-3 text-sm text-danger">
+        <p role="alert" className="rlc-note" data-tone="danger">
           {state.error}
         </p>
       )}
       {state.ok && saved && (
-        <p role="status" className="text-sm text-success">
+        <p role="status" className="rlc-note" data-tone="success">
           {saved}
         </p>
       )}

@@ -352,7 +352,6 @@
   "error.media.disk_full": "The server is low on disk space. Please contact Root Logic Lab.",
   "error.media.drive_link": "That doesn’t look like a Google Drive file link.",
   "error.media.not_found": "That image or product no longer exists.",
-  "error.media.storage_unavailable": "Photo uploads are not set up on this server yet — paste a Google Drive link instead.",
   "messages.owner": "Where new-order alerts go",
   "messages.ownerPhone": "Owner phone (SMS/WhatsApp)",
   "messages.ownerEmail": "Owner email",
@@ -2093,5 +2092,14 @@
   "receipt.due": "Amount due",
   "receipt.thanks": "Thank you for shopping with {{shop}}.",
   "receipt.computer": "This is a computer-generated receipt and needs no signature.",
-  "receipt.docTitle": "Invoice #{{no}} · {{shop}}"
+  "receipt.docTitle": "Invoice #{{no}} · {{shop}}",
+  "voice.blocked": "The microphone is blocked. Allow it for this site (the icon at the left of the address bar), then tap the mic again.",
+  "voice.noSpeech": "We didn’t hear anything. Tap the mic and speak.",
+  "voice.failed": "Voice input isn’t working in this browser. Please type it instead.",
+  "voice.nameNumber": "That sounds like a number, not a name — please check.",
+  "voice.notPhone": "We couldn’t hear a phone number. Tap the mic and say the digits.",
+  "voice.checkPhone": "That doesn’t look like a mobile number (01XXXXXXXXX) — please check it.",
+  "success.download": "Download invoice (PDF)",
+  "success.downloading": "Preparing PDF…",
+  "error.media.upload_part": "The upload was interrupted. Please try again."
 }

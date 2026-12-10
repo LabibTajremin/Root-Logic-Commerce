@@ -28,7 +28,7 @@ export const NotifyMe = ({
         />
       </label>
       {state.error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="rlc-note" data-tone="danger">
           {state.error}
         </p>
       )}

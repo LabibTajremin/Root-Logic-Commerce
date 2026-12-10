@@ -29,6 +29,7 @@ export const Receipt = ({ o, t, money, shop }: Props) => {
   })
   return (
     <article
+      id="receipt"
       className="rlc-receipt w-full overflow-hidden rounded-card border border-line bg-surface text-start text-sm text-text print:rounded-none print:border-0"
       data-testid="placed-order"
     >

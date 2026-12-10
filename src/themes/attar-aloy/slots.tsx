@@ -62,13 +62,13 @@ export const Hero: Slots['Hero'] = ({ title, sub, cta }) => (
 export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) => (
   // Figma "Editor's picks": photo to the card's edges, then left-aligned name, price and a
   // full-width button.
-  <article className="rlc-card flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-sm">
+  <article className="rlc-card relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-sm">
     {/* Duplicate of the title link: hidden from AT and tab order to avoid a nameless link. */}
     <Link
       href={`/p/${product.slug}`}
       aria-hidden
       tabIndex={-1}
-      className="relative block w-full overflow-hidden"
+      className="relative z-10 block w-full overflow-hidden"
     >
       <span className="rlc-media relative flex aspect-square items-center justify-center bg-soft font-heading text-6xl font-light text-muted">
         {product.image ? (
@@ -80,7 +80,11 @@ export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) =
       <ProductBadges badges={product.badges} className="absolute left-3 top-3" />
     </Link>
     <div className="flex flex-1 flex-col gap-1.5 p-3 md:p-4">
-      <Link href={`/p/${product.slug}`} className="line-clamp-2 font-semibold leading-snug">
+      {/* Its ::after stretches over the card, so a click anywhere opens the product. */}
+      <Link
+        href={`/p/${product.slug}`}
+        className="after:absolute after:inset-0 line-clamp-2 font-semibold leading-snug"
+      >
         {product.name}
       </Link>
       <CardRating rating={product.rating} />
@@ -90,7 +94,13 @@ export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) =
       </p>
       <div className="mt-auto flex w-full flex-col gap-1 pt-2">
         <StockLeft n={product.left} label={labels.left} />
-        {product.inStock ? action : <p className="text-sm text-muted">{labels.soldOut}</p>}
+        {product.inStock ? (
+          <div className="relative z-10">{action}</div>
+        ) : (
+          <p className="rlc-note" data-tone="danger">
+            {labels.soldOut}
+          </p>
+        )}
       </div>
     </div>
   </article>

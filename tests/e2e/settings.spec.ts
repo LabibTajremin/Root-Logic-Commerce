@@ -3,7 +3,16 @@ import type { Locator, Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { e2eEnv } from '../../scripts/e2e-env.mjs'
 import { signedIn } from './admin'
-import { createProduct, editProduct, fillCheckout, photo, slug, uid, uploadPhoto } from './shop'
+import {
+  bigPhoto,
+  createProduct,
+  editProduct,
+  fillCheckout,
+  photo,
+  slug,
+  uid,
+  uploadPhoto,
+} from './shop'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -873,6 +882,12 @@ test('promotions: every banner kind, the video lock, embeds that load on tap, an
   test.setTimeout(90_000) // every banner kind, then the hero slider's autoplay timings
   test.info().annotations.push({ type: 'allow-status', description: '416' })
   const id = uid()
+  // No request may carry more than a host lets through at once (Vercel: 4.5 MB), even with
+  // phone-sized photos and a video: photos shrink in the browser, videos go up in parts.
+  const sent: number[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'POST') sent.push(r.postDataBuffer()?.length ?? 0)
+  })
   await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
   await createProduct(page, { name: `Pick ${id}`, price: '100', stock: '3' })
   await editProduct(page, `Pick ${id}`)
@@ -898,7 +913,7 @@ test('promotions: every banner kind, the video lock, embeds that load on tap, an
     await page.getByLabel('Headline').fill(`Puja ${id}`)
   })
   await add('images', async () => {
-    await page.getByLabel('Images').setInputFiles([await photo('#123456'), await photo('#654321')])
+    await page.getByLabel('Images').setInputFiles([await bigPhoto('jpeg'), await bigPhoto('png')])
     await page.getByLabel('Promo message').fill(`New in ${id}`)
     await page.getByLabel('Button text').fill('See all')
   })
@@ -938,7 +953,7 @@ test('promotions: every banner kind, the video lock, embeds that load on tap, an
   const mp4 = Buffer.concat([
     Buffer.from([0, 0, 0, 0x18]),
     Buffer.from('ftypisom'),
-    Buffer.alloc(52, 1),
+    Buffer.alloc(7 * 1024 * 1024, 1),
   ])
   await add('video', async () => {
     await page
@@ -949,6 +964,7 @@ test('promotions: every banner kind, the video lock, embeds that load on tap, an
   await page.goto('/admin/plan')
   await page.getByTestId('feature-videoUploads').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-videoUploads')).toContainText('Premium')
+  expect(Math.max(...sent)).toBeLessThan(4.5 * 1024 * 1024)
 
   await page.goto('/')
   const promos = page.getByRole('region', { name: 'Promotions' })
@@ -970,7 +986,9 @@ test('promotions: every banner kind, the video lock, embeds that load on tap, an
   const part = await page.request.get(src, { headers: { range: 'bytes=0-3' } })
   expect(part.status()).toBe(206)
   expect(part.headers()['content-range']).toBe(`bytes 0-3/${mp4.length}`)
-  expect((await page.request.get(src, { headers: { range: 'bytes=9999-' } })).status()).toBe(416)
+  expect(
+    (await page.request.get(src, { headers: { range: `bytes=${mp4.length}-` } })).status(),
+  ).toBe(416)
   expect((await page.request.get(src)).status()).toBe(200)
 
   await page.goto('/admin/promotions')
@@ -1705,6 +1723,17 @@ test('thank-you page: owner texts, colour and buttons; the placing browser sees 
   })
   await page.getByRole('button', { name: 'Print invoice' }).click()
   await expect(page.locator('body')).toHaveAttribute('data-printed', '1')
+  // The same invoice also downloads as a PDF.
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download invoice (PDF)' }).click()
+  const file = await downloading
+  expect(file.suggestedFilename()).toBe(`invoice-${no}.pdf`)
+  expect(
+    readFileSync(await file.path())
+      .subarray(0, 5)
+      .toString(),
+  ).toBe('%PDF-')
+  await expect(page.getByRole('button', { name: 'Download invoice (PDF)' })).toBeEnabled()
 
   await thanks({ ...plain, wa: original })
   await page.goto(`/admin/orders?q=${no}`)
@@ -5229,12 +5258,19 @@ const fakeSpeech = (page: Page) =>
       interimResults = true
       onresult: ((e: unknown) => void) | null = null
       onend: (() => void) | null = null
+      onerror: ((e: { error: string }) => void) | null = null
+      // '(hold)' keeps listening until stop(); '!code' ends with that browser error.
       start() {
         setTimeout(() => {
           const said = (window as unknown as { __said: string }).__said
-          this.onresult?.({ results: [[{ transcript: said }]] })
+          if (said === '(hold)') return
+          if (said.startsWith('!')) this.onerror?.({ error: said.slice(1) })
+          else this.onresult?.({ results: [[{ transcript: said }]] })
           this.onend?.()
         }, 50)
+      }
+      stop() {
+        this.onend?.()
       }
     }
     // 'none': no engine; 'webkit': only the prefixed one; 'both': the standard one too.
@@ -5280,6 +5316,34 @@ test('voice: say your details at checkout (I4) and ask the assistant by voice (F
   await expect(page.getByRole('button', { name: 'Say your name' })).toHaveCount(0)
   await speech(page, 'webkit')
   await page.goto('/checkout')
+  // The mic stays pressed (blue) while it listens; a second tap stops it.
+  const nameMic = page.getByRole('button', { name: 'Say your name' })
+  await say(page, '(hold)')
+  await nameMic.click()
+  await expect(page.getByLabel('Full name')).toBeFocused()
+  const listening = page.getByRole('button', { name: 'Listening…' })
+  await expect(listening).toHaveAttribute('aria-pressed', 'true')
+  await listening.click()
+  await expect(nameMic).toHaveAttribute('aria-pressed', 'false')
+  // What doesn't fit the field is still typed in, with a warning; errors say what to do.
+  await say(page, 'my name is 017')
+  await nameMic.click()
+  await expect(page.getByLabel('Full name')).toHaveValue('017')
+  await expect(page.getByText(/sounds like a number, not a name/)).toBeVisible()
+  const phoneMic = page.getByRole('button', { name: 'Say your phone number' })
+  await say(page, 'hello there')
+  await phoneMic.click()
+  await expect(page.getByText(/couldn’t hear a phone number/)).toBeVisible()
+  await say(page, 'one two three')
+  await phoneMic.click()
+  await expect(page.getByLabel('Phone number', { exact: true })).toHaveValue('123')
+  await expect(page.getByText(/doesn’t look like a mobile number/)).toBeVisible()
+  await say(page, '!not-allowed')
+  await nameMic.click()
+  await expect(page.getByText(/microphone is blocked/)).toBeVisible()
+  await say(page, '!network')
+  await nameMic.click()
+  await expect(page.getByText(/isn’t working in this browser/)).toBeVisible()
   // Each field has its own mic: what was said goes into that field only.
   await say(page, 'my name is Rahim Voice.')
   await page.getByRole('button', { name: 'Say your name' }).click()
@@ -5287,6 +5351,7 @@ test('voice: say your details at checkout (I4) and ask the assistant by voice (F
   await say(page, phone.split('').join(' '))
   await page.getByRole('button', { name: 'Say your phone number' }).click()
   await expect(page.getByLabel('Phone number', { exact: true })).toHaveValue(phone)
+  await expect(page.getByText(/doesn’t look like a mobile number|isn’t working/)).toHaveCount(0)
   // The address goes through the AI, which also picks out the area and district.
   await say(page, 'please refuse')
   await page.getByRole('button', { name: 'Say your address' }).click()

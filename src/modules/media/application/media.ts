@@ -1,5 +1,7 @@
 import { DomainError } from '@/modules/shared'
 import {
+  STAGE_PART_MAX,
+  assertStagePart,
   assertUpload,
   assertVideo,
   parseDriveLink,
@@ -59,6 +61,24 @@ export const createMedia = ({
       bytes: data.byteLength,
       dominantColor: '#000000',
     })
+  },
+
+  async stage(storeId: string, uploadId: string, index: number, data: Uint8Array) {
+    assertStagePart(uploadId, index)
+    if (data.byteLength > STAGE_PART_MAX) throw new DomainError('media.upload_part')
+    await storage.put(`${storeId}/staged/${uploadId}/${index}`, data)
+  },
+
+  /** The parts put back together, in order; their space is freed once read. */
+  async unstage(storeId: string, uploadId: string, parts: number) {
+    assertStagePart(uploadId, parts - 1)
+    const keys = Array.from({ length: parts }, (_, i) => `${storeId}/staged/${uploadId}/${i}`)
+    const chunks = await Promise.all(keys.map((k) => storage.get(k)))
+    if (chunks.includes(null)) throw new DomainError('media.upload_part')
+    for (const k of keys) await storage.put(k, new Uint8Array())
+    const out = new Uint8Array(chunks.reduce((n, c) => n + c!.byteLength, 0))
+    chunks.reduce((at, c) => (out.set(c!, at), at + c!.byteLength), 0)
+    return out
   },
 
   async addDriveLink(storeId: string, link: string) {

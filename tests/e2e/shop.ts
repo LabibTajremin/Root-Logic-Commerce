@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { expect, type Page } from '@playwright/test'
 import sharp from 'sharp'
 import { test } from './fixtures'
@@ -64,6 +65,17 @@ export const photo = async (color = '#3c6430') => ({
     .jpeg()
     .toBuffer(),
 })
+
+/** A big photo, like one straight off a phone: several MB, larger than one request may carry. */
+export const bigPhoto = async (type: 'jpeg' | 'png') => {
+  const raw = { width: 400, height: 300, channels: 3 as const }
+  const img = sharp(randomBytes(raw.width * raw.height * 3), { raw }).resize(3200, 2400)
+  return {
+    name: `big.${type === 'jpeg' ? 'jpg' : 'png'}`,
+    mimeType: `image/${type}`,
+    buffer: await (type === 'jpeg' ? img.jpeg({ quality: 100 }) : img.png()).toBuffer(),
+  }
+}
 
 /** Opens the product's editor from the list (owner signed in). */
 export const editProduct = async (page: Page, name: string) => {

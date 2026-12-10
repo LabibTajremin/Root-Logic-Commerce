@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { entitlementIds } from '@/modules/plans'
 import type { S3Config } from '@/infrastructure/storage/s3-storage'
+import type { GDriveConfig } from '@/infrastructure/storage/gdrive-storage'
 
 const GB = 1024 ** 3
 
@@ -97,6 +98,12 @@ const envSchema = z.object({
   S3_REGION: z.string().min(1).default('auto'),
   S3_ACCESS_KEY_ID: z.string().min(1).optional(),
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  // Google Drive media storage when STORAGE_DRIVER=gdrive: the owner's OAuth client, a refresh
+  // token for their account, and the folder that holds the files.
+  GDRIVE_CLIENT_ID: z.string().min(1).optional(),
+  GDRIVE_CLIENT_SECRET: z.string().min(1).optional(),
+  GDRIVE_REFRESH_TOKEN: z.string().min(1).optional(),
+  GDRIVE_FOLDER_ID: z.string().min(1).optional(),
 })
 
 export type StoreConfigInput = z.input<typeof storeConfigSchema>
@@ -136,6 +143,18 @@ export const loadConfig = (env: Record<string, string | undefined>, file: unknow
       `STORAGE_DRIVER=s3 needs S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY (missing: ${s3Missing.map(([k]) => k).join(', ')}).`,
     )
   }
+  const gdrive = {
+    clientId: e.data.GDRIVE_CLIENT_ID,
+    clientSecret: e.data.GDRIVE_CLIENT_SECRET,
+    refreshToken: e.data.GDRIVE_REFRESH_TOKEN,
+    folderId: e.data.GDRIVE_FOLDER_ID,
+  }
+  const gdriveMissing = Object.entries(gdrive).filter(([, v]) => !v)
+  if (storage.driver === 'gdrive' && gdriveMissing.length > 0) {
+    throw new ConfigError(
+      `STORAGE_DRIVER=gdrive needs GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, GDRIVE_REFRESH_TOKEN and GDRIVE_FOLDER_ID (missing: ${gdriveMissing.map(([k]) => k).join(', ')}).`,
+    )
+  }
   if (e.data.HOSTING_PROFILE === 'vercel' && storage.driver === 'local') {
     throw new ConfigError(
       'Local disk storage is not available on Vercel (no persistent disk). Set STORAGE_DRIVER=s3 or gdrive.',
@@ -149,6 +168,8 @@ export const loadConfig = (env: Record<string, string | undefined>, file: unknow
     mediaDir: e.data.MEDIA_DIR,
     // Complete whenever the driver is s3 (checked above).
     s3: s3 as S3Config,
+    // Complete whenever the driver is gdrive (checked above).
+    gdrive: gdrive as GDriveConfig,
     messagesTransport: e.data.MESSAGES_TRANSPORT,
     courierTransport: e.data.COURIER_TRANSPORT,
     paymentTransport: e.data.PAYMENT_TRANSPORT,

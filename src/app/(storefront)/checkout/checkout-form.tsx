@@ -17,6 +17,7 @@ import { cart, useCart, type CartLine } from '../cart-store'
 import { preciseLocation } from '@/ui/precise-location'
 import { SpeakInto } from '@/ui/speak-into'
 import { fillField } from '@/ui/use-speech'
+import type { VoiceNotes } from '@/ui/voice-notes'
 import {
   checkCredits,
   placeAt,
@@ -60,11 +61,11 @@ const Input = ({
     <label htmlFor={id} className="text-sm font-semibold">
       {label}
     </label>
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       <input
         id={id}
         name={id}
-        className="min-h-11 w-full min-w-0 rounded-control border border-line bg-surface px-3"
+        className="min-h-11 min-w-0 flex-1 basis-0 rounded-control border border-line bg-surface px-3"
         aria-describedby={hint && `${id}-hint`}
         {...rest}
       />
@@ -105,6 +106,7 @@ export const CheckoutForm = ({
   pay,
   credits,
   voice,
+  voiceNotes,
 }: {
   zones: Zone[]
   labels: Record<string, string>
@@ -124,6 +126,7 @@ export const CheckoutForm = ({
   credits?: { gift: boolean; points: boolean } | null
   /** I4: the speech language, with voice ordering on. */
   voice?: string | null
+  voiceNotes: VoiceNotes
   /** H5: a landing page's own order — one product, the pack's quantity and saving; the cart is left alone. */
   landing?: { id: string; line: CartLine; saving: number; setQty: (qty: number) => void }
 }) => {
@@ -156,6 +159,7 @@ export const CheckoutForm = ({
         lang={voice}
         kind={kind}
         onText={onText}
+        notes={voiceNotes}
         labels={{ speak, listening: L.voiceListening! }}
       />
     )
@@ -580,7 +584,7 @@ export const CheckoutForm = ({
               </button>
             </div>
             {shown && 'error' in shown && (
-              <p role="alert" className="text-sm text-danger">
+              <p role="alert" className="rlc-note" data-tone="danger">
                 {shown.error}
               </p>
             )}
@@ -602,7 +606,7 @@ export const CheckoutForm = ({
           </div>
         )}
         {error && (
-          <p role="alert" className="rounded-control bg-danger/10 p-3 text-sm text-danger">
+          <p role="alert" className="rlc-note" data-tone="danger">
             {error}
           </p>
         )}

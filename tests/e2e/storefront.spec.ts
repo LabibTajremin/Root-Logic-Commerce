@@ -749,7 +749,10 @@ test('reviews: a delivered order reviews its item, the owner approves and replie
   await page.goto(`/search?q=${encodeURIComponent(name)}`)
   await expect(page.getByTestId('card-rating')).toContainText('★★★★☆')
   await expect(page.getByTestId('card-rating')).toContainText('4 (1 reviews)')
-  await page.goto(`/p/${slug(name)}`)
+  // A click anywhere on the card, not just its photo, title or button, opens the product.
+  const box = (await page.getByTestId('card-rating').boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(page).toHaveURL(`/p/${slug(name)}`)
   const reviews = page.getByRole('region', { name: 'Customer reviews' })
   await expect(reviews).toContainText('Fresh and well packed.')
   await expect(reviews).toContainText('Thank you, Rahima!')

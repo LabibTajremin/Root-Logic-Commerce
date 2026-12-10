@@ -1,3 +1,4 @@
+import { voiceNotes } from '@/ui/voice-notes'
 import { payOptions } from '@/modules/payments'
 import { runtime } from '@/server/runtime'
 import { storefront } from '../storefront'
@@ -88,6 +89,7 @@ export const checkoutProps = async () => {
     combos: on('combos') ? business.combos : [],
     // I4: say your details instead of typing them.
     voice: on('aiVoice') ? t('ai.speechLang') : null,
+    voiceNotes: voiceNotes(t),
     // C8/C9: a gift card box and the points tick-box, with those modules on.
     credits:
       on('giftCards') || (on('rewardPoints') && business.points.on)

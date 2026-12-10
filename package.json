@@ -49,6 +49,8 @@
     "aws4fetch": "^1.0.20",
     "better-auth": "1.7.27",
     "drizzle-orm": "0.45.4",
+    "html-to-image": "1.11.13",
+    "jspdf": "3.0.1",
     "next": "16.4.6",
     "nodemailer": "^7.0.13",
     "postgres": "4.1.1",

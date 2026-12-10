@@ -352,7 +352,6 @@
   "error.media.disk_full": "সার্ভারে জায়গা কম। Root Logic Lab-এ যোগাযোগ করুন।",
   "error.media.drive_link": "এটি Google Drive ফাইলের লিংক মনে হচ্ছে না।",
   "error.media.not_found": "ছবি বা পণ্যটি আর নেই।",
-  "error.media.storage_unavailable": "এই সার্ভারে এখনো ছবি আপলোড চালু নেই — Google Drive লিংক দিন।",
   "messages.owner": "নতুন অর্ডারের খবর কোথায় যাবে",
   "messages.ownerPhone": "মালিকের ফোন (SMS/WhatsApp)",
   "messages.ownerEmail": "মালিকের ইমেইল",
@@ -2093,5 +2092,14 @@
   "receipt.due": "বাকি",
   "receipt.thanks": "{{shop}} থেকে কেনাকাটার জন্য ধন্যবাদ।",
   "receipt.computer": "এটি কম্পিউটারে তৈরি রিসিট, কোনো স্বাক্ষরের প্রয়োজন নেই।",
-  "receipt.docTitle": "ইনভয়েস #{{no}} · {{shop}}"
+  "receipt.docTitle": "ইনভয়েস #{{no}} · {{shop}}",
+  "voice.blocked": "মাইক্রোফোন বন্ধ আছে। এই সাইটের জন্য চালু করুন (অ্যাড্রেস বারের বাঁ পাশের আইকনে), তারপর আবার মাইকে চাপুন।",
+  "voice.noSpeech": "কিছু শুনতে পাইনি। মাইকে চেপে কথা বলুন।",
+  "voice.failed": "এই ব্রাউজারে ভয়েস ইনপুট কাজ করছে না। দয়া করে টাইপ করুন।",
+  "voice.nameNumber": "এটা নামের বদলে নম্বরের মতো শোনাচ্ছে — একবার দেখে নিন।",
+  "voice.notPhone": "ফোন নম্বর শুনতে পাইনি। মাইকে চেপে নম্বরের অঙ্কগুলো বলুন।",
+  "voice.checkPhone": "এটা মোবাইল নম্বরের মতো লাগছে না (01XXXXXXXXX) — একবার দেখে নিন।",
+  "success.download": "ইনভয়েস ডাউনলোড (PDF)",
+  "success.downloading": "PDF তৈরি হচ্ছে…",
+  "error.media.upload_part": "আপলোড মাঝপথে থেমে গেছে। আবার চেষ্টা করুন।"
 }

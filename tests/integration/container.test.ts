@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { describe, expect, it, vi } from 'vitest'
-import { createMediaRepo } from '@/infrastructure/db/repositories/media-repo'
 import { createContainer } from '@/server/container'
 import { createTestDb } from '../fixtures/db'
 import { seedStore, testConfig } from '../fixtures/store'
@@ -96,7 +95,12 @@ describe('container', () => {
     ])
   })
 
-  it('uploads fail with a friendly error when the storage driver has no adapter yet', async () => {
+  it('stores uploads in Google Drive when the driver is gdrive', async () => {
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      calls.push(url)
+      return new Response(null, { status: 401 })
+    })
     const db = await createTestDb()
     const base = testConfig()
     const c = createContainer({
@@ -109,16 +113,10 @@ describe('container', () => {
       .png()
       .toBuffer()
     await expect(c.media.upload(store, 'product', new Uint8Array(png))).rejects.toThrow(
-      'media.storage_unavailable',
+      'Google Drive sign-in failed: 401',
     )
-    const row = await createMediaRepo(db).insert(store, {
-      kind: 'upload',
-      ref: `${store}/old`,
-      width: 320,
-      bytes: 1,
-      dominantColor: '#000000',
-    })
-    expect(await c.media.read(store, row.id, 320)).toBeNull()
+    vi.unstubAllGlobals()
+    expect(calls).toEqual(['https://oauth2.googleapis.com/token'])
   })
 
   it('queues order messages on the enabled channels and delivers them from the outbox', async () => {

@@ -4,6 +4,7 @@ import { useState, useTransition, type FormEvent } from 'react'
 import type { AssistantTable, Proposal } from '@/modules/ai'
 import { ActionForm } from '@/ui/action-form'
 import { SpeakInto } from '@/ui/speak-into'
+import type { VoiceNotes } from '@/ui/voice-notes'
 import { askAssistant, cancelAiAction, confirmAiAction } from './actions'
 
 type Turn = {
@@ -20,6 +21,7 @@ export type AssistantLabels = {
   speechLang: string
   speak: string
   listening: string
+  notes: VoiceNotes
   send: string
   working: string
   check: string
@@ -129,7 +131,7 @@ export const AssistantPanel = ({ labels }: { labels: AssistantLabels }) => {
           </li>
         ))}
       </ul>
-      <form onSubmit={submit} className="flex gap-2">
+      <form onSubmit={submit} className="flex flex-wrap gap-2">
         <label htmlFor="assistant-q" className="sr-only">
           {labels.placeholder}
         </label>
@@ -144,6 +146,7 @@ export const AssistantPanel = ({ labels }: { labels: AssistantLabels }) => {
         <SpeakInto
           target="assistant-q"
           lang={labels.speechLang}
+          notes={labels.notes}
           labels={{ speak: labels.speak, listening: labels.listening }}
         />
         <button

@@ -6,6 +6,7 @@ import { textOr } from '@/modules/site-settings'
 import { PLACED_COOKIE, readPreview } from '@/server/preview'
 import { runtime } from '@/server/runtime'
 import { normalizeHost } from '@/server/tenant'
+import { DownloadPdf } from '@/ui/download-pdf'
 import { PrintButton } from '@/ui/print-button'
 import { purchaseEventId, trackingPlan } from '@/modules/tracking'
 import { TrackOnView } from '../../ga'
@@ -87,12 +88,12 @@ export default async function OrderPlaced({
         </span>
       </p>
       {paid === '1' && (
-        <p role="status" className="font-semibold text-success">
+        <p role="status" className="rlc-note" data-tone="success">
           {t('success.paid')}
         </p>
       )}
       {paid === '0' && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="rlc-note" data-tone="danger">
           {t('success.payFailed')}
         </p>
       )}
@@ -118,8 +119,13 @@ export default async function OrderPlaced({
               site: host,
             }}
           />
-          <div hidden={!ty.invoice} className="print:hidden">
+          <div hidden={!ty.invoice} className="flex flex-wrap justify-center gap-2 print:hidden">
             <PrintButton label={t('success.print')} />
+            <DownloadPdf
+              target="receipt"
+              file={`invoice-${no}.pdf`}
+              labels={{ download: t('success.download'), busy: t('success.downloading') }}
+            />
           </div>
         </>
       )}

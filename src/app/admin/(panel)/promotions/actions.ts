@@ -3,14 +3,16 @@
 import type { BannerKind } from '@/modules/promotions'
 import { DomainError } from '@/modules/shared'
 import { act, type ActionState } from '../act'
+import { unstage } from '../staged'
 
 // Every key read here is an input of the banner form for that kind.
 const text = (f: FormData, k: string) => (f.get(k) as string).trim()
 const files = (f: FormData, k: string) => (f.getAll(k) as File[]).filter((x) => x.size > 0)
 const bytes = async (file: File) => new Uint8Array(await file.arrayBuffer())
 
-export async function addBanner(_: ActionState, form: FormData) {
+export async function addBanner(_: ActionState, sent: FormData) {
   return act('settings.manage', async ({ promotions, media, plans, store }) => {
+    const form = await unstage(sent, media, store.id)
     const image = async (file: File) =>
       (await media.upload(store.id, 'banner', await bytes(file))).id
     const link = () => ({ message: text(form, 'message'), cta: text(form, 'cta') })

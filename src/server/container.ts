@@ -102,7 +102,7 @@ import { createDrive } from '@/infrastructure/media/drive'
 import { sharpImages } from '@/infrastructure/media/sharp-images'
 import { createLocalStorage } from '@/infrastructure/storage/local-storage'
 import { createS3Storage } from '@/infrastructure/storage/s3-storage'
-import { unavailableStorage } from '@/infrastructure/storage/unavailable'
+import { createDriveStorage } from '@/infrastructure/storage/gdrive-storage'
 import { createOtpRepo } from '@/infrastructure/db/repositories/otp-repo'
 import { createEntitlementsRepo } from '@/infrastructure/db/repositories/entitlements-repo'
 import { createFeaturesRepo } from '@/infrastructure/db/repositories/features-repo'
@@ -142,6 +142,7 @@ type Deps = {
     | 'storage'
     | 'mediaDir'
     | 's3'
+    | 'gdrive'
     | 'store'
     | 'settingsKey'
     | 'messagesTransport'
@@ -193,7 +194,7 @@ export const createContainer = ({ config, db, onEventError }: Deps) => {
     storage: {
       local: () => createLocalStorage(config.mediaDir, config.storage.minFreeDiskBytes),
       s3: () => createS3Storage(config.s3),
-      gdrive: () => unavailableStorage('gdrive'),
+      gdrive: () => createDriveStorage(config.gdrive),
     }[config.storage.driver](),
     images: sharpImages,
     drive: createDrive(),
