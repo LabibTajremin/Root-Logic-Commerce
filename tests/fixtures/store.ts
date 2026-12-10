@@ -43,6 +43,7 @@ export const testConfig = (
   paymentTransport: 'log' as const,
   callTransport: 'log' as const,
   trackingTransport: 'log' as const,
+  gdrive: { clientId: 'C', clientSecret: 'S', refreshToken: 'R', folderId: 'F' },
   s3: {
     endpoint: 'https://s3.example',
     bucket: 'b',

@@ -352,7 +352,6 @@
   "error.media.disk_full": "সার্ভারে জায়গা কম। Root Logic Lab-এ যোগাযোগ করুন।",
   "error.media.drive_link": "এটি Google Drive ফাইলের লিংক মনে হচ্ছে না।",
   "error.media.not_found": "ছবি বা পণ্যটি আর নেই।",
-  "error.media.storage_unavailable": "এই সার্ভারে এখনো ছবি আপলোড চালু নেই — Google Drive লিংক দিন।",
   "messages.owner": "নতুন অর্ডারের খবর কোথায় যাবে",
   "messages.ownerPhone": "মালিকের ফোন (SMS/WhatsApp)",
   "messages.ownerEmail": "মালিকের ইমেইল",

@@ -352,7 +352,6 @@
   "error.media.disk_full": "The server is low on disk space. Please contact Root Logic Lab.",
   "error.media.drive_link": "That doesn’t look like a Google Drive file link.",
   "error.media.not_found": "That image or product no longer exists.",
-  "error.media.storage_unavailable": "Photo uploads are not set up on this server yet — paste a Google Drive link instead.",
   "messages.owner": "Where new-order alerts go",
   "messages.ownerPhone": "Owner phone (SMS/WhatsApp)",
   "messages.ownerEmail": "Owner email",

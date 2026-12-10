@@ -86,6 +86,24 @@ describe('loadConfig', () => {
     )
   })
 
+  it('needs every Google Drive setting when the driver is gdrive', () => {
+    const drive = { STORAGE_DRIVER: 'gdrive', GDRIVE_FOLDER_ID: 'F' }
+    expect(() => loadConfig({ ...env, ...drive }, file)).toThrow(
+      /missing: clientId, clientSecret, refreshToken/,
+    )
+    const c = loadConfig(
+      {
+        ...env,
+        ...drive,
+        GDRIVE_CLIENT_ID: 'C',
+        GDRIVE_CLIENT_SECRET: 'S',
+        GDRIVE_REFRESH_TOKEN: 'R',
+      },
+      file,
+    )
+    expect(c.gdrive).toEqual({ clientId: 'C', clientSecret: 'S', refreshToken: 'R', folderId: 'F' })
+  })
+
   it('rejects local storage on the vercel profile with a readable message', () => {
     expect(() => loadConfig({ ...env, HOSTING_PROFILE: 'vercel' }, file)).toThrow(
       /Local disk storage is not available on Vercel/,
