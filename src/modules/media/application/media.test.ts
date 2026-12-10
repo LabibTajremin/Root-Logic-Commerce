@@ -118,4 +118,26 @@ describe('media', () => {
     files.clear()
     expect(await media.read('s1', v.id, 0)).toBeNull()
   })
+
+  it('puts a file sent in parts back together in order, then frees the parts', async () => {
+    const { media, files } = setup()
+    await media.stage('s1', 'upload-1', 1, new Uint8Array([3, 4]))
+    await media.stage('s1', 'upload-1', 0, new Uint8Array([1, 2]))
+    expect(await media.unstage('s1', 'upload-1', 2)).toEqual(new Uint8Array([1, 2, 3, 4]))
+    expect(files.get('s1/staged/upload-1/0')).toEqual(new Uint8Array())
+    // A missing part, another store's parts, a bad id or place, or an oversized part are refused.
+    await expect(media.unstage('s1', 'upload-1', 3)).rejects.toThrow('media.upload_part')
+    await expect(media.unstage('s2', 'upload-1', 1)).rejects.toThrow('media.upload_part')
+    const part = new Uint8Array(1)
+    for (const [id, i] of [
+      ['../x', 0],
+      ['upload-1', 0.5],
+      ['upload-1', -1],
+      ['upload-1', 64],
+    ] as const)
+      await expect(media.stage('s1', id, i, part)).rejects.toThrow('media.upload_part')
+    await expect(
+      media.stage('s1', 'upload-1', 0, new Uint8Array(3.5 * 1024 * 1024 + 1)),
+    ).rejects.toThrow('media.upload_part')
+  })
 })

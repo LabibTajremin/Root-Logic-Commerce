@@ -2101,5 +2101,6 @@
   "voice.notPhone": "ফোন নম্বর শুনতে পাইনি। মাইকে চেপে নম্বরের অঙ্কগুলো বলুন।",
   "voice.checkPhone": "এটা মোবাইল নম্বরের মতো লাগছে না (01XXXXXXXXX) — একবার দেখে নিন।",
   "success.download": "ইনভয়েস ডাউনলোড (PDF)",
-  "success.downloading": "PDF তৈরি হচ্ছে…"
+  "success.downloading": "PDF তৈরি হচ্ছে…",
+  "error.media.upload_part": "আপলোড মাঝপথে থেমে গেছে। আবার চেষ্টা করুন।"
 }

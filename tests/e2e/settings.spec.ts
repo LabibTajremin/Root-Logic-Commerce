@@ -3,7 +3,16 @@ import type { Locator, Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { e2eEnv } from '../../scripts/e2e-env.mjs'
 import { signedIn } from './admin'
-import { createProduct, editProduct, fillCheckout, photo, slug, uid, uploadPhoto } from './shop'
+import {
+  bigPhoto,
+  createProduct,
+  editProduct,
+  fillCheckout,
+  photo,
+  slug,
+  uid,
+  uploadPhoto,
+} from './shop'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -873,6 +882,12 @@ test('promotions: every banner kind, the video lock, embeds that load on tap, an
   test.setTimeout(90_000) // every banner kind, then the hero slider's autoplay timings
   test.info().annotations.push({ type: 'allow-status', description: '416' })
   const id = uid()
+  // No request may carry more than a host lets through at once (Vercel: 4.5 MB), even with
+  // phone-sized photos and a video: photos shrink in the browser, videos go up in parts.
+  const sent: number[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'POST') sent.push(r.postDataBuffer()?.length ?? 0)
+  })
   await signedIn(page, e2eEnv.BOOTSTRAP_SUPER_EMAIL, e2eEnv.BOOTSTRAP_SUPER_PASSWORD)
   await createProduct(page, { name: `Pick ${id}`, price: '100', stock: '3' })
   await editProduct(page, `Pick ${id}`)
@@ -898,7 +913,7 @@ test('promotions: every banner kind, the video lock, embeds that load on tap, an
     await page.getByLabel('Headline').fill(`Puja ${id}`)
   })
   await add('images', async () => {
-    await page.getByLabel('Images').setInputFiles([await photo('#123456'), await photo('#654321')])
+    await page.getByLabel('Images').setInputFiles([await bigPhoto('jpeg'), await bigPhoto('png')])
     await page.getByLabel('Promo message').fill(`New in ${id}`)
     await page.getByLabel('Button text').fill('See all')
   })
@@ -938,7 +953,7 @@ test('promotions: every banner kind, the video lock, embeds that load on tap, an
   const mp4 = Buffer.concat([
     Buffer.from([0, 0, 0, 0x18]),
     Buffer.from('ftypisom'),
-    Buffer.alloc(52, 1),
+    Buffer.alloc(7 * 1024 * 1024, 1),
   ])
   await add('video', async () => {
     await page
@@ -949,6 +964,7 @@ test('promotions: every banner kind, the video lock, embeds that load on tap, an
   await page.goto('/admin/plan')
   await page.getByTestId('feature-videoUploads').getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByTestId('feature-videoUploads')).toContainText('Premium')
+  expect(Math.max(...sent)).toBeLessThan(4.5 * 1024 * 1024)
 
   await page.goto('/')
   const promos = page.getByRole('region', { name: 'Promotions' })
@@ -970,7 +986,9 @@ test('promotions: every banner kind, the video lock, embeds that load on tap, an
   const part = await page.request.get(src, { headers: { range: 'bytes=0-3' } })
   expect(part.status()).toBe(206)
   expect(part.headers()['content-range']).toBe(`bytes 0-3/${mp4.length}`)
-  expect((await page.request.get(src, { headers: { range: 'bytes=9999-' } })).status()).toBe(416)
+  expect(
+    (await page.request.get(src, { headers: { range: `bytes=${mp4.length}-` } })).status(),
+  ).toBe(416)
   expect((await page.request.get(src)).status()).toBe(200)
 
   await page.goto('/admin/promotions')

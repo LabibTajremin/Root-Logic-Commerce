@@ -78,3 +78,21 @@ export const assertVideo = (
   if (usedBytes + b.byteLength > quotaBytes) throw new DomainError('media.quota_full')
   return ext
 }
+
+/**
+ * A file larger than one request may carry (hosts cap a request near 4.5 MB) goes up in
+ * parts first; each part names its upload and its place.
+ */
+export const STAGE_PART_MAX = 3.5 * 1024 * 1024
+export const STAGE_PARTS_MAX = 64
+const UPLOAD_ID = /^[\w-]{8,64}$/
+
+export const assertStagePart = (uploadId: string, index: number) => {
+  if (
+    !UPLOAD_ID.test(uploadId) ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= STAGE_PARTS_MAX
+  )
+    throw new DomainError('media.upload_part')
+}

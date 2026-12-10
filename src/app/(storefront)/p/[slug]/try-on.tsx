@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { shrinkImages } from '@/ui/fit-upload'
 
 export type TryOnLabels = {
   open: string
@@ -31,7 +32,7 @@ export const TryOn = ({ productId, labels }: { productId: string; labels: TryOnL
   }, [busy])
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const form = new FormData(e.currentTarget)
+    const form = await shrinkImages(new FormData(e.currentTarget))
     form.set('productId', productId)
     setBusy(true)
     setSeconds(0)

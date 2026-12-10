@@ -2101,5 +2101,6 @@
   "voice.notPhone": "We couldn’t hear a phone number. Tap the mic and say the digits.",
   "voice.checkPhone": "That doesn’t look like a mobile number (01XXXXXXXXX) — please check it.",
   "success.download": "Download invoice (PDF)",
-  "success.downloading": "Preparing PDF…"
+  "success.downloading": "Preparing PDF…",
+  "error.media.upload_part": "The upload was interrupted. Please try again."
 }
