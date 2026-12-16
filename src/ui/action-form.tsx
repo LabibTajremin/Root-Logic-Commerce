@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import { stageUpload } from '@/app/admin/(panel)/upload-actions'
-import { shrinkImages, stageVideos } from './fit-upload'
+import { shrinkImages, stageLarge } from './fit-upload'
 
 export type FormState = { error?: string; ok?: boolean }
 type Action = (prev: FormState, form: FormData) => Promise<FormState>
@@ -45,7 +45,7 @@ export const ActionForm = ({
     e.preventDefault()
     const raw = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter)
     setPreparing(true)
-    const data = await stageVideos(await shrinkImages(raw), stageUpload)
+    const data = await stageLarge(await shrinkImages(raw), stageUpload)
     setPreparing(false)
     startTransition(() => run(data))
   }

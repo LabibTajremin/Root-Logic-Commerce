@@ -3,11 +3,14 @@
 /**
  * Hosts cap one request near 4.5 MB (Vercel answers 413 before the shop sees it), and a phone
  * photo is often bigger. Photos over 1 MB shrink in the browser — the shop serves at most
- * 1600 px — and videos go up in parts ahead of the form.
+ * 1600 px — and videos, plus any file still too big for one request, go up in parts ahead of
+ * the form.
  */
 const SHRINK_OVER = 1024 * 1024
 const MAX_SIDE = 2048
 const PART = 3 * 1024 * 1024
+// What one request may still carry once the big files went ahead (leaves room for the fields).
+const BUDGET = 3.5 * 1024 * 1024
 const PHOTO = ['image/jpeg', 'image/png', 'image/webp']
 
 const shrink = async (f: File) => {
@@ -47,9 +50,18 @@ const sendInParts = async (f: File, stage: (part: FormData) => Promise<void>) =>
   return `staged:${id}:${parts}:${f.type}`
 }
 
-export const stageVideos = async (data: FormData, stage: (part: FormData) => Promise<void>) => {
+export const stageLarge = async (data: FormData, stage: (part: FormData) => Promise<void>) => {
+  const files = [...data.values()].filter(isFile)
+  const ahead = new Set(files.filter((f) => f.type.startsWith('video/')))
+  let left = files.reduce((n, f) => n + (ahead.has(f) ? 0 : f.size), 0)
+  // Biggest first, so the fewest files take the slower route.
+  for (const f of files.filter((x) => !ahead.has(x)).toSorted((a, b) => b.size - a.size)) {
+    if (left <= BUDGET) break
+    ahead.add(f)
+    left -= f.size
+  }
   const out = new FormData()
   for (const [k, v] of data)
-    out.append(k, isFile(v) && v.type.startsWith('video/') ? await sendInParts(v, stage) : v)
+    out.append(k, isFile(v) && ahead.has(v) ? await sendInParts(v, stage) : v)
   return out
 }

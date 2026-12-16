@@ -1080,6 +1080,8 @@
   "print.lang_en": "English",
   "print.lang_bn": "বাংলা",
   "print.apply": "দেখান",
+  "print.download": "PDF ডাউনলোড",
+  "print.downloading": "PDF তৈরি হচ্ছে…",
   "print.print": "প্রিন্ট ({{n}})",
   "orders.printSelected": "বাছাই করা প্রিন্ট",
   "orders.select": "অর্ডার #{{no}} বাছুন",
@@ -2101,5 +2103,6 @@
   "voice.checkPhone": "এটা মোবাইল নম্বরের মতো লাগছে না (01XXXXXXXXX) — একবার দেখে নিন।",
   "success.download": "ইনভয়েস ডাউনলোড (PDF)",
   "success.downloading": "PDF তৈরি হচ্ছে…",
+  "error.media.storage_failed": "ছবিটা দোকানের স্টোরেজে রাখা যায়নি। আবার চেষ্টা করুন; বারবার না হলে স্টোরেজের সেটিংস দেখুন।",
   "error.media.upload_part": "আপলোড মাঝপথে থেমে গেছে। আবার চেষ্টা করুন।"
 }

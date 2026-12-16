@@ -74,7 +74,7 @@ export const Terminal = ({
             className={`${field} font-normal`}
           />
         </label>
-        <p role="status" className="text-sm text-danger">
+        <p role="status" className="rlc-note" data-tone="danger">
           {missing}
         </p>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="pos-items">

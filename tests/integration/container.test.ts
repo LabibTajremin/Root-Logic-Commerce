@@ -112,9 +112,15 @@ describe('container', () => {
     const png = await sharp({ create: { width: 10, height: 10, channels: 3, background: '#fff' } })
       .png()
       .toBuffer()
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     await expect(c.media.upload(store, 'product', new Uint8Array(png))).rejects.toThrow(
-      'Google Drive sign-in failed: 401',
+      'media.storage_failed',
     )
+    expect(log).toHaveBeenCalledWith(
+      '[media storage]',
+      new Error('Google Drive sign-in failed: 401'),
+    )
+    log.mockRestore()
     vi.unstubAllGlobals()
     expect(calls).toEqual(['https://oauth2.googleapis.com/token'])
   })

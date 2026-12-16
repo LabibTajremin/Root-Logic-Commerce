@@ -1,7 +1,7 @@
 import type { Media } from '@/modules/media'
 
 /**
- * Puts each video sent ahead in parts (`staged:<id>:<parts>:<type>`) back into the form as
+ * Puts each file sent ahead in parts (`staged:<id>:<parts>:<type>`) back into the form as
  * the File the action reads, so actions don't care how it arrived.
  */
 export const unstage = async (form: FormData, media: Media, storeId: string) => {
