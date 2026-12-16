@@ -7,7 +7,7 @@ import {
   cardShapes,
   fontIds,
   footerStyles,
-  mergeDesign,
+  switchTheme,
   patternIds,
   patternUrl,
   toCssVars,
@@ -16,13 +16,24 @@ import {
 } from '@/modules/site-settings'
 import { Icon } from '@/ui/icon'
 import { Labelled } from '@/ui/primitives'
-import { publishDesign } from './actions'
+import { endThemePreview, previewTheme, publishDesign } from './actions'
 
 type Props = {
   initial: Design
   version: number
-  /** Theme id → its default fonts/colors/style, applied when the owner switches theme. */
-  themes: Record<string, DeepPartial<Design>>
+  /** Theme id → its name, niche and default fonts/colors/style (applied when the owner switches theme). */
+  themes: Record<
+    string,
+    {
+      name: string
+      niche: string
+      defaults: DeepPartial<Design>
+      /** Accent, button and header colours, for the picker. */
+      swatches: string[]
+      /** Heading and body font ids. */
+      fonts: string[]
+    }
+  >
   labels: Record<string, string>
   /** ⓘ help per control id, rendered on the server. */
   hints: Record<string, ReactNode>
@@ -32,6 +43,8 @@ const sel = 'min-h-11 w-full rounded-control border border-line bg-surface px-3'
 
 export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H }: Props) => {
   const [d, setD] = useState(initial)
+  // What visitors see now; a different d.themeId is only a preview.
+  const [live, setLive] = useState(initial)
   const [version, setVersion] = useState(v0)
   // A logo or announcement saved on this page bumps the stored version: adopt it and the new images,
   // keeping the owner's unsaved edits, so the next Publish doesn't hit a false conflict.
@@ -51,6 +64,7 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
   }, [v0, version, initial])
   const [device, setDevice] = useState<'mobile' | 'desktop'>('mobile')
   const [msg, setMsg] = useState('')
+  const [reloads, setReloads] = useState(0)
   const [pending, start] = useTransition()
   const frame = useRef<HTMLIFrameElement>(null)
   const css = toCssVars(d)
@@ -58,8 +72,10 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
 
   // Same-origin preview: write the CSS variables straight into the storefront iframe.
   const paint = () => {
-    // Same-origin iframe: a document (about:blank before load) always exists.
+    // Same-origin iframe: a document (about:blank before load) always exists,
+    // but while the storefront replaces it there is a moment with no <head>; onLoad paints then.
     const doc = frame.current!.contentDocument!
+    if (!doc.head) return
     const tag =
       doc.getElementById('rlc-preview') ??
       doc.head.appendChild(Object.assign(doc.createElement('style'), { id: 'rlc-preview' }))
@@ -77,8 +93,27 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
       form.set('version', String(version))
       const r = await publishDesign(form)
       setMsg(r.error ?? L.published!)
-      if (!r.error) setVersion(version + 1)
+      if (r.error) return
+      setVersion(version + 1)
+      setLive(d)
     })
+  // The frame renders the previewed theme's own layout (slots, palette) from a signed cookie.
+  const showTheme = (themeId: string, next: Design) =>
+    start(async () => {
+      setD(next)
+      const form = new FormData()
+      form.set('theme', themeId)
+      await (themeId === live.themeId ? endThemePreview() : previewTheme(form))
+      // A fresh frame (not location.reload): mid-reload the old document has no <head> to paint.
+      setReloads((n) => n + 1)
+    })
+  const pickTheme = (themeId: string) =>
+    showTheme(themeId, switchTheme(d, themeId, themes[themeId]!.defaults))
+  const fontName = (id: string) =>
+    id
+      .split('-')
+      .map((w) => w[0]!.toUpperCase() + w.slice(1))
+      .join(' ')
 
   const select = (
     id: string,
@@ -148,13 +183,31 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
   return (
     <div className="grid gap-5 lg:grid-cols-[420px_1fr]">
       <div className="flex flex-col gap-5 rounded-card border border-line bg-surface p-5">
-        {select('themeId', L.theme!, d.themeId, Object.keys(themes), (themeId) =>
-          setD((x) => {
-            const next = mergeDesign(x, themes[themeId]!, { themeId }) as Design
-            // A custom text color rarely suits another theme's background: back to auto-contrast.
-            return { ...next, colors: { ...next.colors, text: undefined } }
-          }),
-        )}
+        {select('themeId', L.theme!, d.themeId, Object.keys(themes), pickTheme)}
+        <div role="group" aria-label={L.themes} className="grid grid-cols-2 gap-2">
+          {Object.entries(themes).map(([id, t]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={d.themeId === id}
+              title={t.niche}
+              onClick={() => pickTheme(id)}
+              className="flex min-h-11 flex-col items-start gap-1.5 rounded-control border border-line p-2.5 text-left text-xs aria-pressed:border-accent aria-pressed:bg-accent-tint"
+            >
+              <span className="flex gap-1" aria-hidden>
+                {t.swatches.map((c, i) => (
+                  <span
+                    key={i}
+                    className="size-4 rounded-full border border-line"
+                    style={{ background: c }}
+                  />
+                ))}
+              </span>
+              <span className="text-sm font-semibold">{t.name}</span>
+              <span className="text-muted">{t.fonts.map(fontName).join(' · ')}</span>
+            </button>
+          ))}
+        </div>
         <Labelled id="brand-name" label={L.storeName} hint={H['brand-name']}>
           <input
             id="brand-name"
@@ -363,7 +416,24 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
       </div>
       <div className="flex flex-col items-center gap-4 rounded-card bg-soft p-4">
         <div className="flex w-full items-center justify-between">
-          <p className="text-sm font-semibold">{L.preview}</p>
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-semibold">{L.preview}</p>
+            {d.themeId !== live.themeId && (
+              <p role="status" data-testid="theme-previewing" className="text-sm">
+                {L.previewing!.replace('{{name}}', themes[d.themeId]!.name).replace(
+                  '{{live}}',
+                  themes[live.themeId]!.name,
+                )}{' '}
+                <button
+                  type="button"
+                  onClick={() => showTheme(live.themeId, live)}
+                  className="min-h-11 font-semibold underline"
+                >
+                  {L.cancelPreview}
+                </button>
+              </p>
+            )}
+          </div>
           <div
             role="group"
             className="inline-flex rounded-control border border-line bg-surface p-0.5 text-sm"
@@ -382,6 +452,7 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
           </div>
         </div>
         <iframe
+          key={reloads}
           ref={frame}
           onLoad={paint}
           title={L.preview}

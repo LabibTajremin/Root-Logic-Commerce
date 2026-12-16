@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { helpText } from '@/help'
 import { loadTheme, themeIds } from '@/themes'
-import { patternIds } from '@/modules/site-settings'
+import { baseDesign, mergeDesign, patternIds, type Design } from '@/modules/site-settings'
 import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { FieldHint } from '../field-hint'
@@ -46,6 +46,9 @@ const KEYS = [
   'preview',
   'publish',
   'theme',
+  'themes',
+  'previewing',
+  'cancelPreview',
   'storeName',
   'showName',
   'nameFont',
@@ -112,7 +115,23 @@ export default async function DesignPage() {
     )
   }
   const { design, version } = await currentSettings()
-  const themes = await Promise.all(themeIds.map(async (id) => [id, (await loadTheme(id)).defaults]))
+  const themes = await Promise.all(
+    themeIds.map(async (id) => {
+      const { name, niche, defaults } = await loadTheme(id)
+      const look = mergeDesign(baseDesign, defaults) as Design
+      const { accent, button, header } = look.colors
+      return [
+        id,
+        {
+          name,
+          niche,
+          defaults,
+          swatches: [accent, button, header],
+          fonts: [look.brand.nameFont, look.brand.siteFont],
+        },
+      ]
+    }),
+  )
   return (
     <>
       <PageTitle id="design" />

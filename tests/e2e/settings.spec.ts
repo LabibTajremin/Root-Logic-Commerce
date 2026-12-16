@@ -88,7 +88,7 @@ test('checkout asks for an SMS, then an email code when the owner turns OTP on',
 })
 
 test('every theme renders the storefront accessibly', async ({ page, a11y }) => {
-  test.setTimeout(120_000) // every theme × four pages, each audited by axe
+  test.setTimeout(420_000) // every theme × four pages, each audited by axe
   test.info().annotations.push({ type: 'allow-status', description: '404' })
   const id = uid()
   await signedIn(page)
@@ -102,7 +102,16 @@ test('every theme renders the storefront accessibly', async ({ page, a11y }) => 
   await editProduct(page, `Sale ${id}`)
   await uploadPhoto(page)
   await createProduct(page, { name: `Out ${id}`, price: '100', stock: '0' })
-  for (const theme of ['organic', 'attar', 'ankito', 'attar-aloy', 'minimal']) {
+  const industry = ['thread', 'volt', 'pocket', 'stride', 'bloom', 'tiny', 'hearth', 'folio']
+  for (const theme of [
+    'organic',
+    'attar',
+    'ankito',
+    'attar-aloy',
+    ...industry,
+    ...['pulse', 'lumen', 'tanti', 'care'],
+    'minimal',
+  ]) {
     await page.goto('/admin/design')
     await page.getByLabel('Theme').selectOption(theme)
     await page.getByRole('button', { name: 'Publish' }).click()
@@ -243,6 +252,58 @@ test('design editor previews live, warns on low contrast and publishes', async (
   ).toBeVisible()
   await page.reload()
   await expect(page.getByLabel('Store name')).toHaveValue('Ankito')
+})
+
+test('design: owner previews another theme beside the editor and on the site, then applies it', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(60_000)
+  await signedIn(page)
+  await page.goto('/admin/design')
+  const live = await page.getByLabel('Theme').inputValue()
+  const frame = page.frameLocator('iframe')
+  // Picking a theme card shows it in the side preview; visitors still get the live one.
+  await page
+    .getByRole('group', { name: 'Ready-made looks' })
+    .getByRole('button', { name: /Stride/ })
+    .click()
+  await expect(page.getByTestId('theme-previewing')).toContainText('Previewing Stride')
+  await expect(frame.getByTestId('theme-preview-banner')).toBeVisible()
+  await expect(page.getByLabel('Theme')).toHaveValue('stride')
+  await a11y('iframe')
+  // The owner's own browser sees the preview on the site too, with a way out.
+  await page.goto('/')
+  await expect(page.getByTestId('theme-preview-banner')).toContainText('Stride')
+  await a11y()
+  await page.getByRole('button', { name: 'Exit preview' }).click()
+  await page.waitForURL(/\/admin\/design$/)
+  await page.goto('/')
+  await expect(page.getByTestId('theme-preview-banner')).toBeHidden()
+  // Back to the live theme from the editor.
+  await page.goto('/admin/design')
+  await page.getByLabel('Theme').selectOption('pulse')
+  await expect(frame.getByTestId('theme-preview-banner')).toContainText('Pulse')
+  await page.getByRole('button', { name: 'Back to the live theme' }).click()
+  await expect(page.getByTestId('theme-previewing')).toBeHidden()
+  await expect(page.getByLabel('Theme')).toHaveValue(live)
+  await expect(frame.getByTestId('theme-preview-banner')).toBeHidden()
+  // Applying it: publish ends the preview and everyone gets the theme.
+  await page
+    .getByRole('group', { name: 'Ready-made looks' })
+    .getByRole('button', { name: /Care/ })
+    .click()
+  await expect(frame.getByTestId('theme-preview-banner')).toBeVisible()
+  await page.getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible()
+  await expect(page.getByTestId('theme-previewing')).toBeHidden()
+  await page.goto('/')
+  await expect(page.getByTestId('theme-preview-banner')).toBeHidden()
+  await page.goto('/admin/design')
+  await expect(page.getByLabel('Theme')).toHaveValue('care')
+  await page.getByLabel('Theme').selectOption(live)
+  await page.getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible()
 })
 
 test('SEO, messages, plan, help, promotions and more pages', async ({ page, a11y }) => {
