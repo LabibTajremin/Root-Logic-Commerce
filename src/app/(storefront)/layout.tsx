@@ -138,7 +138,8 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
       data-sticky={String(d.header.sticky)}
       data-bottom-nav={String(on('bottomNav'))}
       id="top"
-      className="flex min-h-dvh flex-col"
+      // A long unbroken name or query wraps instead of pushing the page sideways (BUG-08).
+      className="flex min-h-dvh flex-col [overflow-wrap:anywhere]"
     >
       <style>{themeCss(theme, d.mode.base) + toCssVars(d)}</style>
       <div aria-hidden className="rlc-pattern" />

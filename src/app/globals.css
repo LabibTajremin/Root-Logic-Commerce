@@ -477,3 +477,13 @@ dialog::backdrop {
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* BUG-09: grid and flex children default to their content's width, so one long name, link or
+   select option pushed admin pages sideways on phones. Let them shrink and wrap instead. */
+.rlc-admin-main {
+  overflow-wrap: anywhere;
+}
+.rlc-admin-main :where(.grid > *, .flex-1, input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
