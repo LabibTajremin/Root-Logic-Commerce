@@ -28,7 +28,10 @@ export const Header: Slots['Header'] = ({ store, categories, actions }) => (
         />
         <span className="rlc-brand-name">{store.name}</span>
       </Link>
-      <nav aria-label="Categories" className="hidden flex-1 justify-center gap-6 text-sm md:flex">
+      <nav
+        aria-label="Categories"
+        className="hidden min-w-0 flex-1 justify-center-safe gap-6 overflow-x-auto text-sm whitespace-nowrap md:flex"
+      >
         {categories.map((c) => (
           <Link key={c.slug} href={`/c/${c.slug}`} className="py-3">
             {c.name}
