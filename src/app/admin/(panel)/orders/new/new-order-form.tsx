@@ -46,7 +46,7 @@ export const NewOrderForm = ({
   return (
     <ActionForm action={createManualOrder} className="flex flex-col gap-4">
       <div className="flex items-end gap-2">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Labelled id="phone" label={L.phone!}>
             <input id="phone" name="phone" type="tel" required className={input} />
           </Labelled>
@@ -67,11 +67,11 @@ export const NewOrderForm = ({
           <input id={k} name={k} required className={input} />
         </Labelled>
       ))}
-      <fieldset className="flex flex-col gap-3">
+      <fieldset className="flex min-w-0 flex-col gap-3">
         <legend className="mb-1 font-semibold">{L.items}</legend>
         {lines.map((l, i) => (
           <div key={l.n} className="flex flex-wrap items-end gap-2">
-            <div className="min-w-48 flex-1">
+            <div className="min-w-0 flex-1 basis-48">
               <Labelled id={`p${l.n}`} label={`${L.product} ${i + 1}`}>
                 <select
                   id={`p${l.n}`}
