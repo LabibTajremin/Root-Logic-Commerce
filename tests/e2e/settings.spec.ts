@@ -4749,20 +4749,22 @@ test('admin dark mode: switch, stays across pages, readable, back to light (F8)'
   a11y,
 }) => {
   await signedIn(page)
-  await page.goto('/admin/orders')
+  // Phones switch on the More page (no side menu there).
+  const start = page.viewportSize()!.width < 1024 ? '/admin/more' : '/admin/orders'
+  await page.goto(start)
   const shell = page.locator('[data-admin-theme]')
   await expect(shell).toHaveAttribute('data-admin-theme', 'light')
   await page
     .getByRole('navigation', { name: 'Light or dark' })
     .getByRole('link', { name: 'Dark' })
     .click()
-  await page.waitForURL(/\/admin\/orders$/)
+  await page.waitForURL(new RegExp(`${start}$`))
   await expect(shell).toHaveAttribute('data-admin-theme', 'dark')
   await a11y()
   await page.goto('/admin')
   await expect(shell).toHaveAttribute('data-admin-theme', 'dark')
   await a11y()
-  await page.goto('/admin/mode?theme=nope&back=/admin')
+  await page.goto(`/admin/mode?theme=nope&back=${start}`)
   await expect(shell).toHaveAttribute('data-admin-theme', 'dark')
   await page
     .getByRole('navigation', { name: 'Light or dark' })
