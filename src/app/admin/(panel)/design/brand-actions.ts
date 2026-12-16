@@ -4,6 +4,7 @@ import { revalidateTag } from 'next/cache'
 import type { BrandImageSlot } from '@/modules/site-settings'
 import { currentSettings } from '@/server/request'
 import { act, type ActionState } from '../act'
+import { unstage } from '../staged'
 
 type Ctx = Parameters<Parameters<typeof act>[1]>[0]
 
@@ -24,8 +25,9 @@ const setSlot = async (
   revalidateTag(`store:${store.id}`, 'max')
 }
 
-export async function uploadBrandImage(_: ActionState, form: FormData) {
+export async function uploadBrandImage(_: ActionState, sent: FormData) {
   return act('settings.manage', async (ctx) => {
+    const form = await unstage(sent, ctx.media, ctx.store.id)
     const slot = slotOf(form)
     const bytes = new Uint8Array(await (form.get('file') as File).arrayBuffer())
     // The favicon has its own (smaller) size limit; every logo shares the logo limit.

@@ -3,6 +3,7 @@
 import { bdDistricts } from '@/modules/orders'
 import { locales, storefrontKeys } from '@/i18n'
 import { act, type ActionState } from './act'
+import { unstage } from './staged'
 import { cookies } from 'next/headers'
 import { currentLocale, currentSettings } from '@/server/request'
 import { bandsFromText } from '@/modules/site-settings'
@@ -154,8 +155,9 @@ export async function reorderOrderPaths(ids: string[]) {
 }
 
 /** B6: a certificate photo added to the trust strip. `file`/`caption` are inputs of its form. */
-export async function addCertificate(_: ActionState, form: FormData) {
+export async function addCertificate(_: ActionState, sent: FormData) {
   return act('settings.manage', async ({ media, settings, store }) => {
+    const form = await unstage(sent, media, store.id)
     const bytes = new Uint8Array(await (form.get('file') as File).arrayBuffer())
     const m = await media.upload(store.id, 'certificate', bytes)
     const { business, version } = await currentSettings()
