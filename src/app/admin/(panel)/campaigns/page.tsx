@@ -199,7 +199,7 @@ export default async function CampaignsPage({
           <p className="text-muted">{t('campaigns.empty')}</p>
         </Card>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm" data-testid="campaigns">
             <thead>
               <tr className="border-b border-line text-left">

@@ -103,7 +103,7 @@ export default async function LandingPages({ searchParams }: Props) {
           <p className="text-muted">{t('landing.empty')}</p>
         </Card>
       ) : (
-        <div className="overflow-x-auto rounded-card border border-line bg-surface">
+        <div className="relative overflow-x-auto rounded-card border border-line bg-surface">
           <table className="w-full text-left text-sm">
             <thead className="bg-soft">
               <tr>
