@@ -14,3 +14,5 @@ export declare const e2eEnv: {
   SETTINGS_KEY: string
   CRON_SECRET: string
 }
+export declare const e2ePhonePort: number
+export declare const e2ePhoneEnv: typeof e2eEnv

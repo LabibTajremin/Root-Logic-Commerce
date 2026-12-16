@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { e2eEnv } from '../../scripts/e2e-env.mjs'
+import { e2eEnv, e2ePhoneEnv } from '../../scripts/e2e-env.mjs'
 import { signedIn } from './admin'
 import {
   bigPhoto,
@@ -16,10 +16,12 @@ import {
 
 test.describe.configure({ mode: 'serial' })
 
+/** The phone-width pass runs against its own store (see playwright.config.ts). */
+const storeEnv = () => (test.info().project.name === 'settings-mobile' ? e2ePhoneEnv : e2eEnv)
 const alert = (page: Page, text: string | RegExp) =>
   expect(page.getByRole('alert').filter({ hasText: text })).toBeVisible()
 const lastCode = (to: string) => {
-  const lines = readFileSync('.e2e/notify.log', 'utf8').trim().split('\n')
+  const lines = readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8').trim().split('\n')
   const mine = lines
     .map((l) => JSON.parse(l) as { to: string; text: string })
     .filter((m) => m.to === to)
@@ -856,7 +858,7 @@ test('messages: channels, templates, and the outbox sends order updates via the 
     headers: { authorization: `Bearer ${e2eEnv.CRON_SECRET}` },
   })
   expect(await run.json()).toMatchObject({ failed: 0 })
-  const log = readFileSync('.e2e/notify.log', 'utf8')
+  const log = readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8')
   expect(log).toContain(`Thanks! Order #${no} (৳260) is in.`)
   expect(log).toContain(`New order #${no}`)
   await page.goto('/admin/messages')
@@ -1305,6 +1307,11 @@ test('home builder: new sections, order, category row count; trust strip and bud
   }
   await editProduct(page, `${shot} item`)
   await uploadPhoto(page)
+  // The brands row shows once the shop has a brand.
+  await page.goto('/admin/brands')
+  await page.getByLabel('Brand name').fill(`Brand ${id}`)
+  await page.getByRole('button', { name: 'Add brand' }).click()
+  await expect(page.getByRole('link', { name: `Brand ${id}` })).toBeVisible()
 
   await page.goto('/admin/layouts')
   const row = (id: string) => page.getByTestId(`section-${id}`)
@@ -2030,6 +2037,9 @@ test('order buttons: owner picks and orders them; WhatsApp message, call link, p
     'href',
     'tel:01811000000',
   )
+  const viewport = page.viewportSize()!
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.reload()
   await expect(page.getByTestId('sticky-buy')).toBeHidden()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
@@ -2039,7 +2049,7 @@ test('order buttons: owner picks and orders them; WhatsApp message, call link, p
   await page.getByRole('dialog', { name: 'Cart' }).getByRole('button', { name: 'Cancel' }).click()
   await page.getByTestId('sticky-buy').getByRole('button', { name: 'Order now' }).click()
   await page.waitForURL(/\/checkout$/)
-  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.setViewportSize(viewport)
   await paths({ wa, phone, on: false })
 })
 
@@ -2159,7 +2169,11 @@ test('couriers: accounts, send an order, webhook updates, bulk send (E1, E2)', a
     .filter({ hasText: 'Main' })
     .getByRole('textbox')
     .inputValue()
-  expect(hook).toMatch(/^http:\/\/127\.0\.0\.1:3100\/api\/courier\/hook\/[\w-]{32}$/)
+  expect(hook).toMatch(
+    new RegExp(
+      `^${test.info().project.use.baseURL!.replace(/\./g, '\\.')}/api/courier/hook/[\\w-]{32}$`,
+    ),
+  )
 
   // Sent with the default account: the order ships and shows the parcel.
   await page.goto(order)
@@ -2420,7 +2434,7 @@ test('tracking: Meta + TikTok pixels with server events, GTM, GA4, Clarity, veri
 }) => {
   const name = `Pixel ${uid()}`
   const serverEvents = (channel: string) =>
-    readFileSync('.e2e/notify.log', 'utf8')
+    readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8')
       .trim()
       .split('\n')
       .filter((l) => l.includes(`"channel":"${channel}"`))
@@ -3219,7 +3233,12 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await page.goto('/admin/popups')
   await expect(page.getByText('No popups yet.')).toBeVisible()
   await a11y()
-  await popup({ Heading: `Phone ${id}`, Screens: 'Phones only', 'Delay (seconds)': '0' })
+  // One popup is for the other kind of screen (never shows here); the newsletter one is for this kind.
+  const [elsewhere, here] =
+    page.viewportSize()!.width < 768
+      ? ['Computers only', 'Phones only']
+      : ['Phones only', 'Computers only']
+  await popup({ Heading: `Other screen ${id}`, Screens: elsewhere, 'Delay (seconds)': '0' })
   await popup({
     Heading: `Welcome ${id}`,
     'Show on': 'Home page',
@@ -3249,7 +3268,7 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
     Heading: `News ${id}`,
     'Delay (seconds)': '6',
     'Show again after (days, 0 = every visit)': '0',
-    Screens: 'Computers only',
+    Screens: here,
   })
   await expect(page.getByTestId(`popup-Wait ${id}`)).toContainText('Checkout')
 
@@ -3334,7 +3353,7 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await expect(page.getByRole('dialog').filter({ hasText: `Gone ${id}` })).toHaveCount(0)
   await page.goto('/admin/popups')
   for (const title of [
-    `Phone ${id}`,
+    `Other screen ${id}`,
     `Welcome ${id}`,
     `Treat ${id}`,
     `Wait ${id}`,
@@ -3935,13 +3954,12 @@ test('customers and follow-ups: numbers, tags, notes, reminders, block (F7, F5)'
     .filter({ hasText: `Call ${id}` })
   await expect(mine).toContainText('Due')
   await a11y()
-  // The menu (Full mode) shows how many are due.
+  // The menu (Full mode) shows how many are due; on phones the More page does.
   await page.goto(`/admin/mode?to=pro&back=${encodeURIComponent('/admin/follow-ups')}`)
-  await expect(
-    page
-      .getByRole('navigation', { name: 'Admin' })
-      .getByRole('link', { name: /^Follow-ups \(\d+\)$/ }),
-  ).toBeVisible()
+  const narrow = page.viewportSize()!.width < 1024
+  if (narrow) await page.goto('/admin/more')
+  const menu = narrow ? page.getByRole('main') : page.getByRole('navigation', { name: 'Admin' })
+  await expect(menu.getByRole('link', { name: /^Follow-ups \(\d+\)$/ })).toBeVisible()
 
   await page.goto('/admin/customers?tag=vip')
   await expect(page.getByTestId('customers')).toContainText(phone)
@@ -4152,7 +4170,7 @@ test('reports: sales, products, customers, slow stock, stock value, CSV and the 
       headers: { authorization: `Bearer ${e2eEnv.CRON_SECRET}` },
     })
   expect((await cron()).status()).toBe(200)
-  const log = () => readFileSync('.e2e/notify.log', 'utf8')
+  const log = () => readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8')
   expect(log()).toContain(email)
   expect(log()).toContain(`— ${day}`)
   await page.getByLabel('Send me a summary every day').uncheck()
@@ -4348,7 +4366,7 @@ test('campaigns, re-order reminders and review requests; opt-out link (H6, H7, H
   const sent = rows.getByRole('row').filter({ hasText: `Soap week ${id}` })
   await expect(sent).toContainText('Sent')
   await expect(sent.getByRole('cell').nth(4)).toHaveText('1')
-  const mine = readFileSync('.e2e/notify.log', 'utf8')
+  const mine = readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8')
     .trim()
     .split('\n')
     .map((l) => JSON.parse(l) as { to: string; text: string })
@@ -4656,7 +4674,7 @@ test('back in stock: a shopper asks, the owner restocks, one SMS goes out (A14)'
   await page.request.get('/api/cron/outbox', {
     headers: { authorization: `Bearer ${e2eEnv.CRON_SECRET}` },
   })
-  const sms = readFileSync('.e2e/notify.log', 'utf8')
+  const sms = readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8')
     .trim()
     .split('\n')
     .map((l) => JSON.parse(l) as { to: string; text: string })
@@ -5220,7 +5238,7 @@ test('auto-calling: a new order gets a call, the provider answers, the order mov
   const lamp = `Bulb ${uid()}`
   const phone = `016${Date.now().toString().slice(-8)}`
   const callbackOf = () => {
-    const calls = readFileSync('.e2e/notify.log', 'utf8')
+    const calls = readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8')
       .trim()
       .split('\n')
       .map((l) => JSON.parse(l) as { channel: string; to: string; callbackUrl?: string })
