@@ -19,6 +19,8 @@ describe('schema', () => {
       'sessions',
       'accounts',
       'verifications',
+      // Better Auth's login limits, keyed by IP + path like its other tables (BUG-15).
+      'rate_limits',
       'product_media',
       'order_items',
       'order_events',
