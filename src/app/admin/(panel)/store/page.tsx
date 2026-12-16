@@ -88,10 +88,10 @@ export default async function StorePage() {
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-1 font-semibold">{t('store.freeShipping')}</legend>
             {num('free.min', t('store.freeMin'), taka(business.freeShipping.minSubtotal))}
-            <p className="flex items-center gap-1 text-sm font-semibold">
+            <div className="flex items-center gap-1 text-sm font-semibold">
               {t('store.freeZones')}
               <FieldHint id="store.free.zones" />
-            </p>
+            </div>
             {business.deliveryZones.map((z) => (
               <label key={z.id} className="flex min-h-11 items-center gap-3 text-sm">
                 <input
