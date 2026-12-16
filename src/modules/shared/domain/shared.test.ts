@@ -24,6 +24,7 @@ describe('money', () => {
     expect(formatMoney(34950)).toBe('৳349.50')
     expect(formatMoney(129000, { banglaDigits: true })).toBe('৳১,২৯০')
     expect(toBanglaDigits('01712')).toBe('০১৭১২')
+    expect(formatMoney(-5000)).toBe('-৳50')
   })
   it("shows the owner's currency sign and its grouping", () => {
     expect(formatMoney(24850000, { currency: 'INR' })).toBe('₹2,48,500')

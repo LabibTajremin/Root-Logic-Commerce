@@ -29,11 +29,11 @@ export type MoneyFormat = { banglaDigits?: boolean; currency?: CurrencyCode }
 
 export const formatMoney = (minor: number, opts: MoneyFormat = {}) => {
   const { sign, group } = currencies[opts.currency ?? 'BDT']
-  const s = (minor / 100).toLocaleString(group, {
+  const s = (Math.abs(minor) / 100).toLocaleString(group, {
     minimumFractionDigits: minor % 100 ? 2 : 0,
     maximumFractionDigits: 2,
   })
-  return sign + (opts.banglaDigits ? toBanglaDigits(s) : s)
+  return (minor < 0 ? '-' : '') + sign + (opts.banglaDigits ? toBanglaDigits(s) : s)
 }
 
 export const dateFormats = ['d MMM yyyy', 'dd/MM/yyyy', 'MM/dd/yyyy', 'yyyy-MM-dd'] as const

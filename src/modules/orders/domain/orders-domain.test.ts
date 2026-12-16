@@ -109,6 +109,12 @@ describe('checkout', () => {
       { productId: 'b', variantId: 'm', quantity: 1 },
       { productId: 'b', variantId: 'l', quantity: 1 },
     ])
+    expect(
+      mergeItems([
+        { productId: 'a', variantId: null, quantity: 60 },
+        { productId: 'a', variantId: null, quantity: 60 },
+      ]),
+    ).toEqual([{ productId: 'a', variantId: null, quantity: 99 }])
   })
 
   it('names a variant line with its label', () => {
