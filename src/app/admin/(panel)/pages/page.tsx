@@ -25,7 +25,7 @@ export default async function PagesPage({
     <>
       <PageTitle id="pages" />
       <p className="text-sm text-muted">{t('pages.intro')}</p>
-      <div className="grid gap-5 lg:grid-cols-[1fr_480px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_480px]">
         <Card className="flex flex-col gap-3">
           <ul className="flex flex-col divide-y divide-line">
             {list.map((p) => (

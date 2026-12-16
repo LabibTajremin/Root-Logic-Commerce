@@ -31,7 +31,7 @@ export default async function FraudPage() {
         <ActionForm action={saveBusiness} className="flex flex-col gap-3" saved={t('common.saved')}>
           <h2 className="font-semibold">{t('fraud.rules')}</h2>
           <input type="hidden" name="version" value={version} />
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {(['perWindow', 'windowHours', 'duplicateHours'] as const).map((k) => (
               <HintedField key={k} id={`fraud.${k}`} help={`fraud.${k}`} label={t(`fraud.${k}`)}>
                 <input
@@ -58,7 +58,7 @@ export default async function FraudPage() {
           </div>
           {/* D2: the courier score rule — a premium module. */}
           {scoring ? (
-            <fieldset className="grid gap-3 sm:grid-cols-3">
+            <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <legend className="mb-1 text-sm font-semibold">{t('fraud.score')}</legend>
               {(['minPct', 'minOrders'] as const).map((k) => (
                 <HintedField

@@ -33,6 +33,11 @@ body {
 }
 
 /* Motion system (iOS-like): fast start, long soft settle; only transform and opacity animate. */
+/* A fieldset is min-content wide by default, so one long option pushes a form past a phone screen. */
+fieldset {
+  min-inline-size: 0;
+}
+
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);

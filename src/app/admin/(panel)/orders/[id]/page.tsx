@@ -63,7 +63,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           {t('order.invoice')}
         </Link>
       </div>
-      <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_380px]">
         <div className="flex flex-col gap-5">
           <CourierCard order={o} />
           {nextStatuses(o.status).length > 0 && (
@@ -133,7 +133,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               >
                 <h2 className="font-semibold">{t('order.editShipping')}</h2>
                 <input type="hidden" name="id" value={o.id} />
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {(
                     [
                       ['name', o.shipName],
@@ -221,7 +221,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             {(o.status === 'DELIVERED' || o.status === 'PARTIAL_DELIVERED') && (
               <ActionForm action={recordReturn} className="flex flex-col gap-3 text-sm">
                 <input type="hidden" name="id" value={o.id} />
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5 font-semibold">
                     <div className="flex items-center gap-1">
                       <label htmlFor="kind">{t('return.kind')}</label>
@@ -268,7 +268,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                     </label>
                   ))}
                 </fieldset>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   {(
                     [
                       ['refund', 'number'],

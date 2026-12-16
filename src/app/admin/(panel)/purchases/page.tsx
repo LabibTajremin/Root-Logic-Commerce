@@ -144,7 +144,7 @@ export default async function PurchasesPage() {
               </select>
             </HintedField>
             {Array.from({ length: LINES }, (_, i) => (
-              <div key={i} className="grid gap-2 sm:grid-cols-[1fr_120px_140px]">
+              <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_120px_140px]">
                 <select
                   name={`product.${i}`}
                   aria-label={`${t('purchases.product')} ${i + 1}`}

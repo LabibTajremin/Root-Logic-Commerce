@@ -48,7 +48,7 @@ export default async function FlashSaleAdmin() {
     <>
       <PageTitle id="flash" />
       <ActionForm action={saveFlashSale} className="flex flex-col gap-4" saved={t('common.saved')}>
-        <Card className="grid gap-3 sm:grid-cols-2">
+        <Card className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {input('name', t('flash.name'), sale?.name ?? '', 'text', 'flash.name', true)}
           {input(
             'cap',
@@ -91,7 +91,7 @@ export default async function FlashSaleAdmin() {
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
             const item = sale?.items[i]
             return (
-              <div key={i} className="grid gap-3 sm:grid-cols-[1fr_8rem_6rem]">
+              <div key={i} className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_8rem_6rem]">
                 <HintedField
                   id={`flash-product${i}`}
                   help={i === 0 ? 'flash.product' : undefined}

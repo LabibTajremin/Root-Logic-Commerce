@@ -98,7 +98,7 @@ export default async function LayoutsPage() {
         )}
       </ActionForm>
       <h2 className="font-heading text-xl">{t('layouts.gallery')}</h2>
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {presetIds.map((id) => (
           <li
             key={id}

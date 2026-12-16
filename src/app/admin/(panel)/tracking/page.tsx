@@ -65,7 +65,7 @@ export default async function TrackingPage() {
       <ActionForm action={saveTracking} className="flex flex-col gap-5" saved={t('common.saved')}>
         <Card className="flex flex-col gap-3">
           <h2 className="font-semibold">Meta (Facebook / Instagram)</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {input('meta.pixelIds', t('tracking.metaPixels'), tr.meta.pixelIds.join(', '))}
             {select('meta.sender', t('tracking.sender'), tr.meta.sender, metaSenders)}
             {select('meta.trigger', t('tracking.trigger'), tr.meta.trigger, purchaseTriggers)}
@@ -90,7 +90,7 @@ export default async function TrackingPage() {
         </Card>
         <Card className="flex flex-col gap-3">
           <h2 className="font-semibold">TikTok</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {input('tiktok.pixelId', t('tracking.tiktokPixel'), tr.tiktok.pixelId)}
             {secret('tiktok.token', t('tracking.tiktokToken'), tr.tiktok.token)}
             {select('tiktok.trigger', t('tracking.trigger'), tr.tiktok.trigger, purchaseTriggers)}
@@ -98,7 +98,7 @@ export default async function TrackingPage() {
         </Card>
         <Card className="flex flex-col gap-3">
           <h2 className="font-semibold">{t('tracking.tags')}</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {input('gtm', t('tracking.gtm'), tr.gtm)}
             {input('ga4Extra', t('tracking.ga4Extra'), tr.ga4Extra.join(', '))}
             {input('clarity', t('tracking.clarity'), tr.clarity)}

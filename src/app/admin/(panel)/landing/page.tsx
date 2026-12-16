@@ -45,7 +45,7 @@ export default async function LandingPages({ searchParams }: Props) {
       <PageTitle id="landing" />
       <Card className="flex flex-col gap-3">
         <h2 className="font-semibold">{t('landing.new')}</h2>
-        <ActionForm action={createLandingPage} className="grid gap-3 sm:grid-cols-2">
+        <ActionForm action={createLandingPage} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <HintedField id="landing-productId" help="landing.productId" label={t('landing.product')}>
             <select id="landing-productId" name="productId" required className={field}>
               {products.map((p) => (

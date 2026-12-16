@@ -39,7 +39,7 @@ export default async function CampaignsPage({
       <PageTitle id="campaigns" />
       <p className="text-sm text-muted">{t('campaigns.help')}</p>
       <Card>
-        <form className="grid gap-3 sm:grid-cols-2">
+        <form className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <HintedField
             id="campaigns-channel"
             help="campaigns.channel"

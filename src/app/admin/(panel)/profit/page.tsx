@@ -60,9 +60,9 @@ export default async function ProfitPage({ searchParams }: { searchParams: Searc
     <>
       <PageTitle id="profit" />
       <p className="text-sm text-muted">{t('profit.help')}</p>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card>
-          <ActionForm action={saveCalc} className="grid gap-3 sm:grid-cols-2">
+          <ActionForm action={saveCalc} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <HintedField id="profit-name" help="profit.name" label={t('profit.name')}>
               <input id="profit-name" name="name" required maxLength={100} className={field} />
             </HintedField>

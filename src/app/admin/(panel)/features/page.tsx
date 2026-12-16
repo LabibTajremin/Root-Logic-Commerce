@@ -25,7 +25,7 @@ export default async function FeaturesPage() {
       {featureGroups.map((g) => (
         <section key={g} className="flex flex-col gap-3">
           <h2 className="font-heading text-xl">{t(`features.group.${g}`)}</h2>
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {list
               .filter((f) => f.group === g)
               .map((f) => (

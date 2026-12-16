@@ -35,7 +35,7 @@ export default async function ExpensesPage() {
         <ActionForm
           action={addExpense}
           saved={t('common.saved')}
-          className="grid gap-3 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
         >
           <HintedField
             id="expenses-category"

@@ -25,7 +25,7 @@ export default async function UsersPage() {
     <>
       <PageTitle id="users" />
       <p className="text-sm text-muted">{t('users.roles')}</p>
-      <div className="grid gap-5 lg:grid-cols-[1fr_400px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_400px]">
         <ul className="flex flex-col gap-3">
           {users.map((u) => (
             <li

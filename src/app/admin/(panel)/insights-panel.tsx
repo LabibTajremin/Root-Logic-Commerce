@@ -111,7 +111,7 @@ export const InsightsPanel = async ({
           ))}
         </ol>
       </figure>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
           <h2 className="mb-2 font-semibold">{t('insights.top')}</h2>
           {report.top.length === 0 ? (

@@ -65,7 +65,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           </div>
         ))}
       </dl>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="flex flex-col gap-3">
           <h2 className="font-heading text-xl">{t('crm.tags')}</h2>
           <ActionForm

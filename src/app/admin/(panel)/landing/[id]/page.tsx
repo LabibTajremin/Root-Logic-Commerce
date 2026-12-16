@@ -71,7 +71,7 @@ export default async function EditLanding({ params }: Props) {
         <input type="hidden" name="id" value={page.id} />
         <input type="hidden" name="productId" value={page.productId} />
         <input type="hidden" name="count" value={page.blocks.length} />
-        <Card className="grid gap-3 sm:grid-cols-2">
+        <Card className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {input('title', t('landing.pageTitle'), page.title, 'landing.title')}
           {input(
             'slug',
@@ -149,7 +149,7 @@ export default async function EditLanding({ params }: Props) {
                   ↓
                 </button>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {input(
                   k('title'),
                   t('landing.blockTitle', { block: name }),

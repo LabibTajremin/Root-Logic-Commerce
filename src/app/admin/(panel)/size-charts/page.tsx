@@ -51,7 +51,7 @@ export default async function SizeChartsPage({
   return (
     <>
       <PageTitle id="sizeCharts" />
-      <div className="grid gap-5 lg:grid-cols-[1fr_420px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_420px]">
         <Card className="flex flex-col gap-1">
           <ul className="peer flex flex-col divide-y divide-line">
             {all.map((c) => (

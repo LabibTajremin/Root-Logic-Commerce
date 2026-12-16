@@ -181,7 +181,7 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
   )
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[420px_1fr]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[420px_1fr]">
       <div className="flex flex-col gap-5 rounded-card border border-line bg-surface p-5">
         {select('themeId', L.theme!, d.themeId, Object.keys(themes), pickTheme)}
         <div role="group" aria-label={L.themes} className="grid grid-cols-2 gap-2">

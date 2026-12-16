@@ -33,7 +33,7 @@ export default async function CombosAdmin() {
       <Card className="flex flex-col gap-3">
         <h2 className="font-semibold">{t('combos.new')}</h2>
         <ActionForm action={addCombo} className="flex flex-col gap-3" saved={t('common.saved')}>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <HintedField id="combo-name" help="combos.name" label={t('combos.name')}>
               <input id="combo-name" name="name" required className={field} />
             </HintedField>
@@ -52,7 +52,7 @@ export default async function CombosAdmin() {
             </HintedField>
           </div>
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="grid grid-cols-[1fr_6rem] gap-3">
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
               <HintedField
                 id={`combo-product${i}`}
                 help={i === 0 ? 'combos.item' : undefined}
@@ -108,7 +108,7 @@ export default async function CombosAdmin() {
             return (
               <li key={c.id} data-testid={`combo-row-${c.slug}`}>
                 <Card className="flex flex-wrap items-center gap-3">
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1 break-words">
                     <p className="font-semibold">
                       {c.name} · {money(c.price)} ·{' '}
                       {t('combos.less', { pct: comboPercent(full, c.price) })}

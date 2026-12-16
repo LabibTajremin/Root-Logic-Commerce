@@ -47,7 +47,7 @@ export default async function CouponsPage({
   return (
     <>
       <PageTitle id="coupons" />
-      <div className="grid gap-5 lg:grid-cols-[1fr_420px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_420px]">
         <Card>
           <ul className="peer flex flex-col divide-y divide-line">
             {all.map((x) => (
