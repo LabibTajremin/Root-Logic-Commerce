@@ -17,6 +17,8 @@ export const ProductImage = ({
     fill
     sizes={sizes}
     priority={priority}
+    // Next 16's priority only preloads; without this the LCP image is fetched at low priority.
+    fetchPriority={priority ? 'high' : undefined}
     className="object-cover"
     style={{ backgroundColor: image.color }}
   />
