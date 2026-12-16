@@ -165,7 +165,7 @@ test('design editor previews live, warns on low contrast and publishes', async (
   await page.getByLabel('Mode').selectOption('light')
   await page.getByLabel(/^Light background/).fill('20')
   await page.getByLabel(/^Warm/).fill('30')
-  await page.getByLabel(/^Dark background/).fill('100')
+  await page.getByLabel(/^Dark background/).fill('80')
   await page.getByLabel('Let visitors switch light/dark').check()
   await page.getByRole('radio', { name: 'Triangles' }).check()
   await page.getByLabel('Pattern opacity').fill('30')

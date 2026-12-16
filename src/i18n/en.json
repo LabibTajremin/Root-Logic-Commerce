@@ -203,7 +203,6 @@
   "design.previewing": "Previewing {{name}} — visitors still see {{live}} until you publish.",
   "design.cancelPreview": "Back to the live theme",
   "design.themes": "Ready-made looks",
-  "error.design.unknownTheme": "That theme does not exist.",
   "design.storeName": "Store name",
   "design.nameFont": "Name font",
   "design.siteFont": "Site font",
