@@ -94,6 +94,55 @@ const tiroBangla = localFont({
   display: 'swap',
   preload: false,
 })
+const jost = localFont({
+  src: '../../node_modules/@fontsource-variable/jost/files/jost-latin-wght-normal.woff2',
+  weight: '100 900',
+  variable: '--font-jost',
+  display: 'swap',
+  preload: false,
+})
+const archivo = localFont({
+  src: '../../node_modules/@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2',
+  weight: '100 900',
+  variable: '--font-archivo',
+  display: 'swap',
+  preload: false,
+})
+const sora = localFont({
+  src: '../../node_modules/@fontsource-variable/sora/files/sora-latin-wght-normal.woff2',
+  weight: '100 800',
+  variable: '--font-sora',
+  display: 'swap',
+  preload: false,
+})
+const nunito = localFont({
+  src: '../../node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2',
+  weight: '200 1000',
+  variable: '--font-nunito',
+  display: 'swap',
+  preload: false,
+})
+const lora = localFont({
+  src: '../../node_modules/@fontsource-variable/lora/files/lora-latin-wght-normal.woff2',
+  weight: '400 700',
+  variable: '--font-lora',
+  display: 'swap',
+  preload: false,
+})
+const spaceGrotesk = localFont({
+  src: '../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2',
+  weight: '300 700',
+  variable: '--font-space-grotesk',
+  display: 'swap',
+  preload: false,
+})
+const bebasNeue = localFont({
+  src: '../../node_modules/@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff2',
+  weight: '400',
+  variable: '--font-bebas-neue',
+  display: 'swap',
+  preload: false,
+})
 
 export const fontVariables = [
   inter.variable,
@@ -109,4 +158,11 @@ export const fontVariables = [
   notoSansBengali.variable,
   anekBangla.variable,
   tiroBangla.variable,
+  jost.variable,
+  archivo.variable,
+  sora.variable,
+  nunito.variable,
+  lora.variable,
+  spaceGrotesk.variable,
+  bebasNeue.variable,
 ].join(' ')
