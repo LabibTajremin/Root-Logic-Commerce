@@ -55,7 +55,7 @@ export default async function HelpPage() {
     <>
       <PageTitle id="help" />
       <p className="text-sm text-muted">{t('help.intro')}</p>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {sections.map((s) => (
           <Card key={s.title}>
             <h2 className="mb-3 flex items-center gap-2 font-semibold">

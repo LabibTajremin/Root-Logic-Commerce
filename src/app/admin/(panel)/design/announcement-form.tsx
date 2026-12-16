@@ -30,7 +30,7 @@ export const AnnouncementForm = ({
           className={`${field} py-2`}
         />
       </label>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t('announce.mode')}
           <select name="mode" defaultValue={a.mode} className={field}>

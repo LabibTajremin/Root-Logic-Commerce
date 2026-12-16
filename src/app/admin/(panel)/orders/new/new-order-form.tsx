@@ -117,7 +117,7 @@ export const NewOrderForm = ({
         </button>
         <input type="hidden" name="items" value={JSON.stringify(items)} />
       </fieldset>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Labelled id="zoneId" label={L.zone!}>
           <select id="zoneId" name="zoneId" className={input}>
             {zones.map((z) => (

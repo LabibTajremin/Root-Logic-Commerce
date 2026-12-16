@@ -140,7 +140,7 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props)
   )
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[420px_1fr]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[420px_1fr]">
       <div className="flex flex-col gap-5 rounded-card border border-line bg-surface p-5">
         {select('themeId', L.theme!, d.themeId, Object.keys(themes), (themeId) =>
           setD((x) => {

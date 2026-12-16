@@ -22,7 +22,7 @@ export default async function StockPage() {
     <>
       <PageTitle id="stock" />
       <p className="text-sm text-muted">{t('stock.hint')}</p>
-      <div className="grid gap-5 lg:grid-cols-[1fr_400px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_400px]">
         <div className="flex flex-col gap-5">
           {waiting && (
             <Card>

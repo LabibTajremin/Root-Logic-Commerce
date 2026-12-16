@@ -83,7 +83,7 @@ export default async function CategoriesPage({
     <>
       <PageTitle id="categories" />
       <p className="text-sm text-muted">{t('categories.hint')}</p>
-      <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_380px]">
         {rows.length === 0 ? (
           <Card>
             <p className="text-muted">{t('categories.empty')}</p>

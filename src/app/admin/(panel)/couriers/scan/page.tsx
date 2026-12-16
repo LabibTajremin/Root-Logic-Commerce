@@ -19,7 +19,7 @@ export default async function ScanSessionsPage() {
       <Card>
         <ActionForm action={startScanSession} className="flex flex-col gap-3">
           <h2 className="font-semibold">{t('scan.start')}</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5 text-sm font-semibold">
               <label htmlFor="scan-kind">{t('scan.kind')}</label>
               <select id="scan-kind" name="kind" className={field}>

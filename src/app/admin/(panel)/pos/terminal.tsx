@@ -62,7 +62,7 @@ export const Terminal = ({
   const total = Math.max(0, subtotal - Math.round(discount * 100))
   const change = Math.round(received * 100) - total
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_380px]">
       <section className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {L.find}

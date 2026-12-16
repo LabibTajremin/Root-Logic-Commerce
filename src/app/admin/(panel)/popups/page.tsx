@@ -49,7 +49,7 @@ export default async function PopupsAdmin() {
         <h2 className="font-semibold">{t('popups.new')}</h2>
         <ActionForm
           action={addPopup}
-          className="grid gap-3 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
           saved={t('common.saved')}
         >
           {select('kind', t('popups.kindLabel'), popupKinds, 'popups.kind')}

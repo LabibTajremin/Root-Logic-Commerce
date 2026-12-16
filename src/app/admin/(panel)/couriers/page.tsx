@@ -61,7 +61,7 @@ export default async function CouriersPage() {
           <ActionForm action={addCourierAccount} className="flex flex-col gap-3">
             <h2 className="font-semibold">{t('courier.add', { name: t(`courier.${p}`) })}</h2>
             <input type="hidden" name="provider" value={p} />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {['label', ...credentialFields[p]].map((f) => (
                 <div key={f} className="flex flex-col gap-1.5 text-sm font-semibold">
                   <label htmlFor={`${p}-${f}`}>{t(`courier.field.${f}`)}</label>

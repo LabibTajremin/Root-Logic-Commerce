@@ -8,7 +8,7 @@ import { addBrandDriveImage, removeBrandImage, uploadBrandImage } from './brand-
 export const BrandImages = ({ brand, t }: { brand: Design['brand']; t: (k: string) => string }) => (
   <Card className="flex flex-col gap-4">
     <h2 className="font-semibold">{t('brand.title')}</h2>
-    <ul className="grid gap-5 md:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-5 md:grid-cols-2">
       {brandImageSlots.map((slot) => {
         const ref = brand[slot]
         return (

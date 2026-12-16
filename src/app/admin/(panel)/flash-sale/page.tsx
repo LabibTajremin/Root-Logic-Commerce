@@ -34,7 +34,7 @@ export default async function FlashSaleAdmin() {
     <>
       <PageTitle id="flash" />
       <ActionForm action={saveFlashSale} className="flex flex-col gap-4" saved={t('common.saved')}>
-        <Card className="grid gap-3 sm:grid-cols-2">
+        <Card className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {input('name', t('flash.name'), sale?.name ?? '', 'text', true)}
           {input('cap', t('flash.capLabel'), sale?.cap ? String(sale.cap) : '', 'number')}
           {input('startsAt', t('flash.starts'), dhaka(sale?.startsAt), 'datetime-local', true)}
@@ -50,7 +50,7 @@ export default async function FlashSaleAdmin() {
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
             const item = sale?.items[i]
             return (
-              <div key={i} className="grid gap-3 sm:grid-cols-[1fr_8rem_6rem]">
+              <div key={i} className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_8rem_6rem]">
                 <label className="flex flex-col gap-1.5 text-sm font-semibold">
                   {t('flash.product', { n: i + 1 })}
                   <select

@@ -80,7 +80,7 @@ export default async function TextsPage() {
             />
           </label>
         </Card>
-        <Card className="grid gap-4 md:grid-cols-2">
+        <Card className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
             {t('texts.currency')}
             <select
