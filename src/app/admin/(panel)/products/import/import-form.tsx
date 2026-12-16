@@ -43,7 +43,11 @@ export const ImportForm = ({ labels: L }: { labels: Labels }) => {
           {L.apply}
         </button>
       </div>
-      {state.error && <p role="alert">{state.error}</p>}
+      {state.error && (
+        <p role="alert" className="rlc-note" data-tone="danger">
+          {state.error}
+        </p>
+      )}
       {state.rows && (
         <div role="status" className="flex flex-col gap-2">
           <p className="font-semibold">{state.applied ? L.done : state.ok ? L.ready : L.fix}</p>

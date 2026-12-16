@@ -73,7 +73,7 @@ export const AiWrite = ({
         </button>
       )}
       {error && (
-        <span role="alert" className="text-danger">
+        <span role="alert" className="rlc-note" data-tone="danger">
           {error}
         </span>
       )}

@@ -213,7 +213,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
                   <span className="font-semibold">{money(o.total)}</span>
                   {o.duplicateOf && (
                     <span
-                      className="basis-full text-xs font-semibold text-danger"
+                      className="rlc-note text-xs"
+                      data-tone="warning"
                       data-testid="order-duplicate"
                     >
                       {t('orders.duplicateOf', {

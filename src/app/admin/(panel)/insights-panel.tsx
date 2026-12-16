@@ -81,7 +81,7 @@ export const InsightsPanel = async ({
         <Button variant="secondary">{t('common.view')}</Button>
       </form>
       {report.fellBack && (
-        <p role="alert" className="rounded-control bg-danger/10 p-3 text-sm text-danger">
+        <p role="alert" className="rlc-note" data-tone="danger">
           {t('error.insights.range')}
         </p>
       )}

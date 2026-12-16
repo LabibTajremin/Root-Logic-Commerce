@@ -174,10 +174,7 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props)
           {color('header', L.header!)}
           {color('text', L.text!)}
           {warnings.length > 0 && (
-            <p
-              role="alert"
-              className="mt-1 flex gap-2 rounded-control bg-warning/10 p-3 text-sm text-warning"
-            >
+            <p role="alert" className="rlc-note mt-1" data-tone="warning">
               <Icon name="alert" size={18} />
               {L.lowContrast!.replace('{{list}}', warnings.join(', '))}
             </p>

@@ -50,7 +50,7 @@ export const LoginForm = ({ labels }: { labels: Labels }) => {
         helpLabel={labels.help}
       />
       {error && (
-        <p role="alert" className="rounded-control bg-danger/10 p-3 text-sm text-danger">
+        <p role="alert" className="rlc-note" data-tone="danger">
           {error}
         </p>
       )}
