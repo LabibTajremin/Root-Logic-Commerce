@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { Icon } from '@/ui/icon'
 import { adminContext } from '../context'
 import { menuGroups } from '../menu'
+import { ModeToggle } from '../nav'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'More' }
@@ -11,9 +13,19 @@ export const metadata: Metadata = { title: 'More' }
 export default async function MorePage() {
   const { t, crm, store } = await adminContext('orders.manage')
   const due = await crm.due(store.id)
+  const theme = (await cookies()).get('admin-theme')?.value === 'dark' ? 'dark' : 'light'
   return (
     <>
       <PageTitle id="more" />
+      {/* Phones have no side menu, so light/dark lives here. */}
+      <div className="lg:hidden">
+        <ModeToggle
+          mode={theme}
+          param="theme"
+          options={['light', 'dark']}
+          labels={{ label: t('nav.theme'), light: t('nav.light'), dark: t('nav.dark') }}
+        />
+      </div>
       {menuGroups.map((g) => (
         <section key={g.key} className="flex flex-col gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{t(g.key)}</h2>
