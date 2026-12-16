@@ -138,8 +138,7 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
       data-sticky={String(d.header.sticky)}
       data-bottom-nav={String(on('bottomNav'))}
       id="top"
-      // A long unbroken name or query wraps instead of pushing the page sideways (BUG-08).
-      className="flex min-h-dvh flex-col [overflow-wrap:anywhere]"
+      className="flex min-h-dvh flex-col"
     >
       <style>{themeCss(theme, d.mode.base) + toCssVars(d)}</style>
       <div aria-hidden className="rlc-pattern" />
@@ -216,10 +215,13 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
           }
         />
       </div>
-      <main id="main" className="flex-1">
+      {/* BUG-08: long unbroken names and queries wrap in the page and footer instead of pushing
+          the page sideways. The header nav is left alone: it scrolls sideways, and wrapping
+          there grew the sticky bar. */}
+      <main id="main" className="flex-1 [overflow-wrap:anywhere]">
         {children}
       </main>
-      <div data-chrome className="contents">
+      <div data-chrome className="contents [overflow-wrap:anywhere]">
         {business.trust.footer && (
           <div className="mx-auto w-full max-w-6xl px-4 pb-6">
             <TrustStrip trust={business.trust} t={t} place="footer" />
