@@ -1659,6 +1659,7 @@ test('district list at checkout and zones by district (C4, C17)', async ({ page,
 test('thank-you page: owner texts, colour and buttons; the placing browser sees its order (C10)', async ({
   page,
   a11y,
+  browser,
 }) => {
   const name = `Thanks ${uid()}`
   await signedIn(page)
@@ -1678,11 +1679,24 @@ test('thank-you page: owner texts, colour and buttons; the placing browser sees 
   const plain = { heading: '', message: '', accent: '', home: true }
   // Defaults, no WhatsApp; without the placing cookie only the number shows.
   await thanks({ ...plain, wa: '' })
-  await page.goto('/order/999999')
-  await expect(page.getByRole('heading', { name: 'Thank you! Order placed.' })).toBeVisible()
-  await expect(page.getByTestId('placed-order')).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Back to the shop' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Confirm on WhatsApp' })).toBeHidden()
+  await createProduct(page, { name, price: '250', stock: '5' })
+  await page.goto(`/p/${slug(name)}`)
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  await page.goto('/checkout')
+  await fillCheckout(page)
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+$/)
+  const no = (await page.getByTestId('order-no').textContent())!.replace('#', '')
+  const anon = await browser.newPage()
+  await anon.goto(page.url())
+  await expect(anon.getByRole('heading', { name: 'Thank you! Order placed.' })).toBeVisible()
+  await expect(anon.getByTestId('placed-order')).toHaveCount(0)
+  await expect(anon.getByRole('link', { name: 'Back to the shop' })).toBeVisible()
+  await expect(anon.getByRole('link', { name: 'Confirm on WhatsApp' })).toBeHidden()
+  // BUG-21: a number that was never placed is a 404, not a thank-you.
+  const missing = await anon.goto(`${new URL(page.url()).origin}/order/999999999`)
+  expect(missing!.status()).toBe(404)
+  await anon.close()
 
   await thanks({
     heading: 'Shukria!',
@@ -1695,14 +1709,7 @@ test('thank-you page: owner texts, colour and buttons; the placing browser sees 
   await expect(page.getByLabel('Heading', { exact: true })).toHaveValue('Shukria!')
   await a11y()
 
-  await createProduct(page, { name, price: '250', stock: '5' })
-  await page.goto(`/p/${slug(name)}`)
-  await page.getByRole('button', { name: 'Add to cart' }).click()
-  await page.goto('/checkout')
-  await fillCheckout(page)
-  await page.getByRole('button', { name: 'Place order' }).click()
-  await page.waitForURL(/\/order\/\d+$/)
-  const no = (await page.getByTestId('order-no').textContent())!.replace('#', '')
+  await page.goto(`/order/${no}`)
   await expect(page.getByRole('heading', { name: 'Shukria!' })).toBeVisible()
   await expect(page.getByTestId('thanks-message')).toHaveText('We pack every order by hand.')
   // The order card is the shopper's invoice and money receipt.
@@ -2422,7 +2429,7 @@ test('tracking: Meta + TikTok pixels with server events, GTM, GA4, Clarity, veri
   const xml = await (await page.request.get('/feeds/products.xml')).text()
   expect(xml).toContain(`<title>${name}</title>`)
   expect(xml).toContain('<g:price>450.00 BDT</g:price>')
-  expect(xml).toMatch(/<g:image_link>http:\/\/[^<]+\/api\/media\/[\w-]+<\/g:image_link>/)
+  expect(xml).toMatch(/<g:image_link>http:\/\/[^<]+\/api\/media\/[\w-]+\/1024<\/g:image_link>/)
   const csv = await (await page.request.get('/feeds/products.csv')).text()
   expect(csv).toContain(`,${name},`)
 

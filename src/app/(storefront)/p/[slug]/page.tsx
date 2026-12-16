@@ -31,9 +31,16 @@ const product = async (slug: string) => {
 
 export const generateMetadata = async ({ params }: Props): Promise<Metadata> => {
   const p = await product((await params).slug)
+  const { store, imagesOf } = await storefront()
+  const title = p.seoTitle ?? p.name
+  const description = p.seoDescription ?? p.description.slice(0, 160)
+  const images = (await imagesOf([p])).get(p.id)!.map((i) => `${i.src}/1024`)
   return {
-    title: p.seoTitle ?? p.name,
-    description: p.seoDescription ?? p.description.slice(0, 160),
+    title,
+    description,
+    alternates: { canonical: `/p/${p.slug}` },
+    openGraph: { title, description, images, siteName: store.name, type: 'website' },
+    twitter: { card: 'summary_large_image', title, description, images },
   }
 }
 

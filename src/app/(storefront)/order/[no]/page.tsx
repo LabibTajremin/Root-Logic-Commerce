@@ -51,6 +51,8 @@ export default async function OrderPlaced({
   const [placedNo, phone] = (
     readPreview(config.authSecret, store.id, jar.get(PLACED_COOKIE)?.value) ?? ''
   ).split(':')
+  // BUG-21: only numbers that were really placed get a thank-you page.
+  if (!(await orders.placed(store.id, Number(no)))) notFound()
   const order = placedNo === no ? await orders.trackOrder(store.id, Number(no), phone!) : null
   // C11: what is still to pay online, shown only to the browser that placed the order.
   const payable = order && (await container.payments.payable(store.id, Number(no)))
@@ -63,19 +65,18 @@ export default async function OrderPlaced({
       style={{ borderColor: textOr(ty.accent, 'var(--color-accent)') }}
     >
       {/* H1/H2: the pixels send Purchase here only when their server doesn't (same event id). */}
-      <TrackOnView
-        name="purchase"
-        params={{
-          transaction_id: no,
-          currency: business.currency,
-          ...(order && { value: order.total / 100 }),
-        }}
-        options={{
-          eventId: purchaseEventId(Number(no)),
-          meta: plan.metaBrowserPurchase,
-          tiktok: plan.tiktokBrowserPurchase,
-        }}
-      />
+      {/* BUG-21: only the placing browser reports it; the shared event id dedupes reloads. */}
+      {order && (
+        <TrackOnView
+          name="purchase"
+          params={{ transaction_id: no, currency: business.currency, value: order.total / 100 }}
+          options={{
+            eventId: purchaseEventId(Number(no)),
+            meta: plan.metaBrowserPurchase,
+            tiktok: plan.tiktokBrowserPurchase,
+          }}
+        />
+      )}
       <h1 className="font-heading text-3xl">{textOr(ty.heading, t('success.title'))}</h1>
       <p className="text-muted">{textOr(ty.sub, t('success.body'))}</p>
       <p className="whitespace-pre-line empty:hidden" data-testid="thanks-message">

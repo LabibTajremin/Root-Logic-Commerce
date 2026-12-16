@@ -22,6 +22,7 @@ import { helpLinks } from './help-links'
 import { CHAT_HASH, ShopChat } from './shop-chat'
 import { MiniCart } from './mini-cart'
 import { exitPreview } from './preview-actions'
+import { origin } from './origin'
 import { storefront } from './storefront'
 
 /** H1/H2/H3: what the browser loads — no pixel script when GTM (or nobody) sends for Meta. */
@@ -51,6 +52,10 @@ export const generateMetadata = async (): Promise<Metadata> => {
     // J6: installable as an app.
     ...(on('pwa') && { manifest: '/manifest.webmanifest' }),
     title: { default: store.name, template: business.seo.titleTemplate },
+    // BUG-06: absolute share/canonical URLs and a large preview card when links are shared.
+    metadataBase: new URL(await origin()),
+    openGraph: { siteName: store.name, type: 'website' },
+    twitter: { card: 'summary_large_image' },
     description:
       business.seo.metaDescription || `${store.name} — ${t('shop.delivery')}. ${t('shop.cod')}`,
   }

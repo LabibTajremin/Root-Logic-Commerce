@@ -844,6 +844,17 @@ test('robots.txt and sitemap.xml use the store origin', async ({ page, request }
   expect(xml).toContain('<loc>https://127.0.0.1:3100/</loc>')
   expect(xml).toContain(`<loc>https://127.0.0.1:3100/p/${slug(name)}</loc>`)
   expect(xml).toContain(`<loc>https://127.0.0.1:3100/c/${slug(name)}</loc>`)
+  // BUG-06: share cards and canonical URLs.
+  await page.goto(`/p/${slug(name)}`)
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    `http://127.0.0.1:3100/p/${slug(name)}`,
+  )
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', name)
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+    'content',
+    'summary_large_image',
+  )
   expect(await (await request.get('/sitemap.xml')).text()).toContain(
     '<loc>http://127.0.0.1:3100/</loc>',
   )
