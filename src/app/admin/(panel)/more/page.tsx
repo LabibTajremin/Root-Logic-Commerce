@@ -9,7 +9,8 @@ export const metadata: Metadata = { title: 'More' }
 
 // Every screen, whatever the Simple/Pro choice — nothing is ever out of reach on a phone.
 export default async function MorePage() {
-  const { t } = await adminContext('orders.manage')
+  const { t, crm, store } = await adminContext('orders.manage')
+  const due = await crm.due(store.id)
   return (
     <>
       <PageTitle id="more" />
@@ -21,7 +22,10 @@ export default async function MorePage() {
               <li key={i.href}>
                 <Link href={i.href} className="flex min-h-14 items-center gap-3 px-4">
                   <Icon name={i.icon} className="text-accent-ink" />
-                  <span className="flex-1">{t(i.key)}</span>
+                  <span className="flex-1">
+                    {/* F5: same due count as the side menu, which phones don't show. */}
+                    {i.href === '/admin/follow-ups' && due > 0 ? `${t(i.key)} (${due})` : t(i.key)}
+                  </span>
                   <Icon name="chevronRight" size={16} className="text-muted" />
                 </Link>
               </li>
