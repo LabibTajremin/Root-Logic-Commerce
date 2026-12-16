@@ -127,8 +127,11 @@ export const ReelsCarousel = ({ reels, labels }: { reels: ReelView[]; labels: La
             aria-label={`${labels.reel} ${i + 1}`}
             aria-current={i === active}
             onClick={() => go(i)}
-            className="h-2 w-2 rounded-full bg-line aria-[current=true]:w-6 aria-[current=true]:bg-accent"
-          />
+            // The dot stays small; the button around it is a 24px tap target (WCAG 2.5.8).
+            className="group inline-flex size-6 items-center justify-center"
+          >
+            <span className="h-2 w-2 rounded-full bg-line group-aria-[current=true]:w-6 group-aria-[current=true]:bg-accent" />
+          </button>
         ))}
         <button
           type="button"
