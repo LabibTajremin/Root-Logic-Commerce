@@ -5,6 +5,7 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { issueGiftCard, savePoints } from './actions'
+import { FieldHint, HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Gift cards & points' }
@@ -39,18 +40,38 @@ export default async function GiftCardsPage() {
             saved={t('common.saved')}
             className="flex flex-wrap items-end gap-3"
           >
-            <label className={label}>
-              {t('loyalty.amount')}
-              <input type="number" name="amount" min={1} step="any" required className={field} />
-            </label>
-            <label className={label}>
-              {t('loyalty.note')}
-              <input name="note" maxLength={120} className={field} />
-            </label>
-            <label className={label}>
-              {t('loyalty.expires')}
-              <input type="date" name="expiresOn" className={field} />
-            </label>
+            <HintedField
+              id="loyalty-amount"
+              help="loyalty.amount"
+              label={t('loyalty.amount')}
+              className={label}
+            >
+              <input
+                id="loyalty-amount"
+                type="number"
+                name="amount"
+                min={1}
+                step="any"
+                required
+                className={field}
+              />
+            </HintedField>
+            <HintedField
+              id="loyalty-note"
+              help="loyalty.note"
+              label={t('loyalty.note')}
+              className={label}
+            >
+              <input id="loyalty-note" name="note" maxLength={120} className={field} />
+            </HintedField>
+            <HintedField
+              id="loyalty-expiresOn"
+              help="loyalty.expiresOn"
+              label={t('loyalty.expires')}
+              className={label}
+            >
+              <input id="loyalty-expiresOn" type="date" name="expiresOn" className={field} />
+            </HintedField>
             <button className={button}>{t('loyalty.issue')}</button>
           </ActionForm>
           {cards.length === 0 ? (
@@ -90,23 +111,40 @@ export default async function GiftCardsPage() {
             <div key={version} className="flex flex-wrap items-end gap-3">
               <h2 className="w-full font-heading text-xl">{t('loyalty.points')}</h2>
               <p className="w-full text-sm text-muted">{t('loyalty.pointsHelp')}</p>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="on" defaultChecked={p.on} className="size-5" />
-                {t('loyalty.pointsOn')}
-              </label>
-              <label className={label}>
-                {t('loyalty.earnPer100')}
+              <div className="flex items-center gap-2 text-sm">
                 <input
+                  id="loyalty-on"
+                  type="checkbox"
+                  name="on"
+                  defaultChecked={p.on}
+                  className="size-5"
+                />
+                <label htmlFor="loyalty-on">{t('loyalty.pointsOn')}</label>
+                <FieldHint id="loyalty.on" anchor="loyalty-on" />
+              </div>
+              <HintedField
+                id="loyalty-earnPer100"
+                help="loyalty.earnPer100"
+                label={t('loyalty.earnPer100')}
+                className={label}
+              >
+                <input
+                  id="loyalty-earnPer100"
                   type="number"
                   name="earnPer100"
                   min={0}
                   defaultValue={p.earnPer100}
                   className={field}
                 />
-              </label>
-              <label className={label}>
-                {t('loyalty.pointValue')}
+              </HintedField>
+              <HintedField
+                id="loyalty-pointValue"
+                help="loyalty.pointValue"
+                label={t('loyalty.pointValue')}
+                className={label}
+              >
                 <input
+                  id="loyalty-pointValue"
                   type="number"
                   name="pointValue"
                   min={0.01}
@@ -114,17 +152,22 @@ export default async function GiftCardsPage() {
                   defaultValue={p.pointValue / 100}
                   className={field}
                 />
-              </label>
-              <label className={label}>
-                {t('loyalty.expiryDays')}
+              </HintedField>
+              <HintedField
+                id="loyalty-expiryDays"
+                help="loyalty.expiryDays"
+                label={t('loyalty.expiryDays')}
+                className={label}
+              >
                 <input
+                  id="loyalty-expiryDays"
                   type="number"
                   name="expiryDays"
                   min={0}
                   defaultValue={p.expiryDays}
                   className={field}
                 />
-              </label>
+              </HintedField>
               <button className={button}>{t('common.save')}</button>
             </div>
           </ActionForm>

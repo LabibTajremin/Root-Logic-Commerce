@@ -4,6 +4,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Badge, Card } from '@/ui/primitives'
 import { origin } from '../../../(storefront)/origin'
 import { adminContext } from '../context'
+import { HintedField } from '../field-hint'
 import { addCourierAccount, makeDefaultCourier, removeCourierAccount } from './actions'
 
 export const metadata: Metadata = { title: 'Couriers' }
@@ -27,14 +28,19 @@ export default async function CouriersPage() {
                 <span className="text-sm text-muted">{t(`courier.${a.provider}`)}</span>
                 {a.isDefault && <Badge tone="success">{t('courier.default')}</Badge>}
               </p>
-              <label className="flex flex-col gap-1 text-xs text-muted">
-                {t('courier.webhook')}
+              <HintedField
+                id={`webhook-${a.id}`}
+                help="courier.webhook"
+                label={t('courier.webhook')}
+                className="flex flex-col gap-1 text-xs text-muted"
+              >
                 <input
+                  id={`webhook-${a.id}`}
                   readOnly
                   value={`${base}/api/courier/hook/${a.webhookToken}`}
                   className={`${field} text-sm`}
                 />
-              </label>
+              </HintedField>
               <div className="flex flex-wrap gap-2">
                 {!a.isDefault && (
                   <ActionForm action={makeDefaultCourier}>
@@ -63,8 +69,12 @@ export default async function CouriersPage() {
             <input type="hidden" name="provider" value={p} />
             <div className="grid gap-3 sm:grid-cols-2">
               {['label', ...credentialFields[p]].map((f) => (
-                <div key={f} className="flex flex-col gap-1.5 text-sm font-semibold">
-                  <label htmlFor={`${p}-${f}`}>{t(`courier.field.${f}`)}</label>
+                <HintedField
+                  key={f}
+                  id={`${p}-${f}`}
+                  help={`courier.${f}`}
+                  label={t(`courier.field.${f}`)}
+                >
                   <input
                     id={`${p}-${f}`}
                     name={f}
@@ -73,7 +83,7 @@ export default async function CouriersPage() {
                     type={/secret|password|token/i.test(f) ? 'password' : 'text'}
                     className={field}
                   />
-                </div>
+                </HintedField>
               ))}
             </div>
             <button className="min-h-11 w-fit rounded-control bg-button px-4 font-semibold text-button-text">

@@ -7,6 +7,7 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { saveAutoAssign } from './actions'
+import { FieldHint } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Staff & auto-assign' }
@@ -39,18 +40,39 @@ export default async function StaffPage() {
           saved={t('common.saved')}
           className="flex flex-col gap-3"
         >
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="orders" defaultChecked={r.orders} className="size-5" />
-            {t('staff.orders')}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="drafts" defaultChecked={r.drafts} className="size-5" />
-            {t('staff.drafts')}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="sticky" defaultChecked={r.sticky} className="size-5" />
-            {t('staff.sticky')}
-          </label>
+          <div className="flex items-center gap-2 text-sm">
+            <input
+              id="staff-orders"
+              type="checkbox"
+              name="orders"
+              defaultChecked={r.orders}
+              className="size-5"
+            />
+            <label htmlFor="staff-orders">{t('staff.orders')}</label>
+            <FieldHint id="staff.orders" anchor="staff-orders" />
+          </div>
+          <div className="flex items-center gap-2 text-sm">
+            <input
+              id="staff-drafts"
+              type="checkbox"
+              name="drafts"
+              defaultChecked={r.drafts}
+              className="size-5"
+            />
+            <label htmlFor="staff-drafts">{t('staff.drafts')}</label>
+            <FieldHint id="staff.drafts" anchor="staff-drafts" />
+          </div>
+          <div className="flex items-center gap-2 text-sm">
+            <input
+              id="staff-sticky"
+              type="checkbox"
+              name="sticky"
+              defaultChecked={r.sticky}
+              className="size-5"
+            />
+            <label htmlFor="staff-sticky">{t('staff.sticky')}</label>
+            <FieldHint id="staff.sticky" anchor="staff-sticky" />
+          </div>
           <table className="w-full max-w-lg text-sm">
             <thead>
               <tr className="border-b border-line text-left">

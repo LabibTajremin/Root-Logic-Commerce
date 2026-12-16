@@ -4,6 +4,7 @@ import { currentSettings } from '@/server/request'
 import { ActionForm } from '@/ui/action-form'
 import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
+import { HintedField } from '../field-hint'
 import { saveTracking } from './actions'
 import { PageTitle } from '../page-title'
 
@@ -18,8 +19,7 @@ export default async function TrackingPage() {
   const tr = business.tracking
   const plan = trackingPlan(tr)
   const input = (name: string, label: string, value: string, type = 'text') => (
-    <div className="flex flex-col gap-1.5 text-sm font-semibold">
-      <label htmlFor={name}>{label}</label>
+    <HintedField id={name} help={`tracking.${name}`} label={label}>
       <input
         id={name}
         name={name}
@@ -28,11 +28,10 @@ export default async function TrackingPage() {
         autoComplete="off"
         className={field}
       />
-    </div>
+    </HintedField>
   )
   const select = (name: string, label: string, value: string, options: readonly string[]) => (
-    <div className="flex flex-col gap-1.5 text-sm font-semibold">
-      <label htmlFor={name}>{label}</label>
+    <HintedField id={name} help={`tracking.${name}`} label={label}>
       <select id={name} name={name} defaultValue={value} className={field}>
         {options.map((o) => (
           <option key={o} value={o}>
@@ -40,11 +39,10 @@ export default async function TrackingPage() {
           </option>
         ))}
       </select>
-    </div>
+    </HintedField>
   )
   const secret = (name: string, label: string, saved: string) => (
-    <div className="flex flex-col gap-1.5 text-sm font-semibold">
-      <label htmlFor={name}>{label}</label>
+    <HintedField id={name} help={`tracking.${name}`} label={label}>
       <input
         id={name}
         name={name}
@@ -59,7 +57,7 @@ export default async function TrackingPage() {
           {t('tracking.tokenRemove')}
         </label>
       )}
-    </div>
+    </HintedField>
   )
   return (
     <>

@@ -9,6 +9,7 @@ import { Card } from '@/ui/primitives'
 import { AiWrite } from '../../ai/ai-write'
 import { adminContext } from '../../context'
 import { deleteLanding, saveLanding, writeLandingCopy } from '../actions'
+import { FieldHint, HintedField } from '../../field-hint'
 
 export const metadata: Metadata = { title: 'Edit landing page' }
 
@@ -30,20 +31,18 @@ export default async function EditLanding({ params }: Props) {
   if (!isUuid(id)) notFound()
   const page = await landing.list(store.id).then((all) => all.find((p) => p.id === id))
   if (!page) notFound()
-  const input = (name: string, label: string, value: string, type = 'text') => (
-    <label className="flex flex-col gap-1.5 text-sm font-semibold">
-      {label}
-      <input name={name} type={type} defaultValue={value} className={field} />
-    </label>
+  const input = (name: string, label: string, value: string, help?: string, type = 'text') => (
+    <HintedField id={name} help={help} label={label}>
+      <input id={name} name={name} type={type} defaultValue={value} className={field} />
+    </HintedField>
   )
   // I6: "Write another way" under block texts, while "Do it with AI" is on.
   const ai = await features.isOn(store.id, 'aiAdmin')
-  const area = (name: string, label: string, value: string, rewrite = false) => (
+  const area = (name: string, label: string, value: string, help: string, rewrite = false) => (
     <div className="flex flex-col gap-1.5">
-      <label className="flex flex-col gap-1.5 text-sm font-semibold">
-        {label}
+      <HintedField id={name} help={help} label={label}>
         <textarea id={name} name={name} defaultValue={value} rows={3} className={`${field} py-2`} />
-      </label>
+      </HintedField>
       {ai && rewrite && (
         <AiWrite
           action={writeLandingCopy}
@@ -73,37 +72,45 @@ export default async function EditLanding({ params }: Props) {
         <input type="hidden" name="productId" value={page.productId} />
         <input type="hidden" name="count" value={page.blocks.length} />
         <Card className="grid gap-3 sm:grid-cols-2">
-          {input('title', t('landing.pageTitle'), page.title)}
-          {input('slug', t('landing.slug', { prefix: business.landing.prefix }), page.slug)}
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('landing.designLabel')}
-            <select name="design" defaultValue={page.design} className={field}>
+          {input('title', t('landing.pageTitle'), page.title, 'landing.title')}
+          {input(
+            'slug',
+            t('landing.slug', { prefix: business.landing.prefix }),
+            page.slug,
+            'landing.slug',
+          )}
+          <HintedField id="design" help="landing.design" label={t('landing.designLabel')}>
+            <select id="design" name="design" defaultValue={page.design} className={field}>
               {landingDesigns.map((d) => (
                 <option key={d} value={d}>
                   {t(`landing.design.${d}`)}
                 </option>
               ))}
             </select>
-          </label>
+          </HintedField>
           <div className="flex flex-col justify-end gap-2 text-sm">
-            <label className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <input
+                id="siteChrome"
                 type="checkbox"
                 name="siteChrome"
                 defaultChecked={page.siteChrome}
                 className="size-5"
               />
-              {t('landing.siteChrome')}
-            </label>
-            <label className="flex items-center gap-2">
+              <label htmlFor="siteChrome">{t('landing.siteChrome')}</label>
+              <FieldHint id="landing.siteChrome" />
+            </div>
+            <div className="flex items-center gap-2">
               <input
+                id="hidden"
                 type="checkbox"
                 name="hidden"
                 defaultChecked={page.hidden}
                 className="size-5"
               />
-              {t('landing.hideFromShoppers')}
-            </label>
+              <label htmlFor="hidden">{t('landing.hideFromShoppers')}</label>
+              <FieldHint id="landing.hidden" />
+            </div>
           </div>
         </Card>
         {page.blocks.map((b, i) => {
@@ -114,10 +121,17 @@ export default async function EditLanding({ params }: Props) {
               <input type="hidden" name={k('kind')} value={b.kind} />
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="flex-1 font-semibold">{name}</h2>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name={k('on')} defaultChecked={b.on} className="size-5" />
-                  {t('landing.showBlock', { block: name })}
-                </label>
+                <div className="flex items-center gap-2 text-sm">
+                  <input
+                    id={k('on')}
+                    type="checkbox"
+                    name={k('on')}
+                    defaultChecked={b.on}
+                    className="size-5"
+                  />
+                  <label htmlFor={k('on')}>{t('landing.showBlock', { block: name })}</label>
+                  <FieldHint id="landing.blockOn" anchor={k('on')} />
+                </div>
                 <button
                   name="move"
                   value={`${i}:-1`}
@@ -136,14 +150,37 @@ export default async function EditLanding({ params }: Props) {
                 </button>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                {input(k('title'), t('landing.blockTitle', { block: name }), b.title)}
-                {b.kind === 'video' && input(k('url'), t('landing.videoUrl'), b.url ?? '', 'url')}
+                {input(
+                  k('title'),
+                  t('landing.blockTitle', { block: name }),
+                  b.title,
+                  'landing.blockTitle',
+                )}
+                {b.kind === 'video' &&
+                  input(k('url'), t('landing.videoUrl'), b.url ?? '', 'landing.videoUrl', 'url')}
                 {b.kind === 'price' &&
-                  input(k('endsAt'), t('landing.endsAt'), local(b.endsAt), 'datetime-local')}
+                  input(
+                    k('endsAt'),
+                    t('landing.endsAt'),
+                    local(b.endsAt),
+                    'landing.endsAt',
+                    'datetime-local',
+                  )}
               </div>
-              {area(k('text'), t('landing.blockText', { block: name }), b.text, true)}
+              {area(
+                k('text'),
+                t('landing.blockText', { block: name }),
+                b.text,
+                'landing.blockText',
+                true,
+              )}
               {['whyUs', 'benefits', 'comparison', 'faq'].includes(b.kind) &&
-                area(k('items'), t('landing.items', { block: name }), b.items.join('\n'))}
+                area(
+                  k('items'),
+                  t('landing.items', { block: name }),
+                  b.items.join('\n'),
+                  'landing.items',
+                )}
               {b.kind === 'packs' && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {[0, 1, 2, 3].map((j) => (
@@ -152,12 +189,14 @@ export default async function EditLanding({ params }: Props) {
                         k(`qty${j}`),
                         t('landing.packQty', { n: j + 1 }),
                         String(b.packs[j]?.qty ?? ''),
+                        j === 0 ? 'landing.packQty' : undefined,
                         'number',
                       )}
                       {input(
                         k(`price${j}`),
                         t('landing.packPrice', { n: j + 1 }),
                         b.packs[j] ? String(b.packs[j]!.price / 100) : '',
+                        j === 0 ? 'landing.packPrice' : undefined,
                         'number',
                       )}
                     </div>

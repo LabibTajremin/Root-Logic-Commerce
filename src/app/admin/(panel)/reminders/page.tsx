@@ -5,6 +5,7 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { saveReorderRule, saveReviewRequests } from './actions'
+import { FieldHint, HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Reminders' }
@@ -80,13 +81,25 @@ export default async function RemindersPage() {
             className="flex flex-wrap items-end gap-3"
           >
             <h2 className="w-full font-heading text-xl">{t('reminders.review')}</h2>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="on" defaultChecked={r.on} className="size-5" />
-              {t('reminders.reviewOn')}
-            </label>
-            <label className="flex flex-col gap-1 text-sm font-semibold">
-              {t('reminders.reviewDays')}
+            <div className="flex items-center gap-2 text-sm">
               <input
+                id="reminders-on"
+                type="checkbox"
+                name="on"
+                defaultChecked={r.on}
+                className="size-5"
+              />
+              <label htmlFor="reminders-on">{t('reminders.reviewOn')}</label>
+              <FieldHint id="reminders.reviewOn" anchor="reminders-on" />
+            </div>
+            <HintedField
+              id="reminders-days"
+              help="reminders.reviewDays"
+              label={t('reminders.reviewDays')}
+              className="flex flex-col gap-1 text-sm font-semibold"
+            >
+              <input
+                id="reminders-days"
                 type="number"
                 name="days"
                 min={1}
@@ -94,7 +107,7 @@ export default async function RemindersPage() {
                 defaultValue={r.days}
                 className={field}
               />
-            </label>
+            </HintedField>
             <button className={small}>{t('common.save')}</button>
           </ActionForm>
         </Card>

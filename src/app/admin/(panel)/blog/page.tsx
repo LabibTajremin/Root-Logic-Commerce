@@ -6,6 +6,7 @@ import { Badge, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { removePost, savePost } from './actions'
+import { FieldHint, HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Blog' }
@@ -37,47 +38,75 @@ export default async function BlogAdminPage({
         <ActionForm key={p?.id ?? 'new'} action={savePost} className="flex flex-col gap-3">
           <h2 className="font-heading text-xl">{p ? t('blog.edit') : t('blog.new')}</h2>
           <input type="hidden" name="id" value={p?.id ?? ''} />
-          <label className={label}>
-            {t('blog.postTitle')}
+          <HintedField
+            id="blog-title"
+            help="blog.title"
+            label={t('blog.postTitle')}
+            className={label}
+          >
             <input
+              id="blog-title"
               name="title"
               required
               maxLength={200}
               defaultValue={p?.title}
               className={field}
             />
-          </label>
-          <label className={label}>
-            {t('blog.slug')}
+          </HintedField>
+          <HintedField id="blog-slug" help="blog.slug" label={t('blog.slug')} className={label}>
             <input
+              id="blog-slug"
               name="slug"
               maxLength={80}
               defaultValue={p?.slug}
               pattern="[a-z0-9\-]*"
               className={field}
             />
-          </label>
-          <label className={label}>
-            {t('blog.category')}
-            <input name="category" maxLength={60} defaultValue={p?.category} className={field} />
-          </label>
-          <label className={label}>
-            {t('blog.excerpt')}
+          </HintedField>
+          <HintedField
+            id="blog-category"
+            help="blog.category"
+            label={t('blog.category')}
+            className={label}
+          >
+            <input
+              id="blog-category"
+              name="category"
+              maxLength={60}
+              defaultValue={p?.category}
+              className={field}
+            />
+          </HintedField>
+          <HintedField
+            id="blog-excerpt"
+            help="blog.excerpt"
+            label={t('blog.excerpt')}
+            className={label}
+          >
             <textarea
+              id="blog-excerpt"
               name="excerpt"
               rows={2}
               maxLength={300}
               defaultValue={p?.excerpt}
               className={`${field} py-2`}
             />
-          </label>
-          <label className={label}>
-            {t('blog.body')}
-            <textarea name="body" rows={12} defaultValue={p?.body} className={`${field} py-2`} />
+          </HintedField>
+          <HintedField id="blog-body" help="blog.body" label={t('blog.body')} className={label}>
+            <textarea
+              id="blog-body"
+              name="body"
+              rows={12}
+              defaultValue={p?.body}
+              className={`${field} py-2`}
+            />
             <span className="font-normal text-muted">{t('blog.formatHelp')}</span>
-          </label>
+          </HintedField>
           <fieldset className="flex flex-col gap-1">
-            <legend className="text-sm font-semibold">{t('blog.products')}</legend>
+            <legend className="flex items-center gap-1 text-sm font-semibold">
+              {t('blog.products')}
+              <FieldHint id="blog.productIds" />
+            </legend>
             <div className="flex max-h-48 flex-col gap-1 overflow-y-auto">
               {products.map((x) => (
                 <label key={x.id} className="flex items-center gap-2 text-sm">
@@ -93,28 +122,45 @@ export default async function BlogAdminPage({
               ))}
             </div>
           </fieldset>
-          <label className={label}>
-            {t('field.seoTitle')}
-            <input name="seoTitle" maxLength={70} defaultValue={p?.seoTitle} className={field} />
-          </label>
-          <label className={label}>
-            {t('field.seoDescription')}
+          <HintedField
+            id="blog-seoTitle"
+            help="blog.seoTitle"
+            label={t('field.seoTitle')}
+            className={label}
+          >
             <input
+              id="blog-seoTitle"
+              name="seoTitle"
+              maxLength={70}
+              defaultValue={p?.seoTitle}
+              className={field}
+            />
+          </HintedField>
+          <HintedField
+            id="blog-seoDescription"
+            help="blog.seoDescription"
+            label={t('field.seoDescription')}
+            className={label}
+          >
+            <input
+              id="blog-seoDescription"
               name="seoDescription"
               maxLength={170}
               defaultValue={p?.seoDescription}
               className={field}
             />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
+          </HintedField>
+          <div className="flex items-center gap-2 text-sm">
             <input
+              id="blog-published"
               type="checkbox"
               name="published"
               defaultChecked={!!p?.publishedAt}
               className="size-5"
             />
-            {t('blog.published')}
-          </label>
+            <label htmlFor="blog-published">{t('blog.published')}</label>
+            <FieldHint id="blog.published" anchor="blog-published" />
+          </div>
           <button className="min-h-11 w-fit rounded-control bg-button px-4 font-semibold text-button-text">
             {t('common.save')}
           </button>

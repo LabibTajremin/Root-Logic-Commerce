@@ -11,6 +11,7 @@ import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { closeShift, openShift } from './actions'
 import { Terminal, type PosItem } from './terminal'
+import { FieldHint, HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'POS' }
@@ -41,9 +42,14 @@ export default async function PosPage({ searchParams }: { searchParams: Search }
         )}
         <Card>
           <ActionForm action={openShift} className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-sm font-semibold">
-              {t('pos.openingCash')}
+            <HintedField
+              id="pos-openingCash"
+              help="pos.openingCash"
+              label={t('pos.openingCash')}
+              className="flex flex-col gap-1 text-sm font-semibold"
+            >
               <input
+                id="pos-openingCash"
                 type="number"
                 name="openingCash"
                 min={0}
@@ -51,7 +57,7 @@ export default async function PosPage({ searchParams }: { searchParams: Search }
                 required
                 className={field}
               />
-            </label>
+            </HintedField>
             <button className={button}>{t('pos.open')}</button>
           </ActionForm>
         </Card>
@@ -128,6 +134,12 @@ export default async function PosPage({ searchParams }: { searchParams: Search }
             'complete',
           ].map((k) => [k, t(`pos.${k}`)]),
         )}
+        hints={Object.fromEntries(
+          (['find', 'discount', 'method', 'received', 'phone', 'name'] as const).map((k) => [
+            k,
+            <FieldHint key={k} id={`pos.${k}`} anchor={`pos-${k}`} />,
+          ]),
+        )}
       />
       <Card>
         <ActionForm action={closeShift} className="flex flex-wrap items-end gap-3">
@@ -138,10 +150,22 @@ export default async function PosPage({ searchParams }: { searchParams: Search }
               expected: money(sum.expectedCash),
             })}
           </p>
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            {t('pos.counted')}
-            <input type="number" name="countedCash" min={0} step="any" required className={field} />
-          </label>
+          <HintedField
+            id="pos-countedCash"
+            help="pos.countedCash"
+            label={t('pos.counted')}
+            className="flex flex-col gap-1 text-sm font-semibold"
+          >
+            <input
+              id="pos-countedCash"
+              type="number"
+              name="countedCash"
+              min={0}
+              step="any"
+              required
+              className={field}
+            />
+          </HintedField>
           <button className={button}>{t('pos.close')}</button>
         </ActionForm>
       </Card>
