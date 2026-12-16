@@ -98,8 +98,10 @@ console.log(`Coverage: ${sources.length - problems.length}/${sources.length} sou
 if (problems.length) {
   console.error(`Below 100%:\n  ${problems.join('\n  ')}`)
   // Exact gaps (lines, branches, functions) for the failing files, so CI logs say what to fix.
-  for (const p of problems.map((x) => x.split(/ \(|:/)[0]))
+  for (const p of problems.map((x) => x.split(/ \(|:/)[0])) {
     spawnSync('node', ['scripts/coverage-gaps.mjs', p.replace(/^src\//, '')], { stdio: 'inherit' })
+    spawnSync('node', ['scripts/coverage-copies.mjs', p], { stdio: 'inherit' })
+  }
   process.exit(1)
 }
 console.log('Coverage: 100% lines, branches, functions, statements for every source file')
