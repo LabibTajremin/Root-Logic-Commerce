@@ -2,14 +2,14 @@ import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { nextCookies } from 'better-auth/next-js'
 import type { Db } from '../db/client'
-import { accounts, sessions, users, verifications } from '../db/schema'
+import { accounts, rateLimits, sessions, users, verifications } from '../db/schema'
 
 export const createAuth = (db: Db, secret: string) =>
   betterAuth({
     database: drizzleAdapter(db, {
       provider: 'pg',
       usePlural: true,
-      schema: { users, sessions, accounts, verifications },
+      schema: { users, sessions, accounts, verifications, rateLimits },
     }),
     secret,
     // One process serves many store domains (resolved from store_domains), so the auth
@@ -27,6 +27,8 @@ export const createAuth = (db: Db, secret: string) =>
     },
     rateLimit: {
       enabled: true,
+      // Per-process memory resets on every serverless cold start; the database is shared.
+      storage: 'database',
       window: 60,
       max: 60,
       customRules: { '/sign-in/email': { window: 900, max: 5 } },

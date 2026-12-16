@@ -1375,3 +1375,39 @@ test('order rows and the order page: details, customer history, address edit (F1
     await expect(page.getByLabel('Full address')).toHaveCount(0)
   }
 })
+
+test('phones: no sideways scroll, a header menu and search (BUG-04, 08, 09, 11)', async ({
+  page,
+  a11y,
+}) => {
+  const cat = `Long ${uid()} ${'Fragrance'.repeat(6)}`
+  await signedIn(page)
+  await createCategory(page, cat)
+  await createProduct(page, { name: `${cat} attar`, price: '120', stock: '3' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const fits = async () =>
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0)
+  for (const url of ['/admin/categories', '/admin/products', `/search?q=${'x'.repeat(400)}`]) {
+    await page.goto(url)
+    await fits()
+  }
+  await page.goto(`/p/${slug(`${cat} attar`)}`)
+  await page.getByRole('button', { name: 'Add to cart' }).first().click()
+  await page.goto('/checkout')
+  await fits()
+
+  await page.goto('/')
+  await page.getByRole('banner').getByRole('link', { name: 'Search products' }).click()
+  await page.waitForURL(/\/search$/)
+  await page.getByRole('banner').getByLabel('Menu').click()
+  const menu = page.getByRole('navigation', { name: 'Menu' })
+  await expect(menu.getByRole('link', { name: 'Track my order' })).toBeVisible()
+  await a11y()
+  await menu.getByRole('link', { name: cat }).click()
+  await page.waitForURL(new RegExp(`/c/${slug(cat)}$`))
+  await fits()
+})

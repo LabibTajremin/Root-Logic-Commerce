@@ -63,3 +63,11 @@ test('language link ignores unknown languages and foreign redirects', async ({ p
   await page.goto('/admin/lang?to=fr&back=https://evil.test')
   await expect(page).toHaveURL(/\/admin\/login$/)
 })
+
+test('sign-in from another site is refused, even without cookies (BUG-14)', async ({ request }) => {
+  const res = await request.post('/api/auth/sign-in/email', {
+    headers: { origin: 'https://evil.example' },
+    data: { email: 'owner@e2e.test', password: 'whatever-password' },
+  })
+  expect(res.status()).toBe(403)
+})

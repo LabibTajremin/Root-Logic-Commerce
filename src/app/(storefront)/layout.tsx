@@ -15,6 +15,7 @@ import { AnnouncementBar } from './announcement-bar'
 import { BottomNav } from './bottom-nav'
 import { CartButton, CartDrawer } from './cart-drawer'
 import { HelpBubble } from './help-bubble'
+import { MobileMenu } from './mobile-menu'
 import { RegisterSw } from './register-sw'
 import { RefCapture } from './ref-capture'
 import { WishlistLink } from './wishlist-buttons'
@@ -200,6 +201,16 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
               <span className="rlc-header-cart">
                 <CartButton label={t('shop.cart')} />
               </span>
+              <MobileMenu
+                categories={categories}
+                pages={footerPages}
+                labels={{
+                  menu: t('shop.menu'),
+                  search: t('shop.searchPlaceholder'),
+                  all: t('shop.all'),
+                  track: t('shop.track'),
+                }}
+              />
             </>
           }
         />
