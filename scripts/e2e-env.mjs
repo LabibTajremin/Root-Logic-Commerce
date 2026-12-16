@@ -23,3 +23,14 @@ export const e2eEnv = {
   SETTINGS_KEY: 'e2e-settings-key-e2e-settings-key-00',
   CRON_SECRET: 'e2e-cron-secret-0123456789',
 }
+
+// A second store for the phone-width settings pass: settings.spec changes store-wide state
+// (plan grants, switches, "start fresh") and expects a store it has not run on yet.
+export const e2ePhonePort = 3101
+export const e2ePhoneEnv = {
+  ...e2eEnv,
+  DATABASE_URL: 'pglite:.e2e/phone/db',
+  NOTIFY_LOG_FILE: '.e2e/phone/notify.log',
+  MEDIA_DIR: '.e2e/phone/media',
+  BACKUP_DIR: '.e2e/phone/backups',
+}
