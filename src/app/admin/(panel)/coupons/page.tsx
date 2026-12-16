@@ -5,6 +5,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Badge, Button, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { saveCoupon } from './actions'
+import { FieldHint } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Coupons' }
@@ -30,7 +31,10 @@ export default async function CouponsPage({
   const c: Coupon | undefined = all.find((x) => x.id === edit)
   const field = (id: string, label: string, input: React.ReactNode) => (
     <div className="flex flex-col gap-1.5 text-sm font-semibold">
-      <label htmlFor={id}>{label}</label>
+      <div className="flex items-center gap-1">
+        <label htmlFor={id}>{label}</label>
+        <FieldHint id={`coupons.${id}`} />
+      </div>
       {input}
     </div>
   )
@@ -200,18 +204,17 @@ export default async function CouponsPage({
             )}
             <p className="text-xs text-muted">{t('coupons.scopeHint')}</p>
             {(['autoApply', 'active'] as const).map((k) => (
-              <label
-                key={k}
-                className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold"
-              >
-                {t(`coupons.${k}`)}
+              <div key={k} className="flex min-h-11 items-center gap-1 text-sm font-semibold">
+                <label htmlFor={`coupon-${k}`}>{t(`coupons.${k}`)}</label>
+                <FieldHint id={`coupons.${k}`} />
                 <input
+                  id={`coupon-${k}`}
                   type="checkbox"
                   name={k}
                   defaultChecked={c ? c[k] : k === 'active'}
-                  className="size-6 accent-[var(--color-accent)]"
+                  className="ms-auto size-6 accent-[var(--color-accent)]"
                 />
-              </label>
+              </div>
             ))}
             <Button type="submit" icon="check">
               {t('common.save')}

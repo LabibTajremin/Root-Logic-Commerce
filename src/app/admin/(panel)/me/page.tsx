@@ -3,6 +3,7 @@ import { requestKinds } from '@/modules/office'
 import { ActionForm } from '@/ui/action-form'
 import { Badge, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
+import { HintedField } from '../field-hint'
 import { Locked } from '../locked'
 import { MonthView } from '../office/month-view'
 import { attend, sendReport, sendRequest } from './actions'
@@ -59,10 +60,16 @@ export default async function MyDayPage() {
       </Card>
       <Card>
         <ActionForm action={sendReport} saved={t('common.saved')} className="flex flex-col gap-2">
-          <label className={label}>
-            {t('office.report')}
-            <textarea name="text" rows={3} maxLength={2000} required className={`${field} py-2`} />
-          </label>
+          <HintedField id="me-text" help="me.text" label={t('office.report')} className={label}>
+            <textarea
+              id="me-text"
+              name="text"
+              rows={3}
+              maxLength={2000}
+              required
+              className={`${field} py-2`}
+            />
+          </HintedField>
           <button className={`${button} w-fit`}>{t('office.sendReport')}</button>
         </ActionForm>
       </Card>
@@ -73,32 +80,48 @@ export default async function MyDayPage() {
           className="flex flex-wrap items-end gap-3"
         >
           <h2 className="w-full font-heading text-xl">{t('office.ask')}</h2>
-          <label className={label}>
-            {t('office.kind')}
-            <select name="kind" className={field}>
+          <HintedField id="me-kind" help="me.kind" label={t('office.kind')} className={label}>
+            <select id="me-kind" name="kind" className={field}>
               {requestKinds.map((k) => (
                 <option key={k} value={k}>
                   {t(`office.k.${k}`)}
                 </option>
               ))}
             </select>
-          </label>
-          <label className={label}>
-            {t('office.from')}
-            <input type="date" name="fromDay" required defaultValue={today} className={field} />
-          </label>
-          <label className={label}>
-            {t('office.to')}
-            <input type="date" name="toDay" required defaultValue={today} className={field} />
-          </label>
-          <label className={label}>
-            {t('office.amount')}
-            <input type="number" name="amount" min={0} step="any" className={field} />
-          </label>
-          <label className={label}>
-            {t('office.note')}
-            <input name="note" maxLength={300} className={field} />
-          </label>
+          </HintedField>
+          <HintedField id="me-fromDay" help="me.fromDay" label={t('office.from')} className={label}>
+            <input
+              id="me-fromDay"
+              type="date"
+              name="fromDay"
+              required
+              defaultValue={today}
+              className={field}
+            />
+          </HintedField>
+          <HintedField id="me-toDay" help="me.toDay" label={t('office.to')} className={label}>
+            <input
+              id="me-toDay"
+              type="date"
+              name="toDay"
+              required
+              defaultValue={today}
+              className={field}
+            />
+          </HintedField>
+          <HintedField id="me-amount" help="me.amount" label={t('office.amount')} className={label}>
+            <input
+              id="me-amount"
+              type="number"
+              name="amount"
+              min={0}
+              step="any"
+              className={field}
+            />
+          </HintedField>
+          <HintedField id="me-note" help="me.note" label={t('office.note')} className={label}>
+            <input id="me-note" name="note" maxLength={300} className={field} />
+          </HintedField>
           <button className={button}>{t('office.send')}</button>
         </ActionForm>
         <ul className="flex flex-col gap-2 text-sm" data-testid="my-requests">

@@ -2,17 +2,11 @@
 
 import { useState, type ReactNode } from 'react'
 import { ActionForm } from '@/ui/action-form'
+import { Labelled } from '@/ui/primitives'
 import { createManualOrder, findCustomer } from './actions'
 
 type Option = { value: string; label: string }
 const input = 'min-h-11 rounded-control border border-line bg-surface px-3'
-
-const Labelled = ({ id, label, children }: { id: string; label: string; children: ReactNode }) => (
-  <div className="flex flex-col gap-1.5 text-sm font-semibold">
-    <label htmlFor={id}>{label}</label>
-    {children}
-  </div>
-)
 
 /** C12: an order the shop takes by phone, chat or at the counter. */
 export const NewOrderForm = ({
@@ -20,11 +14,14 @@ export const NewOrderForm = ({
   zones,
   sources,
   labels: L,
+  hints: H,
 }: {
   products: Option[]
   zones: Option[]
   sources: Option[]
   labels: Record<string, string>
+  /** ⓘ help per field, rendered on the server. */
+  hints: Record<string, ReactNode>
 }) => {
   // A shop with no active products gets an empty list instead of a crash.
   const first = (n: number) => products.slice(0, 1).map((p) => ({ n, key: p.value, qty: 1 }))
@@ -47,7 +44,7 @@ export const NewOrderForm = ({
     <ActionForm action={createManualOrder} className="flex flex-col gap-4">
       <div className="flex items-end gap-2">
         <div className="flex-1">
-          <Labelled id="phone" label={L.phone!}>
+          <Labelled id="phone" label={L.phone!} hint={H.phone}>
             <input id="phone" name="phone" type="tel" required className={input} />
           </Labelled>
         </div>
@@ -63,12 +60,15 @@ export const NewOrderForm = ({
         {found}
       </p>
       {(['name', 'district', 'area', 'address'] as const).map((k) => (
-        <Labelled key={k} id={k} label={L[k]!}>
+        <Labelled key={k} id={k} label={L[k]!} hint={H[k]}>
           <input id={k} name={k} required className={input} />
         </Labelled>
       ))}
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 font-semibold">{L.items}</legend>
+        <legend className="mb-1 flex items-center gap-1 font-semibold">
+          {L.items}
+          {H.items}
+        </legend>
         {lines.map((l, i) => (
           <div key={l.n} className="flex flex-wrap items-end gap-2">
             <div className="min-w-48 flex-1">
@@ -118,7 +118,7 @@ export const NewOrderForm = ({
         <input type="hidden" name="items" value={JSON.stringify(items)} />
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Labelled id="zoneId" label={L.zone!}>
+        <Labelled id="zoneId" label={L.zone!} hint={H.zoneId}>
           <select id="zoneId" name="zoneId" className={input}>
             {zones.map((z) => (
               <option key={z.value} value={z.value}>
@@ -127,7 +127,7 @@ export const NewOrderForm = ({
             ))}
           </select>
         </Labelled>
-        <Labelled id="discount" label={L.discount!}>
+        <Labelled id="discount" label={L.discount!} hint={H.discount}>
           <input
             id="discount"
             name="discount"
@@ -137,7 +137,7 @@ export const NewOrderForm = ({
             className={input}
           />
         </Labelled>
-        <Labelled id="source" label={L.source!}>
+        <Labelled id="source" label={L.source!} hint={H.source}>
           <select id="source" name="source" defaultValue="manual" className={input}>
             {sources.map((s) => (
               <option key={s.value} value={s.value}>
@@ -147,7 +147,7 @@ export const NewOrderForm = ({
           </select>
         </Labelled>
       </div>
-      <Labelled id="note" label={L.note!}>
+      <Labelled id="note" label={L.note!} hint={H.note}>
         <input id="note" name="note" className={input} />
       </Labelled>
       <button className="min-h-12 rounded-control bg-button px-4 font-semibold text-button-text">

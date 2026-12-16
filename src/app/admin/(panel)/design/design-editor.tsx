@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useEffect, useRef, useState, useTransition } from 'react'
+import { Fragment, useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import {
   contrastWarnings,
   brandImageSlots,
@@ -15,6 +15,7 @@ import {
   type Design,
 } from '@/modules/site-settings'
 import { Icon } from '@/ui/icon'
+import { Labelled } from '@/ui/primitives'
 import { publishDesign } from './actions'
 
 type Props = {
@@ -23,11 +24,13 @@ type Props = {
   /** Theme id → its default fonts/colors/style, applied when the owner switches theme. */
   themes: Record<string, DeepPartial<Design>>
   labels: Record<string, string>
+  /** ⓘ help per control id, rendered on the server. */
+  hints: Record<string, ReactNode>
 }
 
 const sel = 'min-h-11 w-full rounded-control border border-line bg-surface px-3'
 
-export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props) => {
+export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H }: Props) => {
   const [d, setD] = useState(initial)
   const [version, setVersion] = useState(v0)
   // A logo or announcement saved on this page bumps the stored version: adopt it and the new images,
@@ -85,8 +88,7 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props)
     on: (v: string) => void,
   ) => (
     // Label beside (not around) the select: wrapped, the option texts join its accessible name.
-    <div className="flex flex-col gap-1.5 text-sm font-semibold">
-      <label htmlFor={id}>{label}</label>
+    <Labelled id={id} label={label} hint={H[id]}>
       <select id={id} value={value} onChange={(e) => on(e.target.value)} className={sel}>
         {options.map((o) => (
           <option key={o} value={o}>
@@ -94,7 +96,7 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props)
           </option>
         ))}
       </select>
-    </div>
+    </Labelled>
   )
   const color = (k: 'accent' | 'button' | 'header' | 'text', label: string) => (
     <label className="flex min-h-11 items-center gap-3 text-sm" htmlFor={`color-${k}`}>
@@ -110,10 +112,13 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props)
     </label>
   )
   const range = (id: string, label: string, value: number, on: (n: number) => void) => (
-    <label className="flex flex-col gap-1.5 text-sm font-semibold" htmlFor={id}>
-      <span className="flex justify-between">
-        {label}
-        <output>{value}%</output>
+    <div className="flex flex-col gap-1.5 text-sm font-semibold">
+      <span className="flex items-center gap-1">
+        <label htmlFor={id}>{label}</label>
+        {H[id]}
+        <output htmlFor={id} className="ms-auto">
+          {value}%
+        </output>
       </span>
       <input
         id={id}
@@ -124,19 +129,20 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props)
         onChange={(e) => on(Number(e.target.value))}
         className="accent-[var(--color-accent)]"
       />
-    </label>
+    </div>
   )
   const check = (id: string, label: string, value: boolean, on: (b: boolean) => void) => (
-    <label className="flex min-h-11 items-center justify-between gap-3 text-sm" htmlFor={id}>
-      {label}
+    <div className="flex min-h-11 items-center gap-1 text-sm">
+      <label htmlFor={id}>{label}</label>
+      {H[id]}
       <input
         id={id}
         type="checkbox"
         checked={value}
         onChange={(e) => on(e.target.checked)}
-        className="size-6 accent-[var(--color-accent)]"
+        className="ms-auto size-6 accent-[var(--color-accent)]"
       />
-    </label>
+    </div>
   )
 
   return (
@@ -149,15 +155,14 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props)
             return { ...next, colors: { ...next.colors, text: undefined } }
           }),
         )}
-        <label className="flex flex-col gap-1.5 text-sm font-semibold" htmlFor="brand-name">
-          {L.storeName}
+        <Labelled id="brand-name" label={L.storeName} hint={H['brand-name']}>
           <input
             id="brand-name"
             value={d.brand.name}
             onChange={(e) => set('brand', { name: e.target.value })}
             className={sel}
           />
-        </label>
+        </Labelled>
         {check('showName', L.showName!, d.brand.showName, (b) => set('brand', { showName: b }))}
         <div className="grid grid-cols-2 gap-3">
           {select('nameFont', L.nameFont!, d.brand.nameFont, fontIds, (v) =>
@@ -333,15 +338,14 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L }: Props)
             )}
           </Fragment>
         ))}
-        <label className="flex flex-col gap-1.5 text-sm font-semibold" htmlFor="footer-text">
-          {L.footer}
+        <Labelled id="footer-text" label={L.footer} hint={H['footer-text']}>
           <input
             id="footer-text"
             value={d.footer.text ?? ''}
             onChange={(e) => set('footer', { text: e.target.value })}
             className={sel}
           />
-        </label>
+        </Labelled>
         <button
           type="button"
           onClick={publish}

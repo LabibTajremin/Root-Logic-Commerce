@@ -7,6 +7,7 @@ import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { savePayments } from './actions'
 import { keyFields } from './fields'
+import { FieldHint, HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Online payment' }
@@ -31,9 +32,18 @@ export default async function PaymentsPage() {
         {/* Remounts after each save, so the form's reset shows what was saved. */}
         <div key={version} className="flex flex-col gap-5">
           <Card className="flex flex-col gap-3">
-            <label className={label}>
-              {t('payments.provider')}
-              <select name="provider" defaultValue={s.provider} className={field}>
+            <HintedField
+              id="payments-provider"
+              help="payments.provider"
+              label={t('payments.provider')}
+              className={label}
+            >
+              <select
+                id="payments-provider"
+                name="provider"
+                defaultValue={s.provider}
+                className={field}
+              >
                 <option value="none">{t('payments.none')}</option>
                 {paymentProviders.map((p) => (
                   <option key={p} value={p}>
@@ -41,9 +51,12 @@ export default async function PaymentsPage() {
                   </option>
                 ))}
               </select>
-            </label>
+            </HintedField>
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm font-semibold">{t('payments.mode')}</legend>
+              <legend className="flex items-center gap-1 text-sm font-semibold">
+                {t('payments.mode')}
+                <FieldHint id="payments.mode" />
+              </legend>
               {(['choice', 'full', 'advance'] as const).map((m) => (
                 <label key={m} className="flex items-center gap-2 text-sm">
                   <input
@@ -58,16 +71,30 @@ export default async function PaymentsPage() {
               ))}
             </fieldset>
             <div className="flex flex-wrap items-end gap-3">
-              <label className={label}>
-                {t('payments.advance')}
-                <select name="advance" defaultValue={s.advance} className={field}>
+              <HintedField
+                id="payments-advance"
+                help="payments.advance"
+                label={t('payments.advance')}
+                className={label}
+              >
+                <select
+                  id="payments-advance"
+                  name="advance"
+                  defaultValue={s.advance}
+                  className={field}
+                >
                   <option value="delivery">{t('payments.advance.delivery')}</option>
                   <option value="fixed">{t('payments.advance.fixed')}</option>
                 </select>
-              </label>
-              <label className={label}>
-                {t('payments.fixedAmount')}
+              </HintedField>
+              <HintedField
+                id="payments-fixedAmount"
+                help="payments.fixedAmount"
+                label={t('payments.fixedAmount')}
+                className={label}
+              >
                 <input
+                  id="payments-fixedAmount"
                   type="number"
                   name="fixedAmount"
                   min={0}
@@ -75,16 +102,26 @@ export default async function PaymentsPage() {
                   defaultValue={s.fixedAmount / 100}
                   className={field}
                 />
-              </label>
+              </HintedField>
             </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="sandbox" defaultChecked={s.sandbox} className="size-5" />
-              {t('payments.sandbox')}
-            </label>
+            <div className="flex items-center gap-2 text-sm">
+              <input
+                id="payments-sandbox"
+                type="checkbox"
+                name="sandbox"
+                defaultChecked={s.sandbox}
+                className="size-5"
+              />
+              <label htmlFor="payments-sandbox">{t('payments.sandbox')}</label>
+              <FieldHint id="payments.sandbox" anchor="payments-sandbox" />
+            </div>
           </Card>
           {paymentProviders.map((p) => (
             <Card key={p} className="flex flex-col gap-3">
-              <h2 className="font-heading text-xl">{t(`payments.p.${p}`)}</h2>
+              <div className="flex items-center gap-1">
+                <h2 className="font-heading text-xl">{t(`payments.p.${p}`)}</h2>
+                <FieldHint id="payments.keys" anchor={`payments-keys-${p}`} />
+              </div>
               <p className="text-sm text-muted" data-testid={`keys-${p}`}>
                 {s.keys[p] ? t('payments.keysSaved') : t('payments.keysNone')}
               </p>

@@ -5,6 +5,7 @@ import { Badge, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { saveAutoCall } from './actions'
+import { FieldHint, HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Auto-calling' }
@@ -30,13 +31,25 @@ export default async function AutoCallPage() {
         <ActionForm action={saveAutoCall} saved={t('common.saved')}>
           {/* Remounts after each save, so the form's reset shows what was saved. */}
           <div key={version} className="flex flex-col gap-3">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="on" defaultChecked={s.on} className="size-5" />
-              {t('call.on')}
-            </label>
-            <label className={label}>
-              {t('call.script')}
+            <div className="flex items-center gap-2 text-sm">
+              <input
+                id="autoCall-on"
+                type="checkbox"
+                name="on"
+                defaultChecked={s.on}
+                className="size-5"
+              />
+              <label htmlFor="autoCall-on">{t('call.on')}</label>
+              <FieldHint id="autoCall.on" anchor="autoCall-on" />
+            </div>
+            <HintedField
+              id="autoCall-script"
+              help="autoCall.script"
+              label={t('call.script')}
+              className={label}
+            >
               <textarea
+                id="autoCall-script"
                 name="script"
                 rows={3}
                 maxLength={500}
@@ -44,21 +57,36 @@ export default async function AutoCallPage() {
                 placeholder={t('call.defaultScript')}
                 className={`${field} py-2`}
               />
-            </label>
-            <label className={label}>
-              {t('call.providerUrl')}
-              <input name="providerUrl" type="url" defaultValue={s.providerUrl} className={field} />
-            </label>
-            <label className={label}>
-              {t('call.token')}
+            </HintedField>
+            <HintedField
+              id="autoCall-providerUrl"
+              help="autoCall.providerUrl"
+              label={t('call.providerUrl')}
+              className={label}
+            >
               <input
+                id="autoCall-providerUrl"
+                name="providerUrl"
+                type="url"
+                defaultValue={s.providerUrl}
+                className={field}
+              />
+            </HintedField>
+            <HintedField
+              id="autoCall-token"
+              help="autoCall.token"
+              label={t('call.token')}
+              className={label}
+            >
+              <input
+                id="autoCall-token"
                 name="token"
                 type="password"
                 autoComplete="off"
                 placeholder={s.token ? t('call.tokenSaved') : ''}
                 className={field}
               />
-            </label>
+            </HintedField>
             <button className="min-h-11 w-fit rounded-control bg-button px-4 font-semibold text-button-text">
               {t('common.save')}
             </button>

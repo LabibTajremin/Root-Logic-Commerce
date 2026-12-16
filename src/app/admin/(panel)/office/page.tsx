@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ActionForm } from '@/ui/action-form'
 import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
+import { HintedField } from '../field-hint'
 import { Locked } from '../locked'
 import { decideRequest, saveProfile } from './actions'
 import { PageTitle } from '../page-title'
@@ -130,9 +131,15 @@ export default async function OfficePage({
                 ['dailyTarget', 'number', profile(p.id)?.dailyTarget ?? 0],
               ] as const
             ).map(([k, type, v]) => (
-              <label key={k} className="flex flex-col gap-1 text-xs font-semibold">
-                {t(`office.f.${k}`)}
+              <HintedField
+                key={k}
+                id={`${k}-${p.id}`}
+                help={`office.${k}`}
+                label={t(`office.f.${k}`)}
+                className="flex flex-col gap-1 text-xs font-semibold"
+              >
                 <input
+                  id={`${k}-${p.id}`}
                   name={k}
                   type={type}
                   min={0}
@@ -142,7 +149,7 @@ export default async function OfficePage({
                   aria-label={`${t(`office.f.${k}`)}: ${p.name}`}
                   className={field}
                 />
-              </label>
+              </HintedField>
             ))}
             <button className={small}>{t('common.save')}</button>
           </ActionForm>

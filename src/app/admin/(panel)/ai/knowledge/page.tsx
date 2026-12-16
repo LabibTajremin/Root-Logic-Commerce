@@ -4,6 +4,7 @@ import { Badge, Card } from '@/ui/primitives'
 import { adminContext } from '../../context'
 import { Locked } from '../../locked'
 import { addKnowledge, removeKnowledge, toggleKnowledge } from './actions'
+import { HintedField } from '../../field-hint'
 import { PageTitle } from '../../page-title'
 
 export const metadata: Metadata = { title: 'AI knowledge' }
@@ -71,18 +72,30 @@ export default async function KnowledgeAdmin() {
       <Card>
         <ActionForm action={addKnowledge} saved={t('common.saved')} className="flex flex-col gap-3">
           <h2 className="font-heading text-xl">{t('ai.knowledge.add')}</h2>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('ai.knowledge.docTitle')}
-            <input name="title" required maxLength={80} className={field} />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('ai.knowledge.text')}
-            <textarea name="text" rows={6} maxLength={max} className={`${field} py-2`} />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('ai.knowledge.file')}
-            <input name="file" type="file" accept=".txt,.md,text/plain,text/markdown" />
-          </label>
+          <HintedField
+            id="knowledge-title"
+            help="knowledge.title"
+            label={t('ai.knowledge.docTitle')}
+          >
+            <input id="knowledge-title" name="title" required maxLength={80} className={field} />
+          </HintedField>
+          <HintedField id="knowledge-text" help="knowledge.text" label={t('ai.knowledge.text')}>
+            <textarea
+              id="knowledge-text"
+              name="text"
+              rows={6}
+              maxLength={max}
+              className={`${field} py-2`}
+            />
+          </HintedField>
+          <HintedField id="knowledge-file" help="knowledge.file" label={t('ai.knowledge.file')}>
+            <input
+              id="knowledge-file"
+              name="file"
+              type="file"
+              accept=".txt,.md,text/plain,text/markdown"
+            />
+          </HintedField>
           <button className="min-h-11 w-fit rounded-control bg-button px-4 font-semibold text-button-text">
             {t('ai.knowledge.save')}
           </button>

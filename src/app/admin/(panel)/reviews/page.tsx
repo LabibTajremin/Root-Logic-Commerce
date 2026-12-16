@@ -4,6 +4,7 @@ import { reviewStatuses, type ReviewStatus } from '@/modules/reviews'
 import { ActionForm } from '@/ui/action-form'
 import { Badge, Button, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
+import { FieldHint, HintedField } from '../field-hint'
 import Image from 'next/image'
 import { addScreenshot, moderateReview, removeScreenshot, replyReview } from './actions'
 
@@ -71,9 +72,12 @@ export default async function ReviewsPage({
                 className="flex flex-col gap-2"
               >
                 <input type="hidden" name="id" value={r.id} />
-                <label htmlFor={`reply-${r.id}`} className="text-sm font-semibold">
-                  {t('reviews.replyLabel')}
-                </label>
+                <div className="flex items-center gap-1">
+                  <label htmlFor={`reply-${r.id}`} className="text-sm font-semibold">
+                    {t('reviews.replyLabel')}
+                  </label>
+                  <FieldHint id="reviews.reply" anchor={`reply-${r.id}`} />
+                </div>
                 <textarea
                   id={`reply-${r.id}`}
                   name="reply"
@@ -94,8 +98,12 @@ export default async function ReviewsPage({
         <h2 className="font-semibold">{t('shots.title')}</h2>
         <p className="text-sm text-muted">{t('shots.hint')}</p>
         <ActionForm action={addScreenshot} className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor="shot-file">
-            {t('shots.file')}
+          <HintedField
+            id="shot-file"
+            help="shots.file"
+            label={t('shots.file')}
+            className="flex flex-col gap-1 text-sm font-semibold"
+          >
             <input
               id="shot-file"
               name="file"
@@ -104,19 +112,20 @@ export default async function ReviewsPage({
               accept="image/png,image/jpeg,image/webp"
               className="text-sm font-normal"
             />
-          </label>
-          <label
+          </HintedField>
+          <HintedField
+            id="shot-caption"
+            help="shots.caption"
+            label={t('shots.caption')}
             className="flex flex-1 flex-col gap-1 text-sm font-semibold"
-            htmlFor="shot-caption"
           >
-            {t('shots.caption')}
             <input
               id="shot-caption"
               name="caption"
               maxLength={120}
               className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
             />
-          </label>
+          </HintedField>
           <Button type="submit" icon="upload">
             {t('shots.add')}
           </Button>

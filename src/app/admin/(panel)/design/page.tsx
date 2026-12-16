@@ -4,11 +4,41 @@ import { loadTheme, themeIds } from '@/themes'
 import { patternIds } from '@/modules/site-settings'
 import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
+import { FieldHint } from '../field-hint'
 import { AnnouncementForm } from './announcement-form'
 import { BrandImages } from './brand-images'
 import { DesignEditor } from './design-editor'
 import { currentSettings } from '@/server/request'
 import { PageTitle } from '../page-title'
+
+/** Editor controls that get an ⓘ (their element ids). */
+const DESIGN_HINTS = [
+  'themeId',
+  'brand-name',
+  'showName',
+  'nameFont',
+  'siteFont',
+  'mode',
+  'lightBg',
+  'warmth',
+  'darkBg',
+  'visitorToggle',
+  'patternOpacity',
+  'headerOpacity',
+  'sticky',
+  'card',
+  'showcase',
+  'hover',
+  'motion',
+  'cols-mobile',
+  'cols-desktop',
+  'card-shape',
+  'galleryFit',
+  'galleryThumbs',
+  'floatSide',
+  'footerStyle',
+  'footer-text',
+]
 
 export const metadata: Metadata = { title: 'Design' }
 
@@ -116,6 +146,9 @@ export default async function DesignPage() {
         version={version}
         themes={Object.fromEntries(themes)}
         labels={Object.fromEntries(KEYS.map((k) => [k, t(`design.${k}`)]))}
+        hints={Object.fromEntries(
+          DESIGN_HINTS.map((k) => [k, <FieldHint key={k} id={`design.${k}`} anchor={k} />]),
+        )}
       />
     </>
   )

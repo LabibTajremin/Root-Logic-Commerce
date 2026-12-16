@@ -8,6 +8,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Icon } from '@/ui/icon'
 import { Badge, Card } from '@/ui/primitives'
 import { adminContext } from '../../context'
+import { FieldHint, HintedField } from '../../field-hint'
 import { CourierCard } from './courier-card'
 import { CourierScore } from '../courier-score'
 import { changeStatus, editShipping, recordReturn, restoreOrder, trashOrder } from '../actions'
@@ -74,7 +75,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                 <input type="hidden" name="id" value={o.id} />
                 {nextStatuses(o.status).includes('SCHEDULED') && (
                   <div className="flex flex-col gap-1.5 text-sm font-semibold">
-                    <label htmlFor="scheduledFor">{t('order.scheduleFor')}</label>
+                    <div className="flex items-center gap-1">
+                      <label htmlFor="scheduledFor">{t('order.scheduleFor')}</label>
+                      <FieldHint id="order.scheduledFor" anchor="scheduledFor" />
+                    </div>
                     <input
                       id="scheduledFor"
                       name="scheduledFor"
@@ -85,7 +89,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                 )}
                 {nextStatuses(o.status).includes('PARTIAL_DELIVERED') && (
                   <fieldset className="flex flex-col gap-2 text-sm">
-                    <legend className="mb-1 font-semibold">{t('order.deliveredCounts')}</legend>
+                    <legend className="mb-1 flex items-center gap-1 font-semibold">
+                      {t('order.deliveredCounts')}
+                      <FieldHint id="order.deliveredCounts" />
+                    </legend>
                     {o.items.map((i) => (
                       <label key={i.id} className="flex items-center justify-between gap-3">
                         {lineName(i)}
@@ -216,7 +223,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                 <input type="hidden" name="id" value={o.id} />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5 font-semibold">
-                    <label htmlFor="kind">{t('return.kind')}</label>
+                    <div className="flex items-center gap-1">
+                      <label htmlFor="kind">{t('return.kind')}</label>
+                      <FieldHint id="return.kind" anchor="kind" />
+                    </div>
                     <select id="kind" name="kind" className={field}>
                       {(['return', 'exchange'] as const).map((k) => (
                         <option key={k} value={k}>
@@ -226,7 +236,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                     </select>
                   </div>
                   <div className="flex flex-col gap-1.5 font-semibold">
-                    <label htmlFor="reason">{t('return.reason')}</label>
+                    <div className="flex items-center gap-1">
+                      <label htmlFor="reason">{t('return.reason')}</label>
+                      <FieldHint id="return.reason" anchor="reason" />
+                    </div>
                     <select id="reason" name="reason" className={field}>
                       {returnReasons.map((k) => (
                         <option key={k} value={k}>
@@ -237,7 +250,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                   </div>
                 </div>
                 <fieldset className="flex flex-col gap-2">
-                  <legend className="mb-1 font-semibold">{t('return.items')}</legend>
+                  <legend className="mb-1 flex items-center gap-1 font-semibold">
+                    {t('return.items')}
+                    <FieldHint id="return.items" />
+                  </legend>
                   {o.items.map((i) => (
                     <label key={i.id} className="flex items-center justify-between gap-3">
                       {lineName(i)}
@@ -260,20 +276,29 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                       ['exchangeOrderNo', 'text'],
                     ] as const
                   ).map(([k, type]) => (
-                    <div key={k} className="flex flex-col gap-1.5 font-semibold">
-                      <label htmlFor={k}>{t(`return.${k}`)}</label>
+                    <HintedField
+                      key={k}
+                      id={k}
+                      help={`return.${k}`}
+                      label={t(`return.${k}`)}
+                      className="flex flex-col gap-1.5 font-semibold"
+                    >
                       <input id={k} name={k} type={type} min={0} className={field} />
-                    </div>
+                    </HintedField>
                   ))}
                 </div>
                 <div className="flex flex-col gap-1.5 font-semibold">
-                  <label htmlFor="return-note">{t('return.note')}</label>
+                  <div className="flex items-center gap-1">
+                    <label htmlFor="return-note">{t('return.note')}</label>
+                    <FieldHint id="return.note" anchor="return-note" />
+                  </div>
                   <input id="return-note" name="note" maxLength={500} className={field} />
                 </div>
-                <label className="flex min-h-11 items-center gap-3 font-semibold">
-                  <input type="checkbox" name="restock" className="size-5" />
-                  {t('return.restock')}
-                </label>
+                <div className="flex min-h-11 items-center gap-3 font-semibold">
+                  <input id="restock" type="checkbox" name="restock" className="size-5" />
+                  <label htmlFor="restock">{t('return.restock')}</label>
+                  <FieldHint id="return.restock" />
+                </div>
                 <button className="min-h-11 rounded-control bg-button px-4 font-semibold text-button-text">
                   {t('return.save')}
                 </button>
@@ -449,9 +474,14 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               >
                 <input type="hidden" name="orderId" value={o.id} />
                 <input type="hidden" name="phone" value={o.shipPhone} />
-                <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
-                  {t('staff.assignTo')}
+                <HintedField
+                  id="assign-userId"
+                  help="staff.assignTo"
+                  label={t('staff.assignTo')}
+                  className="flex flex-1 flex-col gap-1 text-sm font-semibold"
+                >
                   <select
+                    id="assign-userId"
                     name="userId"
                     defaultValue={assignee ?? ''}
                     required
@@ -464,7 +494,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                       </option>
                     ))}
                   </select>
-                </label>
+                </HintedField>
                 <button className="min-h-11 rounded-control border border-line px-3 text-sm font-semibold">
                   {t('staff.reassign')}
                 </button>
@@ -479,24 +509,34 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               className="flex flex-col gap-2"
             >
               <input type="hidden" name="orderId" value={o.id} />
-              <label className="flex flex-col gap-1 text-sm font-semibold">
-                {t('followUps.due')}
+              <HintedField
+                id="order-dueOn"
+                help="crm.dueOn"
+                label={t('followUps.due')}
+                className="flex flex-col gap-1 text-sm font-semibold"
+              >
                 <input
+                  id="order-dueOn"
                   name="dueOn"
                   type="date"
                   required
                   defaultValue={crm.today()}
                   className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
                 />
-              </label>
-              <label className="flex flex-col gap-1 text-sm font-semibold">
-                {t('followUps.note')}
+              </HintedField>
+              <HintedField
+                id="order-note"
+                help="crm.followUpNote"
+                label={t('followUps.note')}
+                className="flex flex-col gap-1 text-sm font-semibold"
+              >
                 <input
+                  id="order-note"
                   name="note"
                   required
                   className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
                 />
-              </label>
+              </HintedField>
               <button className="min-h-11 w-fit rounded-control border border-line px-3 text-sm font-semibold">
                 {t('followUps.add')}
               </button>

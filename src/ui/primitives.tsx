@@ -46,6 +46,29 @@ export const HelpHint = ({ id, text, label }: { id: string; text: string; label:
   </>
 )
 
+/** A label row (text + optional ⓘ) above one control; the ⓘ stays outside `<label>` so the control's name is the label text. */
+export const Labelled = ({
+  id,
+  label,
+  hint,
+  className = 'flex flex-col gap-1.5 text-sm font-semibold',
+  children,
+}: {
+  id: string
+  label: ReactNode
+  hint?: ReactNode
+  className?: string
+  children: ReactNode
+}) => (
+  <div className={className}>
+    <div className="flex items-center gap-1">
+      <label htmlFor={id}>{label}</label>
+      {hint}
+    </div>
+    {children}
+  </div>
+)
+
 type FieldProps = {
   id: string
   label: string

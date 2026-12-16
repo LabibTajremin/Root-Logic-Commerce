@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, type KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { formatMoney, type MoneyFormat } from '@/modules/shared'
 import { ActionForm } from '@/ui/action-form'
+import { Labelled } from '@/ui/primitives'
 import { sell } from './actions'
 
 export type PosItem = {
@@ -21,11 +22,14 @@ export const Terminal = ({
   items,
   methods,
   labels: L,
+  hints: H,
   moneyFormat,
 }: {
   items: PosItem[]
   methods: { value: string; label: string }[]
   labels: Record<string, string>
+  /** ⓘ help per field, rendered on the server. */
+  hints: Record<string, ReactNode>
   moneyFormat: MoneyFormat
 }) => {
   const money = (minor: number) => formatMoney(minor, moneyFormat)
@@ -64,16 +68,21 @@ export const Terminal = ({
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
       <section className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {L.find}
+        <Labelled
+          id="pos-find"
+          label={L.find}
+          hint={H.find}
+          className="flex flex-col gap-1 text-sm font-semibold"
+        >
           <input
+            id="pos-find"
             value={find}
             onChange={(e) => setFind(e.target.value)}
             onKeyDown={scan}
             autoFocus
             className={`${field} font-normal`}
           />
-        </label>
+        </Labelled>
         <p role="status" className="rlc-note" data-tone="danger">
           {missing}
         </p>
@@ -133,9 +142,14 @@ export const Terminal = ({
             })),
           )}
         />
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {L.discount}
+        <Labelled
+          id="pos-discount"
+          label={L.discount}
+          hint={H.discount}
+          className="flex flex-col gap-1 text-sm font-semibold"
+        >
           <input
+            id="pos-discount"
             type="number"
             name="discount"
             min={0}
@@ -144,14 +158,19 @@ export const Terminal = ({
             onChange={(e) => setDiscount(Number(e.target.value))}
             className={`${field} font-normal`}
           />
-        </label>
+        </Labelled>
         <p className="flex justify-between font-semibold" data-testid="pos-total">
           <span>{L.total}</span>
           <span>{money(total)}</span>
         </p>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {L.method}
+        <Labelled
+          id="pos-method"
+          label={L.method}
+          hint={H.method}
+          className="flex flex-col gap-1 text-sm font-semibold"
+        >
           <select
+            id="pos-method"
             name="method"
             value={method}
             onChange={(e) => setMethod(e.target.value)}
@@ -163,10 +182,15 @@ export const Terminal = ({
               </option>
             ))}
           </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {L.received}
+        </Labelled>
+        <Labelled
+          id="pos-received"
+          label={L.received}
+          hint={H.received}
+          className="flex flex-col gap-1 text-sm font-semibold"
+        >
           <input
+            id="pos-received"
             type="number"
             min={0}
             step="any"
@@ -174,19 +198,27 @@ export const Terminal = ({
             onChange={(e) => setReceived(Number(e.target.value))}
             className={`${field} font-normal`}
           />
-        </label>
+        </Labelled>
         <p className="flex justify-between text-sm" data-testid="pos-change">
           <span>{L.change}</span>
           <span>{change >= 0 ? money(change) : L.short}</span>
         </p>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {L.phone}
-          <input name="phone" type="tel" className={`${field} font-normal`} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {L.name}
-          <input name="name" maxLength={120} className={`${field} font-normal`} />
-        </label>
+        <Labelled
+          id="pos-phone"
+          label={L.phone}
+          hint={H.phone}
+          className="flex flex-col gap-1 text-sm font-semibold"
+        >
+          <input id="pos-phone" name="phone" type="tel" className={`${field} font-normal`} />
+        </Labelled>
+        <Labelled
+          id="pos-name"
+          label={L.name}
+          hint={H.name}
+          className="flex flex-col gap-1 text-sm font-semibold"
+        >
+          <input id="pos-name" name="name" maxLength={120} className={`${field} font-normal`} />
+        </Labelled>
         <button className="min-h-12 rounded-control bg-button px-4 font-semibold text-button-text">
           {L.complete}
         </button>
