@@ -116,7 +116,13 @@ export default async function StaffPage() {
           </button>
         </ActionForm>
       </Card>
-      <div className="overflow-x-auto">
+      {/* Focusable so keyboard users can scroll the report on a phone. */}
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label={t('staff.report')}
+        className="overflow-x-auto outline-offset-2"
+      >
         <table className="w-full text-sm" data-testid="staff-report">
           <caption className="text-left font-semibold">{t('staff.report')}</caption>
           <thead>
