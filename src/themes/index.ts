@@ -10,6 +10,10 @@ export const loadTheme = async (id: string): Promise<ResolvedTheme> => {
   return { ...t, slots: { ...(minimal.slots as Slots), ...t.slots } }
 }
 
+/** A theme id the registry knows, else null (a forged or removed one). */
+export const knownTheme = (id: string | null) =>
+  id !== null && (themeIds as readonly string[]).includes(id) ? id : null
+
 export { themeIds }
 export {
   themeCss,
