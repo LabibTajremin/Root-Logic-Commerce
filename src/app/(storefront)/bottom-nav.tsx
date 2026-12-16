@@ -36,8 +36,12 @@ export const BottomNav = ({
         </Link>
       ))}
       {items.cart && (
-        <div className="flex min-h-14 items-center justify-center">
+        // UAT-23: the cart tab shows its name like the others.
+        <div className="flex min-h-14 flex-col items-center justify-center text-[11px] text-muted">
           <CartButton label={labels.cart} />
+          <span aria-hidden className="-mt-2">
+            {labels.cart}
+          </span>
         </div>
       )}
     </nav>

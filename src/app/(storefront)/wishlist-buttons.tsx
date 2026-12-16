@@ -9,7 +9,7 @@ export const WishlistLink = ({ label }: { label: string }) => {
   const n = useWishlist().length
   return (
     <Link href="/wishlist" className="relative inline-flex size-11 items-center justify-center">
-      <Icon name="star" size={22} />
+      <Icon name="heart" size={22} />
       <span className="sr-only">
         {label} ({n})
       </span>
