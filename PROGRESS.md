@@ -8,6 +8,13 @@ Now: all phases done (0–19). Open gaps are listed in the Phase 19 entries belo
 - DONE: footer style presets + show/hide blocks (colours follow theme tokens).
 - Logo text: any text/script as typed, font choice, on/off — DONE (b3b2d5f). Section on/off — DONE. Currency sign + date format — DONE.
 
+## Industry themes (2026-12-16)
+- 12 themes from Figma AI designs: thread volt pocket stride bloom tiny hearth folio pulse lumen tanti care.
+  Figma: https://www.figma.com/design/4a1a7TgcTWOgLHa3jXeK2b (one page per theme: AI screens + tokens + text styles).
+- New fonts: jost archivo sora nunito lora space-grotesk bebas-neue.
+- Admin → Design: picking a theme previews it (signed `rlc-theme-preview` cookie) in the side frame and on the
+  owner's own storefront; Publish applies it, "Back to the live theme" / "Exit preview" ends it.
+
 ## Phases
 - [x] Phase 0 — quality gate (pnpm verify + CI on PR) — phase 0 done 3dc6088 (CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/44727113133)
 - [x] Phase 1 — Design (Figma) — https://www.figma.com/design/1NGfJz6PU8rxZ5pHgIcrsr · see design/README.md
