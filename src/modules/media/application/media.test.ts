@@ -1,11 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { DomainError } from '@/modules/shared'
 import { createMedia, servedWidths } from './media'
 import type { MediaRepo, MediaRow } from './ports'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, ...new Array(60).fill(1)])
 const DRIVE_ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz012345'
 
-const setup = (quotaBytes = 10_000) => {
+const setup = (quotaBytes = 10_000, put?: (k: string, d: Uint8Array) => Promise<void>) => {
   const rows: (MediaRow & { storeId: string })[] = []
   const links: { productId: string; mediaId: string }[] = []
   const files = new Map<string, Uint8Array>()
@@ -34,7 +35,10 @@ const setup = (quotaBytes = 10_000) => {
   }
   const media = createMedia({
     repo,
-    storage: { put: async (k, d) => void files.set(k, d), get: async (k) => files.get(k) ?? null },
+    storage: {
+      put: put ?? (async (k, d) => void files.set(k, d)),
+      get: async (k) => files.get(k) ?? null,
+    },
     images: {
       process: async (_d, widths) => ({
         width: 800,
@@ -83,6 +87,21 @@ describe('media', () => {
     await media.upload('s1', 'product', PNG)
     await expect(media.upload('s1', 'product', PNG)).rejects.toThrow('media.quota_full')
     await media.upload('s2', 'logo', PNG)
+  })
+
+  it('turns a storage outage into a readable error and logs the cause', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const down = setup(10_000, async () => {
+      throw new Error('S3 PUT failed: 403')
+    })
+    await expect(down.media.upload('s1', 'product', PNG)).rejects.toThrow('media.storage_failed')
+    expect(log).toHaveBeenCalledWith('[media storage]', new Error('S3 PUT failed: 403'))
+    log.mockRestore()
+    // The store's own readable errors (e.g. a full disk) pass through unchanged.
+    const full = setup(10_000, async () => {
+      throw new DomainError('media.disk_full')
+    })
+    await expect(full.media.upload('s1', 'product', PNG)).rejects.toThrow('media.disk_full')
   })
 
   it('accepts Drive links and proxies them at Drive-sized widths', async () => {
