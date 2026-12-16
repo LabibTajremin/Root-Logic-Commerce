@@ -1080,6 +1080,8 @@
   "print.lang_en": "English",
   "print.lang_bn": "বাংলা",
   "print.apply": "Show",
+  "print.download": "Download PDF",
+  "print.downloading": "Making PDF…",
   "print.print": "Print ({{n}})",
   "orders.printSelected": "Print selected",
   "orders.select": "Select order #{{no}}",
@@ -2101,5 +2103,6 @@
   "voice.checkPhone": "That doesn’t look like a mobile number (01XXXXXXXXX) — please check it.",
   "success.download": "Download invoice (PDF)",
   "success.downloading": "Preparing PDF…",
+  "error.media.storage_failed": "The photo couldn’t be saved to the shop’s storage. Please try again; if it keeps failing, check the storage settings.",
   "error.media.upload_part": "The upload was interrupted. Please try again."
 }

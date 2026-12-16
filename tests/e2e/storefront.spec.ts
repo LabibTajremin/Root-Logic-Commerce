@@ -870,6 +870,11 @@ test('product images: upload checks, Drive links, removal, and the shop shows th
   await expect(page.getByText('No images yet')).toBeVisible()
   await expect(page.getByTestId('storage-usage')).toContainText('Storage used:')
   await a11y()
+  // Hosts refuse requests over 4.5 MB: bigger files must go up in parts.
+  const sent: number[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'POST') sent.push(r.postDataBuffer()?.length ?? 0)
+  })
   const pick = (file: { name: string; mimeType: string; buffer: Buffer }) =>
     page.getByLabel('Choose a photo').setInputFiles(file)
   await pick({
@@ -886,6 +891,7 @@ test('product images: upload checks, Drive links, removal, and the shop shows th
   })
   await page.getByRole('button', { name: 'Upload image' }).click()
   await alert(page, 'That file is too large.')
+  expect(Math.max(...sent)).toBeLessThan(4.5 * 1024 * 1024)
   await uploadPhoto(page)
   await uploadPhoto(page, '#a8763e')
   await page.getByLabel('…or paste a Google Drive link').fill('https://example.com/not-drive')
@@ -1245,6 +1251,15 @@ test('invoices and packing slips: bulk print, designs, 80 mm, Bangla, barcode (C
   await expect(page.getByTestId('invoice')).toHaveCount(2)
   for (const no of nos) await expect(page.getByText(`Invoice #${no}`)).toBeVisible()
   await a11y()
+  // Both invoices download as one PDF, one A4 page each.
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download PDF' }).click()
+  const pdf = await downloading
+  expect(pdf.suggestedFilename()).toBe('invoices-2.pdf')
+  const body = readFileSync(await pdf.path()).toString('latin1')
+  expect(body.startsWith('%PDF-')).toBe(true)
+  expect(body.match(/\/Type \/Page\b(?!s)/g)).toHaveLength(2)
+  await expect(page.getByRole('button', { name: 'Download PDF' })).toBeEnabled()
 
   await page.getByLabel('Document').selectOption('slip')
   await page.getByLabel('Design').selectOption('bold')

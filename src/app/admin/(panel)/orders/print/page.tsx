@@ -4,6 +4,7 @@ import type { OrderDetail } from '@/modules/orders'
 import { formatMoney, isUuid } from '@/modules/shared'
 import { brandImages } from '@/modules/site-settings'
 import { currentSettings } from '@/server/request'
+import { DownloadPdf } from '@/ui/download-pdf'
 import { PrintButton } from '@/ui/print-button'
 import { adminContext } from '../../context'
 import { invoiceDesigns, InvoiceDoc, PackingSlip, type InvoiceDesign } from './documents'
@@ -72,12 +73,20 @@ export default async function PrintPage({ searchParams }: { searchParams: Search
           {t('print.apply')}
         </button>
         <PrintButton label={t('print.print', { n: found.length })} />
+        <DownloadPdf
+          target="print-docs"
+          file={`${slip ? 'packing-slips' : 'invoices'}-${found.length}.pdf`}
+          labels={{ download: t('print.download'), busy: t('print.downloading') }}
+        />
       </form>
       <div
+        id="print-docs"
         className={`mx-auto flex w-full flex-col gap-6 ${thermal ? 'max-w-[80mm] text-xs' : 'max-w-2xl'}`}
       >
         {found.map((o) => (
-          <Doc key={o.id} o={o} {...doc} />
+          <div key={o.id} data-pdf-page className="bg-surface">
+            <Doc o={o} {...doc} />
+          </div>
         ))}
       </div>
     </>
