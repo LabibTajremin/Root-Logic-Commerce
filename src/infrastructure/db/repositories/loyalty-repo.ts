@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, isNull, or, sql } from 'drizzle-orm'
 import type { LoyaltyRepo } from '@/modules/loyalty'
 import type { Db } from '../client'
+import { ts } from './sql-time'
 import { giftCardLedger, giftCards, orders, pointsLedger } from '../schema'
 
 const card = {
@@ -79,7 +80,7 @@ export const createLoyaltyRepo = (db: Db): LoyaltyRepo => ({
   async balance(storeId, phone, at) {
     const [r] = await db
       .select({
-        n: sql<number>`greatest(coalesce(sum(${pointsLedger.points}) filter (where ${pointsLedger.expiresAt} is null or ${pointsLedger.expiresAt} > ${at}), 0), 0)::int`,
+        n: sql<number>`greatest(coalesce(sum(${pointsLedger.points}) filter (where ${pointsLedger.expiresAt} is null or ${pointsLedger.expiresAt} > ${ts(at)}), 0), 0)::int`,
       })
       .from(pointsLedger)
       .where(and(eq(pointsLedger.storeId, storeId), eq(pointsLedger.phone, phone)))
@@ -105,7 +106,7 @@ export const createLoyaltyRepo = (db: Db): LoyaltyRepo => ({
           eq(pointsLedger.storeId, storeId),
           eq(pointsLedger.phone, phone),
           eq(pointsLedger.kind, 'earn'),
-          or(isNull(pointsLedger.expiresAt), sql`${pointsLedger.expiresAt} > ${at}`),
+          or(isNull(pointsLedger.expiresAt), sql`${pointsLedger.expiresAt} > ${ts(at)}`),
         ),
       )
     // Only called with usable points, so there is always an earning to take the date from.

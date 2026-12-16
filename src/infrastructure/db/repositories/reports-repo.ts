@@ -2,6 +2,7 @@ import { and, eq, gte, isNull, lt, notInArray, sql } from 'drizzle-orm'
 import { lostStatuses } from '@/modules/orders'
 import type { ReportsRepo } from '@/modules/reports'
 import type { Db } from '../client'
+import { ts } from './sql-time'
 import { categories, customers, orderItems, orders, products, reportSends, stores } from '../schema'
 
 const DELIVERED = sql`${orders.status} in ('DELIVERED', 'PARTIAL_DELIVERED')`
@@ -79,7 +80,7 @@ export const createReportsRepo = (db: Db): ReportsRepo => ({
         and(
           eq(products.storeId, storeId),
           eq(products.status, 'active'),
-          sql`(${last} is null or ${last} < ${since})`,
+          sql`(${last} is null or ${last} < ${ts(since)})`,
         ),
       )
       .orderBy(sql`${last} asc nulls first`, products.name)
