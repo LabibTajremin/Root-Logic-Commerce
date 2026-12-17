@@ -81,5 +81,8 @@ export type Theme = {
 /** The theme's own tokens for the store's light/dark mode (brand colors come from the Design). */
 export const themeCss = (t: Pick<Theme, 'palette' | 'radius'>, mode: 'light' | 'dark') => {
   const p = t.palette[mode]
-  return `:root{--color-surface:${p.surface};--color-soft:${p.soft};--color-muted:${p.muted};--color-line:${p.line};--color-accent-tint:${p.accentTint};--radius-card:${t.radius.card}px;--radius-control:${t.radius.control}px}`
+  // Accent text is darkened for light pages; on a dark page it has to lighten to stay readable.
+  const ink =
+    mode === 'dark' ? ';--color-accent-ink:color-mix(in oklab,var(--color-accent) 70%,white)' : ''
+  return `:root{--color-surface:${p.surface};--color-soft:${p.soft};--color-muted:${p.muted};--color-line:${p.line};--color-accent-tint:${p.accentTint};--radius-card:${t.radius.card}px;--radius-control:${t.radius.control}px${ink}}`
 }
