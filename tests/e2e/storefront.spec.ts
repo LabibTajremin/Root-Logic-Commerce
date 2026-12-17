@@ -646,6 +646,11 @@ test('listing: filters, sort, page size, pages, grid columns and breadcrumbs (A1
   await page.goto((await three.getAttribute('href'))!)
   await expect(page.locator('.rlc-grid')).toHaveAttribute('style', /--cols-desktop:\s*3/)
   await expect(page.locator('input[type=hidden][name=cols]')).toHaveValue('3')
+
+  // A filter nothing matches shows the theme's empty state, not a blank grid.
+  await page.goto(`${list}?min=99999999`)
+  await expect(page.getByText('No products here yet')).toBeVisible()
+  await expect(cards).toHaveCount(0)
 })
 
 test('related products and frequently bought together (A8)', async ({ page, a11y }) => {
