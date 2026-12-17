@@ -14,6 +14,10 @@ Now: all phases done (0–19). Open gaps are listed in the Phase 19 entries belo
 - New fonts: jost archivo sora nunito lora space-grotesk bebas-neue.
 - Admin → Design: picking a theme previews it (signed `rlc-theme-preview` cookie) in the side frame and on the
   owner's own storefront; Publish applies it, "Back to the live theme" / "Exit preview" ends it.
+- 2026-12-17: each is a full theme plugin built from its Figma page: own Header, Hero (with the theme's
+  Figma AI photo, `hero.webp` in the folder), ProductCard, CategoryNav and Footer, built on shared parts
+  in `src/themes/_parts.tsx`. Gallery/empty state use the theme tokens. tsx scripts can't import `.webp`,
+  so seed scripts must only load themes without a hero photo (they load attar-aloy / config theme).
 
 ## Phases
 - [x] Phase 0 — quality gate (pnpm verify + CI on PR) — phase 0 done 3dc6088 (CI https://github.com/LabibTajremin/Root-Logic-Commerce/actions/runs/44727113133)
