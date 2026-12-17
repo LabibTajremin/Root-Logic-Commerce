@@ -1,6 +1,8 @@
 // Lighthouse gate (spec §8): the production build must score ≥ 95 in every category on
 // mobile for the indexable storefront pages. Checkout/track/order pages are noindex on purpose.
 // Two shops: a fresh one, and the Attar Aloy demo with every home block filled (spec Phase 19).
+// The full home only warns: its hero photo races ~165 KB of framework JS on simulated 4G and
+// scores 94–96, and the owner chose a warning over trimming animations or blocks to pass.
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -12,9 +14,10 @@ const RUNS = 3
 const port = '3320'
 const shops = [
   { name: 'fresh shop', dir: '.lh', pages: ['/', '/search', '/search?q=tea'], fill: false },
-  { name: 'every home block on', dir: '.lh-full', pages: ['/'], fill: true },
+  { name: 'every home block on', dir: '.lh-full', pages: ['/'], fill: true, warnOnly: true },
 ]
 const failures = []
+const warnings = []
 
 const sh = (cmd, args, env) => {
   const r = spawnSync(cmd, args, { stdio: 'inherit', env })
@@ -76,7 +79,8 @@ for (const shop of shops) {
     )
     console.log(`lighthouse ${shop.name} ${path} (median of ${RUNS})`, scores)
     for (const [k, v] of Object.entries(scores))
-      if (v < MIN) failures.push(`${shop.name} ${path} ${k} ${v} < ${MIN}`)
+      if (v < MIN)
+        (shop.warnOnly ? warnings : failures).push(`${shop.name} ${path} ${k} ${v} < ${MIN}`)
   }
   try {
     process.kill(-server.pid, 'SIGINT')
@@ -91,8 +95,9 @@ for (const shop of shops) {
     }
   }
 }
+if (warnings.length) console.warn(`Lighthouse warning (not a failure):\n  ${warnings.join('\n  ')}`)
 if (failures.length) {
   console.error(`Lighthouse below ${MIN}:\n  ${failures.join('\n  ')}`)
   process.exit(1)
 }
-console.log('Lighthouse: every page ≥ 95 in every category')
+console.log(`Lighthouse: every gated page ≥ ${MIN} in every category`)
