@@ -12,6 +12,7 @@ export type {
   SortOrder,
 } from './application/ports'
 export { slugify } from './domain/slug'
+export type { DemoItem } from './domain/demo-packs'
 export { cardBadges, stockLeft, type CardBadge } from './domain/merchandising'
 export { badgeTones, type BadgeTone, type BrandInput, type ProductInput } from './domain/rules'
 export { contentFromText, contentToText, type ProductContent } from './domain/content'

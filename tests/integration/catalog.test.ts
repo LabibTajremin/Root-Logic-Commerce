@@ -430,6 +430,31 @@ describe('layout switch with demo packs (J3)', () => {
   })
 })
 
+describe('theme demo items', () => {
+  it('adds products into named categories once, reusing a category the store has', async () => {
+    const shoes = await catalog.createCategory(store, { name: 'Shoes' })
+    const items = [
+      {
+        name: 'Runner',
+        price: 300000,
+        compareAtPrice: 350000,
+        description: 'Light.',
+        category: 'shoes',
+      },
+      { name: 'Loafer', price: 250000, description: 'Leather.', category: 'Formal' },
+      { name: 'Sandal', price: 90000, description: 'Summer.', category: 'Formal' },
+    ]
+    const added = await catalog.addDemoItems(store, items)
+    expect(added.map((p) => p.name)).toEqual(['Runner', 'Loafer', 'Sandal'])
+    expect(await catalog.addDemoItems(store, items)).toEqual([])
+    const cats = await catalog.listCategories(store)
+    expect(cats.map((c) => c.name).sort()).toEqual(['Formal', 'Shoes'])
+    const runner = await catalog.getProduct(store, added[0]!.id)
+    expect(runner).toMatchObject({ categoryId: shoes.id, compareAtPrice: 350000, demo: true })
+    expect(await catalog.demoCounts(store)).toEqual({ mine: 0, demo: 3, hidden: 0 })
+  })
+})
+
 describe('product changes in the activity log (F3)', () => {
   it('logs a create and an update with before and after', async () => {
     const p = await catalog.createProduct(store, { name: 'Tea', price: 100 })

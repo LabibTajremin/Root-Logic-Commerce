@@ -1,5 +1,7 @@
 /** J3: sample products per layout, so a new layout can be seen with fitting goods. */
 type Demo = { name: string; price: number; description: string }
+/** A theme's sample product (prices in paisa); its category is found or made by name. */
+export type DemoItem = Demo & { category: string; compareAtPrice?: number }
 
 export const demoPacks: Record<'general' | 'fashion' | 'gadget' | 'grocery', Demo[]> = {
   general: [

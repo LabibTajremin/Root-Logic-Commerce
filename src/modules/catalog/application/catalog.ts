@@ -10,7 +10,7 @@ import {
   type ProductInput,
 } from '../domain/rules'
 import { csvColumns, parseCsv, readRow, toCsv } from '../domain/csv'
-import { demoPacks } from '../domain/demo-packs'
+import { demoPacks, type DemoItem } from '../domain/demo-packs'
 import { pickBoughtTogether, pickRelated } from '../domain/related'
 import { sizeChartInput, type SizeChartInput } from '../domain/size-chart'
 import { uniqueSlug } from '../domain/slug'
@@ -255,6 +255,38 @@ export const createCatalog = ({ repo, shortId, audit }: Deps) => {
       for (const d of demoPacks[pack].filter((x) => !have.has(x.name)))
         ids.push((await this.createProduct(storeId, { ...d, stock: 10, status: 'active' })).id)
       await repo.markDemo(storeId, ids)
+    },
+    /**
+     * A theme's sample products, each in its named category (reused when the store has one).
+     * Names already there as demo are skipped, so a second click adds nothing. Returns the
+     * new products so the caller can attach their photos.
+     */
+    async addDemoItems(storeId: string, items: DemoItem[]) {
+      const have = new Set(
+        (await repo.listProducts(storeId, {})).filter((p) => p.demo).map((p) => p.name),
+      )
+      const cats = new Map(
+        (await repo.listCategories(storeId)).map((c) => [c.name.toLowerCase(), c.id]),
+      )
+      const added: { id: string; name: string }[] = []
+      for (const { category, ...d } of items.filter((x) => !have.has(x.name))) {
+        const key = category.toLowerCase()
+        const categoryId =
+          cats.get(key) ?? (await this.createCategory(storeId, { name: category })).id
+        cats.set(key, categoryId)
+        const p = await this.createProduct(storeId, {
+          ...d,
+          categoryId,
+          stock: 10,
+          status: 'active',
+        })
+        added.push({ id: p.id, name: p.name })
+      }
+      await repo.markDemo(
+        storeId,
+        added.map((p) => p.id),
+      )
+      return added
     },
     /** Hide mine, show demo: the owner's products turn draft; nothing is deleted. */
     // F3: each bulk move of a layout switch is logged as one entry.
