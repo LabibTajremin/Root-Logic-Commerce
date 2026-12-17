@@ -17,6 +17,7 @@ const EXCLUDED = [
   /\.d\.ts$/,
   /\.css$/,
   /\.json$/,
+  /\.webp$/,
   /\/migrations\//,
   /\/ports\.ts$/,
   /registry\.gen\.ts$/,
