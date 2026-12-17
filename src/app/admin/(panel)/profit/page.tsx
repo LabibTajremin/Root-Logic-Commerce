@@ -4,6 +4,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Badge, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { removeCalc, saveCalc } from './actions'
+import { HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Profit calculator' }
@@ -43,26 +44,31 @@ export default async function ProfitPage({ searchParams }: { searchParams: Searc
     [t('profit.performance'), `${r.performance}%`],
   ]
   const input = (name: string, label: string, props: Record<string, unknown> = {}) => (
-    <label className="flex flex-col gap-1.5 text-sm font-semibold">
-      {label}
-      <input name={name} type="number" min="0" step="any" className={field} {...props} />
-    </label>
+    <HintedField id={`profit-${name}`} help={`profit.${name}`} label={label}>
+      <input
+        id={`profit-${name}`}
+        name={name}
+        type="number"
+        min="0"
+        step="any"
+        className={field}
+        {...props}
+      />
+    </HintedField>
   )
   return (
     <>
       <PageTitle id="profit" />
       <p className="text-sm text-muted">{t('profit.help')}</p>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card>
-          <ActionForm action={saveCalc} className="grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-sm font-semibold">
-              {t('profit.name')}
-              <input name="name" required maxLength={100} className={field} />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-semibold">
-              {t('profit.category')}
-              <input name="category" maxLength={60} className={field} />
-            </label>
+          <ActionForm action={saveCalc} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <HintedField id="profit-name" help="profit.name" label={t('profit.name')}>
+              <input id="profit-name" name="name" required maxLength={100} className={field} />
+            </HintedField>
+            <HintedField id="profit-category" help="profit.category" label={t('profit.category')}>
+              <input id="profit-category" name="category" maxLength={60} className={field} />
+            </HintedField>
             {input('cost', t('profit.cost'), { required: true })}
             {input('price', t('profit.price'), { required: true })}
             {input('marketingPerOrder', t('profit.marketingPerOrder'))}
@@ -72,10 +78,14 @@ export default async function ProfitPage({ searchParams }: { searchParams: Searc
             {input('targetDelivered', t('profit.target'), { required: true, min: 1, step: 1 })}
             {input('cancelPct', t('profit.cancelPct'), { max: 95 })}
             {input('returnPct', t('profit.returnPct'), { max: 95 })}
-            <label className="flex flex-col gap-1.5 text-sm font-semibold sm:col-span-2">
-              {t('profit.note')}
-              <input name="note" maxLength={300} className={field} />
-            </label>
+            <HintedField
+              id="profit-note"
+              help="profit.note"
+              label={t('profit.note')}
+              className="flex flex-col gap-1.5 text-sm font-semibold sm:col-span-2"
+            >
+              <input id="profit-note" name="note" maxLength={300} className={field} />
+            </HintedField>
             <button className="min-h-11 w-fit rounded-control bg-button px-4 font-semibold text-button-text">
               {t('profit.calculate')}
             </button>

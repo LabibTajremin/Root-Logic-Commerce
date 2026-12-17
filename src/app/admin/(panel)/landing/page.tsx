@@ -7,6 +7,7 @@ import { Card } from '@/ui/primitives'
 import { SearchInput } from '@/ui/search-input'
 import { adminContext } from '../context'
 import { copyLanding, createLandingPage, saveLandingPrefix, toggleLanding } from './actions'
+import { HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Landing pages' }
@@ -44,31 +45,33 @@ export default async function LandingPages({ searchParams }: Props) {
       <PageTitle id="landing" />
       <Card className="flex flex-col gap-3">
         <h2 className="font-semibold">{t('landing.new')}</h2>
-        <ActionForm action={createLandingPage} className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('landing.product')}
-            <select name="productId" required className={field}>
+        <ActionForm action={createLandingPage} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <HintedField id="landing-productId" help="landing.productId" label={t('landing.product')}>
+            <select id="landing-productId" name="productId" required className={field}>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
             </select>
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('landing.designLabel')}
-            <select name="design" className={field}>
+          </HintedField>
+          <HintedField id="landing-design" help="landing.design" label={t('landing.designLabel')}>
+            <select id="landing-design" name="design" className={field}>
               {designs}
             </select>
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('landing.pageTitle')}
-            <input name="title" required className={field} />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('landing.slug', { prefix })}
-            <input name="slug" required pattern="[a-zA-Z0-9\-]+" className={field} />
-          </label>
+          </HintedField>
+          <HintedField id="landing-title" help="landing.title" label={t('landing.pageTitle')}>
+            <input id="landing-title" name="title" required className={field} />
+          </HintedField>
+          <HintedField id="landing-slug" help="landing.slug" label={t('landing.slug', { prefix })}>
+            <input
+              id="landing-slug"
+              name="slug"
+              required
+              pattern="[a-zA-Z0-9\-]+"
+              className={field}
+            />
+          </HintedField>
           <button className="min-h-11 w-fit rounded-control bg-button px-4 font-semibold text-button-text">
             {t('landing.create')}
           </button>
@@ -100,7 +103,7 @@ export default async function LandingPages({ searchParams }: Props) {
           <p className="text-muted">{t('landing.empty')}</p>
         </Card>
       ) : (
-        <div className="overflow-x-auto rounded-card border border-line bg-surface">
+        <div className="relative overflow-x-auto rounded-card border border-line bg-surface">
           <table className="w-full text-left text-sm">
             <thead className="bg-soft">
               <tr>
@@ -159,10 +162,15 @@ export default async function LandingPages({ searchParams }: Props) {
           className="flex flex-wrap items-end gap-2"
           saved={t('common.saved')}
         >
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('landing.prefix')}
-            <input name="prefix" defaultValue={prefix} required className={field} />
-          </label>
+          <HintedField id="landing-prefix" help="landing.prefix" label={t('landing.prefix')}>
+            <input
+              id="landing-prefix"
+              name="prefix"
+              defaultValue={prefix}
+              required
+              className={field}
+            />
+          </HintedField>
           <button className={button}>{t('common.save')}</button>
         </ActionForm>
       </Card>

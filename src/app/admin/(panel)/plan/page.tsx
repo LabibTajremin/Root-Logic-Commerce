@@ -21,7 +21,7 @@ export default async function PlanPage() {
     <>
       <PageTitle id="plan" />
       <p className="text-sm text-muted">{t('plan.free')}</p>
-      <div className="grid gap-5 lg:grid-cols-[1fr_400px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_400px]">
         <ul className="flex flex-col gap-3">
           {features.map((f) => (
             <li

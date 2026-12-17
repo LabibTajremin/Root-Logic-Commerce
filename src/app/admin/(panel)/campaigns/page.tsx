@@ -6,6 +6,7 @@ import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { cancelCampaign, scheduleCampaign } from './actions'
 import { campaignFrom, type CampaignQuery } from './segment'
+import { HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Campaigns' }
@@ -38,32 +39,76 @@ export default async function CampaignsPage({
       <PageTitle id="campaigns" />
       <p className="text-sm text-muted">{t('campaigns.help')}</p>
       <Card>
-        <form className="grid gap-3 sm:grid-cols-2">
-          <label className={label}>
-            {t('campaigns.channel')}
-            <select name="channel" defaultValue={c.channel} className={field}>
+        <form className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <HintedField
+            id="campaigns-channel"
+            help="campaigns.channel"
+            label={t('campaigns.channel')}
+            className={label}
+          >
+            <select
+              id="campaigns-channel"
+              name="channel"
+              defaultValue={c.channel}
+              className={field}
+            >
               {campaignChannels.map((ch) => (
                 <option key={ch} value={ch}>
                   {t(`campaigns.ch.${ch}`)}
                 </option>
               ))}
             </select>
-          </label>
-          <label className={label}>
-            {t('campaigns.tags')}
-            <input name="tags" defaultValue={q.tags} className={field} />
-          </label>
-          <label className={label}>
-            {t('campaigns.within')}
-            <input type="number" min={1} name="within" defaultValue={q.within} className={field} />
-          </label>
-          <label className={label}>
-            {t('campaigns.quiet')}
-            <input type="number" min={1} name="quiet" defaultValue={q.quiet} className={field} />
-          </label>
-          <label className={label}>
-            {t('campaigns.product')}
-            <select name="product" defaultValue={q.product ?? ''} className={field}>
+          </HintedField>
+          <HintedField
+            id="campaigns-tags"
+            help="campaigns.tags"
+            label={t('campaigns.tags')}
+            className={label}
+          >
+            <input id="campaigns-tags" name="tags" defaultValue={q.tags} className={field} />
+          </HintedField>
+          <HintedField
+            id="campaigns-within"
+            help="campaigns.within"
+            label={t('campaigns.within')}
+            className={label}
+          >
+            <input
+              id="campaigns-within"
+              type="number"
+              min={1}
+              name="within"
+              defaultValue={q.within}
+              className={field}
+            />
+          </HintedField>
+          <HintedField
+            id="campaigns-quiet"
+            help="campaigns.quiet"
+            label={t('campaigns.quiet')}
+            className={label}
+          >
+            <input
+              id="campaigns-quiet"
+              type="number"
+              min={1}
+              name="quiet"
+              defaultValue={q.quiet}
+              className={field}
+            />
+          </HintedField>
+          <HintedField
+            id="campaigns-product"
+            help="campaigns.product"
+            label={t('campaigns.product')}
+            className={label}
+          >
+            <select
+              id="campaigns-product"
+              name="product"
+              defaultValue={q.product ?? ''}
+              className={field}
+            >
               <option value="">{t('campaigns.anyProduct')}</option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -71,14 +116,28 @@ export default async function CampaignsPage({
                 </option>
               ))}
             </select>
-          </label>
-          <label className={label}>
-            {t('campaigns.district')}
-            <input name="district" defaultValue={q.district} className={field} />
-          </label>
-          <label className={`${label} sm:col-span-2`}>
-            {t('campaigns.body')}
+          </HintedField>
+          <HintedField
+            id="campaigns-district"
+            help="campaigns.district"
+            label={t('campaigns.district')}
+            className={label}
+          >
+            <input
+              id="campaigns-district"
+              name="district"
+              defaultValue={q.district}
+              className={field}
+            />
+          </HintedField>
+          <HintedField
+            id="campaigns-body"
+            help="campaigns.body"
+            label={t('campaigns.body')}
+            className={`${label} sm:col-span-2`}
+          >
             <textarea
+              id="campaigns-body"
               name="body"
               rows={3}
               required
@@ -87,7 +146,7 @@ export default async function CampaignsPage({
               className={`${field} py-2`}
             />
             <span className="font-normal text-muted">{t('campaigns.bodyHelp')}</span>
-          </label>
+          </HintedField>
           <button className="min-h-11 w-fit rounded-control border border-line px-4 font-semibold">
             {t('campaigns.check')}
           </button>
@@ -106,20 +165,29 @@ export default async function CampaignsPage({
             {keep.map(([k, v]) => (
               <input key={k} type="hidden" name={k} value={v} />
             ))}
-            <label className={label}>
-              {t('campaigns.name')}
-              <input name="name" required maxLength={80} className={field} />
-            </label>
-            <label className={label}>
-              {t('campaigns.sendAt')}
+            <HintedField
+              id="campaigns-name"
+              help="campaigns.name"
+              label={t('campaigns.name')}
+              className={label}
+            >
+              <input id="campaigns-name" name="name" required maxLength={80} className={field} />
+            </HintedField>
+            <HintedField
+              id="campaigns-sendAt"
+              help="campaigns.sendAt"
+              label={t('campaigns.sendAt')}
+              className={label}
+            >
               <input
+                id="campaigns-sendAt"
                 type="datetime-local"
                 name="sendAt"
                 required
                 defaultValue={bdTime(marketing.now())}
                 className={field}
               />
-            </label>
+            </HintedField>
             <button className="min-h-11 rounded-control bg-button px-4 font-semibold text-button-text">
               {t('campaigns.schedule')}
             </button>
@@ -131,7 +199,7 @@ export default async function CampaignsPage({
           <p className="text-muted">{t('campaigns.empty')}</p>
         </Card>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm" data-testid="campaigns">
             <thead>
               <tr className="border-b border-line text-left">

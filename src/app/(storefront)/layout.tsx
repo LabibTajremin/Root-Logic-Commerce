@@ -22,7 +22,7 @@ import { WishlistLink } from './wishlist-buttons'
 import { helpLinks } from './help-links'
 import { CHAT_HASH, ShopChat } from './shop-chat'
 import { MiniCart } from './mini-cart'
-import { exitPreview } from './preview-actions'
+import { exitPreview, exitThemePreview } from './preview-actions'
 import { origin } from './origin'
 import { storefront } from './storefront'
 
@@ -73,6 +73,7 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
     moneyFormat,
     credit,
     preview,
+    themePreview,
     pages,
     on,
     sale,
@@ -152,6 +153,18 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
             {t('layouts.use')}
           </Link>
           <form action={exitPreview}>
+            <button className="min-h-11 font-semibold underline">{t('layouts.exitPreview')}</button>
+          </form>
+        </div>
+      )}
+      {themePreview && (
+        <div
+          role="status"
+          data-testid="theme-preview-banner"
+          className="flex flex-wrap items-center justify-center gap-3 bg-text px-4 py-2 text-sm text-bg"
+        >
+          <span>{t('design.themePreviewBanner', { name: themePreview })}</span>
+          <form action={exitThemePreview}>
             <button className="min-h-11 font-semibold underline">{t('layouts.exitPreview')}</button>
           </form>
         </div>

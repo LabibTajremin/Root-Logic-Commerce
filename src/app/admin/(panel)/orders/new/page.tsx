@@ -7,6 +7,20 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../../context'
 import { NewOrderForm } from './new-order-form'
 import { PageTitle } from '../../page-title'
+import { FieldHint } from '../../field-hint'
+
+const MANUAL_HINTS = [
+  'phone',
+  'name',
+  'district',
+  'area',
+  'address',
+  'items',
+  'zoneId',
+  'discount',
+  'source',
+  'note',
+] as const
 
 export const metadata: Metadata = { title: 'New order' }
 
@@ -52,6 +66,9 @@ export default async function NewOrderPage() {
           }))}
           sources={orderSources.map((s) => ({ value: s, label: t(`source.${s}`) }))}
           labels={labels}
+          hints={Object.fromEntries(
+            MANUAL_HINTS.map((k) => [k, <FieldHint key={k} id={`manual.${k}`} />]),
+          )}
         />
       </Card>
     </>

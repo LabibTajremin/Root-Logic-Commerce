@@ -10,6 +10,7 @@ import {
   mergeDesign,
   passesAA,
   readableOn,
+  switchTheme,
   toCssVars,
   type Design,
 } from '..'
@@ -38,6 +39,16 @@ describe('design', () => {
     ) as Design
     expect(merged.colors).toEqual({ accent: '#C9A45C', button: '#000000', header: '#FFFFFF' })
     expect(mergeDesign({ a: [1, 2] }, { a: [3] })).toEqual({ a: [3] })
+  })
+
+  it('switching theme takes its defaults and drops a custom text colour', () => {
+    const d: Design = { ...baseDesign, colors: { ...baseDesign.colors, text: '#222222' } }
+    const next = switchTheme(d, 'pulse', { colors: { accent: '#C6FF3D' }, mode: { base: 'dark' } })
+    expect(next.themeId).toBe('pulse')
+    expect(next.colors.accent).toBe('#C6FF3D')
+    expect(next.colors.text).toBeUndefined()
+    expect(next.mode.base).toBe('dark')
+    expect(next.brand).toEqual(d.brand)
   })
 
   it('older saves without floating-button or mobile-menu settings keep everything on', () => {

@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 export const PREVIEW_COOKIE = 'rlc-preview'
+/** Owner previewing a theme before publishing it (same signing, own cookie). */
+export const THEME_PREVIEW_COOKIE = 'rlc-theme-preview'
 /** C10: `<orderNo>:<phone>` of the order this browser just placed (same signing). */
 export const PLACED_COOKIE = 'rlc-placed'
 

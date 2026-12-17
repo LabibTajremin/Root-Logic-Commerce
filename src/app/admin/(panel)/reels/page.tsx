@@ -3,6 +3,7 @@ import { parseEmbed } from '@/modules/promotions'
 import { ActionForm } from '@/ui/action-form'
 import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
+import { HintedField } from '../field-hint'
 import { Locked } from '../locked'
 import { addReel, moveReel, removeReel } from './actions'
 
@@ -29,32 +30,39 @@ export default async function ReelsAdmin() {
         <h2 className="font-semibold">{t('reels.new')}</h2>
         <p className="text-sm text-muted">{t('reels.help')}</p>
         <ActionForm action={addReel} className="flex flex-col gap-3" saved={t('common.saved')}>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-sm font-semibold">
-              {t('reels.link')}
-              <input name="url" type="url" className={field} />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-semibold">
-              {t('reels.video')}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <HintedField id="reels-url" help="reels.url" label={t('reels.link')}>
+              <input id="reels-url" name="url" type="url" className={field} />
+            </HintedField>
+            <HintedField id="reels-video" help="reels.video" label={t('reels.video')}>
               <input
+                id="reels-video"
                 name="video"
                 type="file"
                 accept="video/mp4,video/webm"
                 className={`${field} py-2`}
               />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-semibold">
-              {t('reels.cover')}
-              <input name="cover" type="file" accept="image/*" className={`${field} py-2`} />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-semibold">
-              {t('reels.caption')}
-              <input name="caption" maxLength={120} className={field} />
-            </label>
+            </HintedField>
+            <HintedField id="reels-cover" help="reels.cover" label={t('reels.cover')}>
+              <input
+                id="reels-cover"
+                name="cover"
+                type="file"
+                accept="image/*"
+                className={`${field} py-2`}
+              />
+            </HintedField>
+            <HintedField id="reels-caption" help="reels.caption" label={t('reels.caption')}>
+              <input id="reels-caption" name="caption" maxLength={120} className={field} />
+            </HintedField>
             {[0, 1, 2, 3].map((i) => (
-              <label key={i} className="flex flex-col gap-1.5 text-sm font-semibold">
-                {t('reels.product', { n: i + 1 })}
-                <select name={`product${i}`} className={field}>
+              <HintedField
+                key={i}
+                id={`reels-product${i}`}
+                help={i === 0 ? 'reels.product' : undefined}
+                label={t('reels.product', { n: i + 1 })}
+              >
+                <select id={`reels-product${i}`} name={`product${i}`} className={field}>
                   <option value="">—</option>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -62,7 +70,7 @@ export default async function ReelsAdmin() {
                     </option>
                   ))}
                 </select>
-              </label>
+              </HintedField>
             ))}
           </div>
           <button className="min-h-11 w-fit rounded-control bg-button px-4 font-semibold text-button-text">

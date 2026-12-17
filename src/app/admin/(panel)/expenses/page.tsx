@@ -4,6 +4,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Badge, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { addExpense, removeExpense } from './actions'
+import { FieldHint, HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Expenses' }
@@ -34,38 +35,53 @@ export default async function ExpensesPage() {
         <ActionForm
           action={addExpense}
           saved={t('common.saved')}
-          className="grid gap-3 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
         >
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('expenses.category')}
-            <select name="category" className={field}>
+          <HintedField
+            id="expenses-category"
+            help="expenses.category"
+            label={t('expenses.category')}
+          >
+            <select id="expenses-category" name="category" className={field}>
               {expenseCategories.map((c) => (
                 <option key={c} value={c}>
                   {t(`expenses.cat.${c}`)}
                 </option>
               ))}
             </select>
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('expenses.amount')}
-            <input name="amount" type="number" min="1" step="0.01" required className={field} />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('expenses.date')}
-            <input name="spentOn" type="date" required defaultValue={today} className={field} />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('expenses.note')}
-            <input name="note" maxLength={200} className={field} />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="recurring" className="size-5" />
-            {t('expenses.recurring')}
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('expenses.receipt')}
-            <input name="receipt" type="file" accept="image/*" />
-          </label>
+          </HintedField>
+          <HintedField id="expenses-amount" help="expenses.amount" label={t('expenses.amount')}>
+            <input
+              id="expenses-amount"
+              name="amount"
+              type="number"
+              min="1"
+              step="0.01"
+              required
+              className={field}
+            />
+          </HintedField>
+          <HintedField id="expenses-spentOn" help="expenses.spentOn" label={t('expenses.date')}>
+            <input
+              id="expenses-spentOn"
+              name="spentOn"
+              type="date"
+              required
+              defaultValue={today}
+              className={field}
+            />
+          </HintedField>
+          <HintedField id="expenses-note" help="expenses.note" label={t('expenses.note')}>
+            <input id="expenses-note" name="note" maxLength={200} className={field} />
+          </HintedField>
+          <div className="flex items-center gap-2 text-sm">
+            <input id="expenses-recurring" type="checkbox" name="recurring" className="size-5" />
+            <label htmlFor="expenses-recurring">{t('expenses.recurring')}</label>
+            <FieldHint id="expenses.recurring" anchor="expenses-recurring" />
+          </div>
+          <HintedField id="expenses-receipt" help="expenses.receipt" label={t('expenses.receipt')}>
+            <input id="expenses-receipt" name="receipt" type="file" accept="image/*" />
+          </HintedField>
           <button className="min-h-11 w-fit rounded-control bg-button px-4 font-semibold text-button-text">
             {t('expenses.add')}
           </button>

@@ -6,6 +6,7 @@ import { ActionForm } from '@/ui/action-form'
 import { Badge, Card } from '@/ui/primitives'
 import { dayOrDash, percentOrDash } from '@/modules/customers'
 import { adminContext } from '../../context'
+import { HintedField } from '../../field-hint'
 import { FollowUps } from '../../follow-ups/follow-ups'
 import { addFollowUp, addNote, blockCustomer, saveTags } from '../actions'
 
@@ -64,7 +65,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           </div>
         ))}
       </dl>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="flex flex-col gap-3">
           <h2 className="font-heading text-xl">{t('crm.tags')}</h2>
           <ActionForm
@@ -73,19 +74,27 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             className="flex flex-wrap items-end gap-2"
           >
             <input type="hidden" name="id" value={c.id} />
-            <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
-              {t('crm.tagsHelp')}
-              <input name="tags" defaultValue={c.tags.join(', ')} className={field} />
-            </label>
+            <HintedField
+              id="crm-tags"
+              help="crm.tags"
+              label={t('crm.tagsHelp')}
+              className="flex flex-1 flex-col gap-1 text-sm font-semibold"
+            >
+              <input id="crm-tags" name="tags" defaultValue={c.tags.join(', ')} className={field} />
+            </HintedField>
             <button className={small}>{t('common.save')}</button>
           </ActionForm>
           <h2 className="font-heading text-xl">{t('crm.notes')}</h2>
           <ActionForm action={addNote} saved={t('common.saved')} className="flex flex-col gap-2">
             <input type="hidden" name="id" value={c.id} />
-            <label className="flex flex-col gap-1 text-sm font-semibold">
-              {t('crm.note')}
-              <textarea name="text" rows={2} required className={`${field} py-2`} />
-            </label>
+            <HintedField
+              id="crm-text"
+              help="crm.text"
+              label={t('crm.note')}
+              className="flex flex-col gap-1 text-sm font-semibold"
+            >
+              <textarea id="crm-text" name="text" rows={2} required className={`${field} py-2`} />
+            </HintedField>
             <button className={small}>{t('crm.addNote')}</button>
           </ActionForm>
           <ul className="flex flex-col gap-2 text-sm" data-testid="notes">
@@ -107,20 +116,29 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             className="flex flex-wrap items-end gap-2"
           >
             <input type="hidden" name="customerId" value={c.id} />
-            <label className="flex flex-col gap-1 text-sm font-semibold">
-              {t('followUps.due')}
+            <HintedField
+              id="crm-dueOn"
+              help="crm.dueOn"
+              label={t('followUps.due')}
+              className="flex flex-col gap-1 text-sm font-semibold"
+            >
               <input
+                id="crm-dueOn"
                 name="dueOn"
                 type="date"
                 required
                 defaultValue={crm.today()}
                 className={field}
               />
-            </label>
-            <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
-              {t('followUps.note')}
-              <input name="note" required className={field} />
-            </label>
+            </HintedField>
+            <HintedField
+              id="followup-note"
+              help="crm.followUpNote"
+              label={t('followUps.note')}
+              className="flex flex-1 flex-col gap-1 text-sm font-semibold"
+            >
+              <input id="followup-note" name="note" required className={field} />
+            </HintedField>
             <button className={small}>{t('followUps.add')}</button>
           </ActionForm>
           <FollowUps items={open} today={crm.today()} t={t} />
@@ -131,10 +149,14 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               className="flex flex-wrap items-end gap-2"
             >
               <input type="hidden" name="id" value={c.id} />
-              <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
-                {t('crm.blockWhy')}
-                <input name="note" className={field} />
-              </label>
+              <HintedField
+                id="block-note"
+                help="crm.blockNote"
+                label={t('crm.blockWhy')}
+                className="flex flex-1 flex-col gap-1 text-sm font-semibold"
+              >
+                <input id="block-note" name="note" className={field} />
+              </HintedField>
               <button className={`${small} text-danger`}>{t('crm.block')}</button>
             </ActionForm>
           )}

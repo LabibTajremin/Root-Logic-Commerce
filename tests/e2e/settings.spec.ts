@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { e2eEnv } from '../../scripts/e2e-env.mjs'
+import { e2eEnv, e2ePhoneEnv } from '../../scripts/e2e-env.mjs'
 import { signedIn } from './admin'
 import {
   bigPhoto,
@@ -16,10 +16,12 @@ import {
 
 test.describe.configure({ mode: 'serial' })
 
+/** The phone-width pass runs against its own store (see playwright.config.ts). */
+const storeEnv = () => (test.info().project.name === 'settings-mobile' ? e2ePhoneEnv : e2eEnv)
 const alert = (page: Page, text: string | RegExp) =>
   expect(page.getByRole('alert').filter({ hasText: text })).toBeVisible()
 const lastCode = (to: string) => {
-  const lines = readFileSync('.e2e/notify.log', 'utf8').trim().split('\n')
+  const lines = readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8').trim().split('\n')
   const mine = lines
     .map((l) => JSON.parse(l) as { to: string; text: string })
     .filter((m) => m.to === to)
@@ -88,7 +90,7 @@ test('checkout asks for an SMS, then an email code when the owner turns OTP on',
 })
 
 test('every theme renders the storefront accessibly', async ({ page, a11y }) => {
-  test.setTimeout(120_000) // every theme × four pages, each audited by axe
+  test.setTimeout(420_000) // every theme × four pages, each audited by axe
   test.info().annotations.push({ type: 'allow-status', description: '404' })
   const id = uid()
   await signedIn(page)
@@ -102,7 +104,16 @@ test('every theme renders the storefront accessibly', async ({ page, a11y }) => 
   await editProduct(page, `Sale ${id}`)
   await uploadPhoto(page)
   await createProduct(page, { name: `Out ${id}`, price: '100', stock: '0' })
-  for (const theme of ['organic', 'attar', 'ankito', 'attar-aloy', 'minimal']) {
+  const industry = ['thread', 'volt', 'pocket', 'stride', 'bloom', 'tiny', 'hearth', 'folio']
+  for (const theme of [
+    'organic',
+    'attar',
+    'ankito',
+    'attar-aloy',
+    ...industry,
+    ...['pulse', 'lumen', 'tanti', 'care'],
+    'minimal',
+  ]) {
     await page.goto('/admin/design')
     await page.getByLabel('Theme').selectOption(theme)
     await page.getByRole('button', { name: 'Publish' }).click()
@@ -156,7 +167,7 @@ test('design editor previews live, warns on low contrast and publishes', async (
   await page.getByLabel('Mode').selectOption('light')
   await page.getByLabel(/^Light background/).fill('20')
   await page.getByLabel(/^Warm/).fill('30')
-  await page.getByLabel(/^Dark background/).fill('100')
+  await page.getByLabel(/^Dark background/).fill('80')
   await page.getByLabel('Let visitors switch light/dark').check()
   await page.getByRole('radio', { name: 'Triangles' }).check()
   await page.getByLabel('Pattern opacity').fill('30')
@@ -243,6 +254,58 @@ test('design editor previews live, warns on low contrast and publishes', async (
   ).toBeVisible()
   await page.reload()
   await expect(page.getByLabel('Store name')).toHaveValue('Ankito')
+})
+
+test('design: owner previews another theme beside the editor and on the site, then applies it', async ({
+  page,
+  a11y,
+}) => {
+  test.setTimeout(60_000)
+  await signedIn(page)
+  await page.goto('/admin/design')
+  const live = await page.getByLabel('Theme').inputValue()
+  const frame = page.frameLocator('iframe')
+  // Picking a theme card shows it in the side preview; visitors still get the live one.
+  await page
+    .getByRole('group', { name: 'Ready-made looks' })
+    .getByRole('button', { name: /Stride/ })
+    .click()
+  await expect(page.getByTestId('theme-previewing')).toContainText('Previewing Stride')
+  await expect(frame.getByTestId('theme-preview-banner')).toBeVisible()
+  await expect(page.getByLabel('Theme')).toHaveValue('stride')
+  await a11y('iframe')
+  // The owner's own browser sees the preview on the site too, with a way out.
+  await page.goto('/')
+  await expect(page.getByTestId('theme-preview-banner')).toContainText('Stride')
+  await a11y()
+  await page.getByRole('button', { name: 'Exit preview' }).click()
+  await page.waitForURL(/\/admin\/design$/)
+  await page.goto('/')
+  await expect(page.getByTestId('theme-preview-banner')).toBeHidden()
+  // Back to the live theme from the editor.
+  await page.goto('/admin/design')
+  await page.getByLabel('Theme').selectOption('pulse')
+  await expect(frame.getByTestId('theme-preview-banner')).toContainText('Pulse')
+  await page.getByRole('button', { name: 'Back to the live theme' }).click()
+  await expect(page.getByTestId('theme-previewing')).toBeHidden()
+  await expect(page.getByLabel('Theme')).toHaveValue(live)
+  await expect(frame.getByTestId('theme-preview-banner')).toBeHidden()
+  // Applying it: publish ends the preview and everyone gets the theme.
+  await page
+    .getByRole('group', { name: 'Ready-made looks' })
+    .getByRole('button', { name: /Care/ })
+    .click()
+  await expect(frame.getByTestId('theme-preview-banner')).toBeVisible()
+  await page.getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible()
+  await expect(page.getByTestId('theme-previewing')).toBeHidden()
+  await page.goto('/')
+  await expect(page.getByTestId('theme-preview-banner')).toBeHidden()
+  await page.goto('/admin/design')
+  await expect(page.getByLabel('Theme')).toHaveValue('care')
+  await page.getByLabel('Theme').selectOption(live)
+  await page.getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible()
 })
 
 test('SEO, messages, plan, help, promotions and more pages', async ({ page, a11y }) => {
@@ -795,7 +858,7 @@ test('messages: channels, templates, and the outbox sends order updates via the 
     headers: { authorization: `Bearer ${e2eEnv.CRON_SECRET}` },
   })
   expect(await run.json()).toMatchObject({ failed: 0 })
-  const log = readFileSync('.e2e/notify.log', 'utf8')
+  const log = readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8')
   expect(log).toContain(`Thanks! Order #${no} (৳260) is in.`)
   expect(log).toContain(`New order #${no}`)
   await page.goto('/admin/messages')
@@ -1244,6 +1307,11 @@ test('home builder: new sections, order, category row count; trust strip and bud
   }
   await editProduct(page, `${shot} item`)
   await uploadPhoto(page)
+  // The brands row shows once the shop has a brand.
+  await page.goto('/admin/brands')
+  await page.getByLabel('Brand name').fill(`Brand ${id}`)
+  await page.getByRole('button', { name: 'Add brand' }).click()
+  await expect(page.getByRole('link', { name: `Brand ${id}` })).toBeVisible()
 
   await page.goto('/admin/layouts')
   const row = (id: string) => page.getByTestId(`section-${id}`)
@@ -1969,6 +2037,9 @@ test('order buttons: owner picks and orders them; WhatsApp message, call link, p
     'href',
     'tel:01811000000',
   )
+  const viewport = page.viewportSize()!
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.reload()
   await expect(page.getByTestId('sticky-buy')).toBeHidden()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
@@ -1978,7 +2049,7 @@ test('order buttons: owner picks and orders them; WhatsApp message, call link, p
   await page.getByRole('dialog', { name: 'Cart' }).getByRole('button', { name: 'Cancel' }).click()
   await page.getByTestId('sticky-buy').getByRole('button', { name: 'Order now' }).click()
   await page.waitForURL(/\/checkout$/)
-  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.setViewportSize(viewport)
   await paths({ wa, phone, on: false })
 })
 
@@ -2098,7 +2169,11 @@ test('couriers: accounts, send an order, webhook updates, bulk send (E1, E2)', a
     .filter({ hasText: 'Main' })
     .getByRole('textbox')
     .inputValue()
-  expect(hook).toMatch(/^http:\/\/127\.0\.0\.1:3100\/api\/courier\/hook\/[\w-]{32}$/)
+  expect(hook).toMatch(
+    new RegExp(
+      `^${test.info().project.use.baseURL!.replace(/\./g, '\\.')}/api/courier/hook/[\\w-]{32}$`,
+    ),
+  )
 
   // Sent with the default account: the order ships and shows the parcel.
   await page.goto(order)
@@ -2359,7 +2434,7 @@ test('tracking: Meta + TikTok pixels with server events, GTM, GA4, Clarity, veri
 }) => {
   const name = `Pixel ${uid()}`
   const serverEvents = (channel: string) =>
-    readFileSync('.e2e/notify.log', 'utf8')
+    readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8')
       .trim()
       .split('\n')
       .filter((l) => l.includes(`"channel":"${channel}"`))
@@ -3158,7 +3233,12 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await page.goto('/admin/popups')
   await expect(page.getByText('No popups yet.')).toBeVisible()
   await a11y()
-  await popup({ Heading: `Phone ${id}`, Screens: 'Phones only', 'Delay (seconds)': '0' })
+  // One popup is for the other kind of screen (never shows here); the newsletter one is for this kind.
+  const [elsewhere, here] =
+    page.viewportSize()!.width < 768
+      ? ['Computers only', 'Phones only']
+      : ['Phones only', 'Computers only']
+  await popup({ Heading: `Other screen ${id}`, Screens: elsewhere, 'Delay (seconds)': '0' })
   await popup({
     Heading: `Welcome ${id}`,
     'Show on': 'Home page',
@@ -3188,7 +3268,7 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
     Heading: `News ${id}`,
     'Delay (seconds)': '6',
     'Show again after (days, 0 = every visit)': '0',
-    Screens: 'Computers only',
+    Screens: here,
   })
   await expect(page.getByTestId(`popup-Wait ${id}`)).toContainText('Checkout')
 
@@ -3273,7 +3353,7 @@ test('popups, newsletter sign-up and social proof toasts (B7, B8, B13)', async (
   await expect(page.getByRole('dialog').filter({ hasText: `Gone ${id}` })).toHaveCount(0)
   await page.goto('/admin/popups')
   for (const title of [
-    `Phone ${id}`,
+    `Other screen ${id}`,
     `Welcome ${id}`,
     `Treat ${id}`,
     `Wait ${id}`,
@@ -3874,13 +3954,12 @@ test('customers and follow-ups: numbers, tags, notes, reminders, block (F7, F5)'
     .filter({ hasText: `Call ${id}` })
   await expect(mine).toContainText('Due')
   await a11y()
-  // The menu (Full mode) shows how many are due.
+  // The menu (Full mode) shows how many are due; on phones the More page does.
   await page.goto(`/admin/mode?to=pro&back=${encodeURIComponent('/admin/follow-ups')}`)
-  await expect(
-    page
-      .getByRole('navigation', { name: 'Admin' })
-      .getByRole('link', { name: /^Follow-ups \(\d+\)$/ }),
-  ).toBeVisible()
+  const narrow = page.viewportSize()!.width < 1024
+  if (narrow) await page.goto('/admin/more')
+  const menu = narrow ? page.getByRole('main') : page.getByRole('navigation', { name: 'Admin' })
+  await expect(menu.getByRole('link', { name: /^Follow-ups \(\d+\)$/ })).toBeVisible()
 
   await page.goto('/admin/customers?tag=vip')
   await expect(page.getByTestId('customers')).toContainText(phone)
@@ -4091,7 +4170,7 @@ test('reports: sales, products, customers, slow stock, stock value, CSV and the 
       headers: { authorization: `Bearer ${e2eEnv.CRON_SECRET}` },
     })
   expect((await cron()).status()).toBe(200)
-  const log = () => readFileSync('.e2e/notify.log', 'utf8')
+  const log = () => readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8')
   expect(log()).toContain(email)
   expect(log()).toContain(`— ${day}`)
   await page.getByLabel('Send me a summary every day').uncheck()
@@ -4287,7 +4366,7 @@ test('campaigns, re-order reminders and review requests; opt-out link (H6, H7, H
   const sent = rows.getByRole('row').filter({ hasText: `Soap week ${id}` })
   await expect(sent).toContainText('Sent')
   await expect(sent.getByRole('cell').nth(4)).toHaveText('1')
-  const mine = readFileSync('.e2e/notify.log', 'utf8')
+  const mine = readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8')
     .trim()
     .split('\n')
     .map((l) => JSON.parse(l) as { to: string; text: string })
@@ -4595,7 +4674,7 @@ test('back in stock: a shopper asks, the owner restocks, one SMS goes out (A14)'
   await page.request.get('/api/cron/outbox', {
     headers: { authorization: `Bearer ${e2eEnv.CRON_SECRET}` },
   })
-  const sms = readFileSync('.e2e/notify.log', 'utf8')
+  const sms = readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8')
     .trim()
     .split('\n')
     .map((l) => JSON.parse(l) as { to: string; text: string })
@@ -4670,20 +4749,22 @@ test('admin dark mode: switch, stays across pages, readable, back to light (F8)'
   a11y,
 }) => {
   await signedIn(page)
-  await page.goto('/admin/orders')
+  // Phones switch on the More page (no side menu there).
+  const start = page.viewportSize()!.width < 1024 ? '/admin/more' : '/admin/orders'
+  await page.goto(start)
   const shell = page.locator('[data-admin-theme]')
   await expect(shell).toHaveAttribute('data-admin-theme', 'light')
   await page
     .getByRole('navigation', { name: 'Light or dark' })
     .getByRole('link', { name: 'Dark' })
     .click()
-  await page.waitForURL(/\/admin\/orders$/)
+  await page.waitForURL(new RegExp(`${start}$`))
   await expect(shell).toHaveAttribute('data-admin-theme', 'dark')
   await a11y()
   await page.goto('/admin')
   await expect(shell).toHaveAttribute('data-admin-theme', 'dark')
   await a11y()
-  await page.goto('/admin/mode?theme=nope&back=/admin')
+  await page.goto(`/admin/mode?theme=nope&back=${start}`)
   await expect(shell).toHaveAttribute('data-admin-theme', 'dark')
   await page
     .getByRole('navigation', { name: 'Light or dark' })
@@ -5159,7 +5240,7 @@ test('auto-calling: a new order gets a call, the provider answers, the order mov
   const lamp = `Bulb ${uid()}`
   const phone = `016${Date.now().toString().slice(-8)}`
   const callbackOf = () => {
-    const calls = readFileSync('.e2e/notify.log', 'utf8')
+    const calls = readFileSync(storeEnv().NOTIFY_LOG_FILE, 'utf8')
       .trim()
       .split('\n')
       .map((l) => JSON.parse(l) as { channel: string; to: string; callbackUrl?: string })

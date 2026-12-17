@@ -4,6 +4,7 @@ import { currentSettings } from '@/server/request'
 import { ActionForm } from '@/ui/action-form'
 import { Button, Card, Field } from '@/ui/primitives'
 import { adminContext } from '../context'
+import { FieldHint, HintedField } from '../field-hint'
 import { bdDistricts } from '@/modules/orders'
 import { bandsToText } from '@/modules/site-settings'
 import {
@@ -27,8 +28,7 @@ export default async function StorePage() {
   const products = await catalog.listProducts(store.id)
   const taka = (m: number | null) => (m === null ? '' : m / 100)
   const num = (id: string, label: string, value: number | '') => (
-    <div className="flex flex-col gap-1.5 text-sm font-semibold">
-      <label htmlFor={id}>{label}</label>
+    <HintedField id={id} help={`store.${id}`} label={label}>
       <input
         id={id}
         name={id}
@@ -37,11 +37,10 @@ export default async function StorePage() {
         defaultValue={value}
         className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
       />
-    </div>
+    </HintedField>
   )
-  const zoneSelect = (id: string, label: string, value: string, none: string) => (
-    <div key={id} className="flex flex-col gap-1.5 text-sm font-semibold">
-      <label htmlFor={id}>{label}</label>
+  const zoneSelect = (id: string, label: string, value: string, none: string, help?: string) => (
+    <HintedField key={id} id={id} help={help} label={label}>
       <select
         id={id}
         name={id}
@@ -55,7 +54,7 @@ export default async function StorePage() {
           </option>
         ))}
       </select>
-    </div>
+    </HintedField>
   )
   return (
     <>
@@ -75,19 +74,24 @@ export default async function StorePage() {
               helpLabel={t('common.help')}
             />
           ))}
-          <label className="flex min-h-11 items-center justify-between gap-3 font-semibold">
-            {t('stock.showLeft')}
+          <div className="flex min-h-11 items-center gap-1 font-semibold">
+            <label htmlFor="showStockLeft">{t('stock.showLeft')}</label>
+            <FieldHint id="store.showStockLeft" anchor="showStockLeft" />
             <input
+              id="showStockLeft"
               type="checkbox"
               name="showStockLeft"
               defaultChecked={business.showStockLeft}
-              className="size-6 accent-[var(--color-accent)]"
+              className="ms-auto size-6 accent-[var(--color-accent)]"
             />
-          </label>
+          </div>
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-1 font-semibold">{t('store.freeShipping')}</legend>
             {num('free.min', t('store.freeMin'), taka(business.freeShipping.minSubtotal))}
-            <p className="text-sm font-semibold">{t('store.freeZones')}</p>
+            <div className="flex items-center gap-1 text-sm font-semibold">
+              {t('store.freeZones')}
+              <FieldHint id="store.free.zones" />
+            </div>
             {business.deliveryZones.map((z) => (
               <label key={z.id} className="flex min-h-11 items-center gap-3 text-sm">
                 <input
@@ -101,7 +105,10 @@ export default async function StorePage() {
               </label>
             ))}
             <div className="flex flex-col gap-1.5 text-sm font-semibold">
-              <label htmlFor="free.products">{t('store.freeProducts')}</label>
+              <div className="flex items-center gap-1">
+                <label htmlFor="free.products">{t('store.freeProducts')}</label>
+                <FieldHint id="store.free.products" anchor="free.products" />
+              </div>
               <select
                 id="free.products"
                 name="free.products"
@@ -125,9 +132,12 @@ export default async function StorePage() {
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-1 font-semibold">{t('store.addressTitle')}</legend>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="address.mode" className="text-sm font-semibold">
-                {t('store.addressMode')}
-              </label>
+              <div className="flex items-center gap-1">
+                <label htmlFor="address.mode" className="text-sm font-semibold">
+                  {t('store.addressMode')}
+                </label>
+                <FieldHint id="store.address.mode" anchor="address.mode" />
+              </div>
               <select
                 id="address.mode"
                 name="address.mode"
@@ -147,6 +157,7 @@ export default async function StorePage() {
               t('store.otherZone'),
               business.address.otherZone,
               t('store.noGuess'),
+              'store.zone.other',
             )}
             <details className="rounded-control border border-line p-3">
               <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">
@@ -186,15 +197,17 @@ export default async function StorePage() {
                 ),
               }))}
             />
-            <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold">
-              {t('store.stickyBar')}
+            <div className="flex min-h-11 items-center gap-1 text-sm font-semibold">
+              <label htmlFor="paths.sticky">{t('store.stickyBar')}</label>
+              <FieldHint id="store.paths.sticky" anchor="paths.sticky" />
               <input
+                id="paths.sticky"
                 type="checkbox"
                 name="paths.sticky"
                 defaultChecked={business.orderPaths.stickyBar}
-                className="size-6 accent-[var(--color-accent)]"
+                className="ms-auto size-6 accent-[var(--color-accent)]"
               />
-            </label>
+            </div>
           </fieldset>
           <fieldset id="thank-you" className="flex scroll-mt-20 flex-col gap-3">
             <legend className="mb-1 font-semibold">{t('store.thanksTitle')}</legend>
@@ -211,7 +224,10 @@ export default async function StorePage() {
               />
             ))}
             <div className="flex flex-col gap-1.5 text-sm font-semibold">
-              <label htmlFor="ty.message">{t('store.thanks_message')}</label>
+              <div className="flex items-center gap-1">
+                <label htmlFor="ty.message">{t('store.thanks_message')}</label>
+                <FieldHint id="store.ty.message" anchor="ty.message" />
+              </div>
               <textarea
                 id="ty.message"
                 name="ty.message"
@@ -232,26 +248,28 @@ export default async function StorePage() {
               pattern="#[0-9a-fA-F]{6}"
             />
             {(['home', 'invoice', 'whatsapp'] as const).map((k) => (
-              <label
-                key={k}
-                className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold"
-              >
-                {t(`store.thanks_${k}`)}
+              <div key={k} className="flex min-h-11 items-center gap-1 text-sm font-semibold">
+                <label htmlFor={`ty.${k}`}>{t(`store.thanks_${k}`)}</label>
+                <FieldHint id={`store.ty.${k}`} anchor={`ty.${k}`} />
                 <input
+                  id={`ty.${k}`}
                   type="checkbox"
                   name={`ty.${k}`}
                   defaultChecked={business.thankYou[k]}
-                  className="size-6 accent-[var(--color-accent)]"
+                  className="ms-auto size-6 accent-[var(--color-accent)]"
                 />
-              </label>
+              </div>
             ))}
           </fieldset>
           <fieldset id="checkout-fields" className="flex scroll-mt-20 flex-col gap-3">
             <legend className="mb-1 font-semibold">{t('store.checkoutFields')}</legend>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="checkout.email" className="text-sm font-semibold">
-                {t('store.emailField')}
-              </label>
+              <div className="flex items-center gap-1">
+                <label htmlFor="checkout.email" className="text-sm font-semibold">
+                  {t('store.emailField')}
+                </label>
+                <FieldHint id="store.checkout.email" anchor="checkout.email" />
+              </div>
               <select
                 id="checkout.email"
                 name="checkout.email"
@@ -266,32 +284,35 @@ export default async function StorePage() {
               </select>
             </div>
             {(['altPhone', 'preferredTime', 'giftWrap'] as const).map((k) => (
-              <label
-                key={k}
-                className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold"
-              >
-                {t(`store.ask${k[0]!.toUpperCase()}${k.slice(1)}`)}
+              <div key={k} className="flex min-h-11 items-center gap-1 text-sm font-semibold">
+                <label htmlFor={`checkout.${k}`}>
+                  {t(`store.ask${k[0]!.toUpperCase()}${k.slice(1)}`)}
+                </label>
+                <FieldHint id={`store.checkout.${k}`} anchor={`checkout.${k}`} />
                 <input
+                  id={`checkout.${k}`}
                   type="checkbox"
                   name={`checkout.${k}`}
                   defaultChecked={business.checkout[k]}
-                  className="size-6 accent-[var(--color-accent)]"
+                  className="ms-auto size-6 accent-[var(--color-accent)]"
                 />
-              </label>
+              </div>
             ))}
           </fieldset>
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-1 font-semibold">{t('trust.title')}</legend>
             <p className="text-sm text-muted">{t('trust.hint')}</p>
-            <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold">
-              {t('trust.footer')}
+            <div className="flex min-h-11 items-center gap-1 text-sm font-semibold">
+              <label htmlFor="trust.footer">{t('trust.footer')}</label>
+              <FieldHint id="store.trust.footer" anchor="trust.footer" />
               <input
+                id="trust.footer"
                 type="checkbox"
                 name="trust.footer"
                 defaultChecked={business.trust.footer}
-                className="size-6 accent-[var(--color-accent)]"
+                className="ms-auto size-6 accent-[var(--color-accent)]"
               />
-            </label>
+            </div>
             {(['tradeLicence', 'tin', 'bin', 'dbid', 'warranty'] as const).map((k) => (
               <Field
                 key={k}
@@ -306,9 +327,12 @@ export default async function StorePage() {
             ))}
           </fieldset>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="budgetBands" className="font-semibold">
-              {t('home.budget')}
-            </label>
+            <div className="flex items-center gap-1">
+              <label htmlFor="budgetBands" className="font-semibold">
+                {t('home.budget')}
+              </label>
+              <FieldHint id="store.budgetBands" anchor="budgetBands" />
+            </div>
             <p id="budgetBands-hint" className="text-sm text-muted">
               {t('store.budgetHint')}
             </p>
@@ -346,7 +370,10 @@ export default async function StorePage() {
         </ul>
         <ActionForm action={addCertificate} className="flex flex-wrap items-end gap-2">
           <div className="flex flex-col gap-1.5 text-sm font-semibold">
-            <label htmlFor="cert-file">{t('trust.certificateFile')}</label>
+            <div className="flex items-center gap-1">
+              <label htmlFor="cert-file">{t('trust.certificateFile')}</label>
+              <FieldHint id="trust.certificateFile" anchor="cert-file" />
+            </div>
             <input
               id="cert-file"
               name="file"
@@ -356,7 +383,10 @@ export default async function StorePage() {
             />
           </div>
           <div className="flex flex-1 flex-col gap-1.5 text-sm font-semibold">
-            <label htmlFor="cert-caption">{t('trust.certificateCaption')}</label>
+            <div className="flex items-center gap-1">
+              <label htmlFor="cert-caption">{t('trust.certificateCaption')}</label>
+              <FieldHint id="trust.certificateCaption" anchor="cert-caption" />
+            </div>
             <input
               id="cert-caption"
               name="caption"

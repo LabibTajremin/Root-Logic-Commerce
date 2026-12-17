@@ -6,6 +6,7 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { addCombo, removeCombo, toggleCombo } from '../deals-actions'
 import { Locked } from '../locked'
+import { HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Combos' }
@@ -32,25 +33,37 @@ export default async function CombosAdmin() {
       <Card className="flex flex-col gap-3">
         <h2 className="font-semibold">{t('combos.new')}</h2>
         <ActionForm action={addCombo} className="flex flex-col gap-3" saved={t('common.saved')}>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="flex flex-col gap-1.5 text-sm font-semibold">
-              {t('combos.name')}
-              <input name="name" required className={field} />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-semibold">
-              {t('combos.slug')}
-              <input name="slug" required className={field} />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-semibold">
-              {t('combos.price')}
-              <input name="price" type="number" min="1" required className={field} />
-            </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <HintedField id="combo-name" help="combos.name" label={t('combos.name')}>
+              <input id="combo-name" name="name" required className={field} />
+            </HintedField>
+            <HintedField id="combo-slug" help="combos.slug" label={t('combos.slug')}>
+              <input id="combo-slug" name="slug" required className={field} />
+            </HintedField>
+            <HintedField id="combo-price" help="combos.price" label={t('combos.price')}>
+              <input
+                id="combo-price"
+                name="price"
+                type="number"
+                min="1"
+                required
+                className={field}
+              />
+            </HintedField>
           </div>
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="grid grid-cols-[1fr_6rem] gap-3">
-              <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                {t('combos.item', { n: i + 1 })}
-                <select name={`product${i}`} className={field} required={i < 2}>
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
+              <HintedField
+                id={`combo-product${i}`}
+                help={i === 0 ? 'combos.item' : undefined}
+                label={t('combos.item', { n: i + 1 })}
+              >
+                <select
+                  id={`combo-product${i}`}
+                  name={`product${i}`}
+                  className={field}
+                  required={i < 2}
+                >
                   <option value="">—</option>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -58,10 +71,14 @@ export default async function CombosAdmin() {
                     </option>
                   ))}
                 </select>
-              </label>
-              <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                {t('combos.qty', { n: i + 1 })}
+              </HintedField>
+              <HintedField
+                id={`combo-qty${i}`}
+                help={i === 0 ? 'combos.qty' : undefined}
+                label={t('combos.qty', { n: i + 1 })}
+              >
                 <input
+                  id={`combo-qty${i}`}
                   name={`qty${i}`}
                   type="number"
                   min="1"
@@ -69,7 +86,7 @@ export default async function CombosAdmin() {
                   defaultValue="1"
                   className={field}
                 />
-              </label>
+              </HintedField>
             </div>
           ))}
           <button className="min-h-11 w-fit rounded-control bg-button px-4 font-semibold text-button-text">
@@ -91,7 +108,7 @@ export default async function CombosAdmin() {
             return (
               <li key={c.id} data-testid={`combo-row-${c.slug}`}>
                 <Card className="flex flex-wrap items-center gap-3">
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1 break-words">
                     <p className="font-semibold">
                       {c.name} · {money(c.price)} ·{' '}
                       {t('combos.less', { pct: comboPercent(full, c.price) })}

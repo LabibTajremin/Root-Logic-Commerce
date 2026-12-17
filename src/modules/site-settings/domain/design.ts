@@ -16,6 +16,13 @@ export const fontIds = [
   'noto-sans-bengali',
   'anek-bangla',
   'tiro-bangla',
+  'jost',
+  'archivo',
+  'sora',
+  'nunito',
+  'lora',
+  'space-grotesk',
+  'bebas-neue',
 ] as const
 export const footerStyles = ['classic', 'centered', 'minimal'] as const
 export const cardShapes = ['theme', '1:1', '4:5', '3:4'] as const
@@ -192,6 +199,13 @@ export const mergeDesign = (...layers: unknown[]): unknown =>
     for (const [k, v] of Object.entries(l)) out[k] = mergeDesign(acc[k], v)
     return out
   }, undefined)
+
+/** The design as it looks under another theme: its defaults win, the text colour goes back to auto. */
+export const switchTheme = (d: Design, themeId: string, defaults: DeepPartial<Design>): Design => {
+  const next = mergeDesign(d, defaults, { themeId }) as Design
+  // A custom text color rarely suits another theme's background.
+  return { ...next, colors: { ...next.colors, text: undefined } }
+}
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const hex = (c: number[]) =>

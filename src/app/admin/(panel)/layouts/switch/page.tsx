@@ -30,7 +30,7 @@ export default async function SwitchPage({
       <p className="text-sm text-muted" data-testid="switch-counts">
         {t('switch.counts', { mine: counts.mine, demo: demoPacks[preset].length })}
       </p>
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {choices.map((c) => (
           <li key={c}>
             <Card className="h-full">

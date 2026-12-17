@@ -4,6 +4,7 @@ import { currentSettings } from '@/server/request'
 import { ActionForm } from '@/ui/action-form'
 import { Card, LockBadge } from '@/ui/primitives'
 import { adminContext } from '../context'
+import { FieldHint, HintedField } from '../field-hint'
 import { saveBusiness } from '../settings-actions'
 import { addBlock, removeBlock } from './actions'
 import { PageTitle } from '../page-title'
@@ -30,10 +31,9 @@ export default async function FraudPage() {
         <ActionForm action={saveBusiness} className="flex flex-col gap-3" saved={t('common.saved')}>
           <h2 className="font-semibold">{t('fraud.rules')}</h2>
           <input type="hidden" name="version" value={version} />
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {(['perWindow', 'windowHours', 'duplicateHours'] as const).map((k) => (
-              <div key={k} className="flex flex-col gap-1.5 text-sm font-semibold">
-                <label htmlFor={`fraud.${k}`}>{t(`fraud.${k}`)}</label>
+              <HintedField key={k} id={`fraud.${k}`} help={`fraud.${k}`} label={t(`fraud.${k}`)}>
                 <input
                   id={`fraud.${k}`}
                   name={`fraud.${k}`}
@@ -42,25 +42,31 @@ export default async function FraudPage() {
                   defaultValue={rules[k]}
                   className={field}
                 />
-              </div>
+              </HintedField>
             ))}
           </div>
-          <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+          <div className="flex min-h-11 items-center gap-3 text-sm font-semibold">
             <input
+              id="fraud.blockDuplicates"
               type="checkbox"
               name="fraud.blockDuplicates"
               defaultChecked={rules.blockDuplicates}
               className="size-5"
             />
-            {t('fraud.blockDuplicates')}
-          </label>
+            <label htmlFor="fraud.blockDuplicates">{t('fraud.blockDuplicates')}</label>
+            <FieldHint id="fraud.blockDuplicates" />
+          </div>
           {/* D2: the courier score rule — a premium module. */}
           {scoring ? (
-            <fieldset className="grid gap-3 sm:grid-cols-3">
+            <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <legend className="mb-1 text-sm font-semibold">{t('fraud.score')}</legend>
               {(['minPct', 'minOrders'] as const).map((k) => (
-                <div key={k} className="flex flex-col gap-1.5 text-sm font-semibold">
-                  <label htmlFor={`fraud.score.${k}`}>{t(`fraud.score_${k}`)}</label>
+                <HintedField
+                  key={k}
+                  id={`fraud.score.${k}`}
+                  help={`fraud.score.${k}`}
+                  label={t(`fraud.score_${k}`)}
+                >
                   <input
                     id={`fraud.score.${k}`}
                     name={`fraud.score.${k}`}
@@ -70,10 +76,13 @@ export default async function FraudPage() {
                     defaultValue={rules.score[k]}
                     className={field}
                   />
-                </div>
+                </HintedField>
               ))}
-              <div className="flex flex-col gap-1.5 text-sm font-semibold">
-                <label htmlFor="fraud.score.action">{t('fraud.score_action')}</label>
+              <HintedField
+                id="fraud.score.action"
+                help="fraud.score.action"
+                label={t('fraud.score_action')}
+              >
                 <select
                   id="fraud.score.action"
                   name="fraud.score.action"
@@ -86,7 +95,7 @@ export default async function FraudPage() {
                     </option>
                   ))}
                 </select>
-              </div>
+              </HintedField>
             </fieldset>
           ) : (
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
@@ -101,8 +110,7 @@ export default async function FraudPage() {
       <Card className="flex flex-col gap-3">
         <h2 className="font-semibold">{t('fraud.blocklist')}</h2>
         <ActionForm action={addBlock} className="flex flex-wrap items-end gap-2">
-          <div className="flex flex-col gap-1.5 text-sm font-semibold">
-            <label htmlFor="block-kind">{t('fraud.kind')}</label>
+          <HintedField id="block-kind" help="fraud.kind" label={t('fraud.kind')}>
             <select id="block-kind" name="kind" className={field}>
               {blockKinds.map((k) => (
                 <option key={k} value={k}>
@@ -110,15 +118,23 @@ export default async function FraudPage() {
                 </option>
               ))}
             </select>
-          </div>
-          <div className="flex flex-1 flex-col gap-1.5 text-sm font-semibold">
-            <label htmlFor="block-value">{t('fraud.value')}</label>
+          </HintedField>
+          <HintedField
+            id="block-value"
+            help="fraud.value"
+            label={t('fraud.value')}
+            className="flex flex-1 flex-col gap-1.5 text-sm font-semibold"
+          >
             <input id="block-value" name="value" required className={field} />
-          </div>
-          <div className="flex flex-1 flex-col gap-1.5 text-sm font-semibold">
-            <label htmlFor="block-note">{t('fraud.note')}</label>
+          </HintedField>
+          <HintedField
+            id="block-note"
+            help="fraud.note"
+            label={t('fraud.note')}
+            className="flex flex-1 flex-col gap-1.5 text-sm font-semibold"
+          >
             <input id="block-note" name="note" className={field} />
-          </div>
+          </HintedField>
           <button className="min-h-11 rounded-control border border-line px-4 text-sm font-semibold">
             {t('fraud.block')}
           </button>

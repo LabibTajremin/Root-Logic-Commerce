@@ -15,7 +15,7 @@ export default async function CourierPayoutsPage() {
   const { rows, collected, charges, due } = await courier.unsettled(store.id)
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-3" data-testid="payout-totals">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="payout-totals">
         {(
           [
             ['courier.collected', collected],

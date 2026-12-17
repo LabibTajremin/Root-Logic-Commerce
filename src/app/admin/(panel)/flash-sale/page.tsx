@@ -5,6 +5,7 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { endFlashSale, saveFlashSale } from '../deals-actions'
 import { Locked } from '../locked'
+import { FieldHint, HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Flash sale' }
@@ -24,25 +25,65 @@ export default async function FlashSaleAdmin() {
     return <Locked title={t('flash.title')} text={t('flash.locked')} t={t} />
   const sale = business.flashSale
   const products = await catalog.listProducts(store.id, { status: 'active' })
-  const input = (name: string, label: string, value: string, type = 'text', required = false) => (
-    <label className="flex flex-col gap-1.5 text-sm font-semibold">
-      {label}
-      <input name={name} type={type} defaultValue={value} required={required} className={field} />
-    </label>
+  const input = (
+    name: string,
+    label: string,
+    value: string,
+    type: string,
+    help: string | undefined,
+    required = false,
+  ) => (
+    <HintedField id={`flash-${name}`} help={help} label={label}>
+      <input
+        id={`flash-${name}`}
+        name={name}
+        type={type}
+        defaultValue={value}
+        required={required}
+        className={field}
+      />
+    </HintedField>
   )
   return (
     <>
       <PageTitle id="flash" />
       <ActionForm action={saveFlashSale} className="flex flex-col gap-4" saved={t('common.saved')}>
-        <Card className="grid gap-3 sm:grid-cols-2">
-          {input('name', t('flash.name'), sale?.name ?? '', 'text', true)}
-          {input('cap', t('flash.capLabel'), sale?.cap ? String(sale.cap) : '', 'number')}
-          {input('startsAt', t('flash.starts'), dhaka(sale?.startsAt), 'datetime-local', true)}
-          {input('endsAt', t('flash.ends'), dhaka(sale?.endsAt), 'datetime-local', true)}
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="on" defaultChecked={sale?.on ?? true} className="size-5" />
-            {t('flash.running')}
-          </label>
+        <Card className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {input('name', t('flash.name'), sale?.name ?? '', 'text', 'flash.name', true)}
+          {input(
+            'cap',
+            t('flash.capLabel'),
+            sale?.cap ? String(sale.cap) : '',
+            'number',
+            'flash.cap',
+          )}
+          {input(
+            'startsAt',
+            t('flash.starts'),
+            dhaka(sale?.startsAt),
+            'datetime-local',
+            'flash.startsAt',
+            true,
+          )}
+          {input(
+            'endsAt',
+            t('flash.ends'),
+            dhaka(sale?.endsAt),
+            'datetime-local',
+            'flash.endsAt',
+            true,
+          )}
+          <div className="flex items-center gap-2 text-sm">
+            <input
+              id="flash-on"
+              type="checkbox"
+              name="on"
+              defaultChecked={sale?.on ?? true}
+              className="size-5"
+            />
+            <label htmlFor="flash-on">{t('flash.running')}</label>
+            <FieldHint id="flash.on" />
+          </div>
         </Card>
         <Card className="flex flex-col gap-3">
           <h2 className="font-semibold">{t('flash.products')}</h2>
@@ -50,10 +91,14 @@ export default async function FlashSaleAdmin() {
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
             const item = sale?.items[i]
             return (
-              <div key={i} className="grid gap-3 sm:grid-cols-[1fr_8rem_6rem]">
-                <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                  {t('flash.product', { n: i + 1 })}
+              <div key={i} className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_8rem_6rem]">
+                <HintedField
+                  id={`flash-product${i}`}
+                  help={i === 0 ? 'flash.product' : undefined}
+                  label={t('flash.product', { n: i + 1 })}
+                >
                   <select
+                    id={`flash-product${i}`}
                     name={`product${i}`}
                     defaultValue={item?.productId ?? ''}
                     className={field}
@@ -65,18 +110,20 @@ export default async function FlashSaleAdmin() {
                       </option>
                     ))}
                   </select>
-                </label>
+                </HintedField>
                 {input(
                   `price${i}`,
                   t('flash.price', { n: i + 1 }),
                   item?.price ? String(item.price / 100) : '',
                   'number',
+                  i === 0 ? 'flash.price' : undefined,
                 )}
                 {input(
                   `percent${i}`,
                   t('flash.percent', { n: i + 1 }),
                   item?.percent ? String(item.percent) : '',
                   'number',
+                  i === 0 ? 'flash.percent' : undefined,
                 )}
               </div>
             )

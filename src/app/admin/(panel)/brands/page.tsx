@@ -33,7 +33,7 @@ export default async function BrandsPage({
   return (
     <>
       <PageTitle id="brands" />
-      <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_380px]">
         <Card className="flex flex-col gap-1">
           <ul className="peer flex flex-col divide-y divide-line">
             {all.map((b) => (

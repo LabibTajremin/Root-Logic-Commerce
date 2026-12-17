@@ -5,6 +5,7 @@ import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { addSupplier, cancelPurchase, orderPurchase, paySupplier, receivePurchase } from './actions'
 import { LINES } from './lines'
+import { HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Purchases' }
@@ -38,18 +39,30 @@ export default async function PurchasesPage() {
           saved={t('common.saved')}
           className="flex flex-wrap items-end gap-3"
         >
-          <label className={label}>
-            {t('purchases.supplierName')}
-            <input name="name" required maxLength={120} className={field} />
-          </label>
-          <label className={label}>
-            {t('purchases.phone')}
-            <input name="phone" maxLength={20} className={field} />
-          </label>
-          <label className={label}>
-            {t('purchases.note')}
-            <input name="note" maxLength={200} className={field} />
-          </label>
+          <HintedField
+            id="purchases-name"
+            help="purchases.name"
+            label={t('purchases.supplierName')}
+            className={label}
+          >
+            <input id="purchases-name" name="name" required maxLength={120} className={field} />
+          </HintedField>
+          <HintedField
+            id="purchases-phone"
+            help="purchases.phone"
+            label={t('purchases.phone')}
+            className={label}
+          >
+            <input id="purchases-phone" name="phone" maxLength={20} className={field} />
+          </HintedField>
+          <HintedField
+            id="purchases-note"
+            help="purchases.note"
+            label={t('purchases.note')}
+            className={label}
+          >
+            <input id="purchases-note" name="note" maxLength={200} className={field} />
+          </HintedField>
           <button className={button}>{t('purchases.addSupplier')}</button>
         </ActionForm>
         <ul className="peer flex flex-col gap-3" data-testid="suppliers">
@@ -67,9 +80,14 @@ export default async function PurchasesPage() {
                 className="flex flex-wrap items-end gap-2"
               >
                 <input type="hidden" name="supplierId" value={s.id} />
-                <label className={label}>
-                  {t('purchases.amount')}
+                <HintedField
+                  id={`pay-amount-${s.id}`}
+                  help="purchases.amount"
+                  label={t('purchases.amount')}
+                  className={label}
+                >
                   <input
+                    id={`pay-amount-${s.id}`}
                     type="number"
                     name="amount"
                     min={1}
@@ -78,10 +96,15 @@ export default async function PurchasesPage() {
                     aria-label={`${t('purchases.amount')}: ${s.name}`}
                     className={field}
                   />
-                </label>
-                <label className={label}>
-                  {t('purchases.paidOn')}
+                </HintedField>
+                <HintedField
+                  id={`pay-paidOn-${s.id}`}
+                  help="purchases.paidOn"
+                  label={t('purchases.paidOn')}
+                  className={label}
+                >
                   <input
+                    id={`pay-paidOn-${s.id}`}
                     type="date"
                     name="paidOn"
                     required
@@ -89,7 +112,7 @@ export default async function PurchasesPage() {
                     aria-label={`${t('purchases.paidOn')}: ${s.name}`}
                     className={field}
                   />
-                </label>
+                </HintedField>
                 <input type="hidden" name="note" value="" />
                 <button className={small}>{t('purchases.pay')}</button>
               </ActionForm>
@@ -106,18 +129,22 @@ export default async function PurchasesPage() {
             className="flex flex-col gap-3"
           >
             <h2 className="font-heading text-xl">{t('purchases.new')}</h2>
-            <label className={label}>
-              {t('purchases.supplier')}
-              <select name="supplierId" className={field}>
+            <HintedField
+              id="purchases-supplierId"
+              help="purchases.supplierId"
+              label={t('purchases.supplier')}
+              className={label}
+            >
+              <select id="purchases-supplierId" name="supplierId" className={field}>
                 {suppliers.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
                 ))}
               </select>
-            </label>
+            </HintedField>
             {Array.from({ length: LINES }, (_, i) => (
-              <div key={i} className="grid gap-2 sm:grid-cols-[1fr_120px_140px]">
+              <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_120px_140px]">
                 <select
                   name={`product.${i}`}
                   aria-label={`${t('purchases.product')} ${i + 1}`}
@@ -147,10 +174,14 @@ export default async function PurchasesPage() {
                 />
               </div>
             ))}
-            <label className={label}>
-              {t('purchases.note')}
-              <input name="note" maxLength={200} className={field} />
-            </label>
+            <HintedField
+              id="purchase-note"
+              help="purchases.orderNote"
+              label={t('purchases.note')}
+              className={label}
+            >
+              <input id="purchase-note" name="note" maxLength={200} className={field} />
+            </HintedField>
             <button className={button}>{t('purchases.order')}</button>
           </ActionForm>
         </Card>

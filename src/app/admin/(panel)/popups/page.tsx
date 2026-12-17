@@ -6,6 +6,7 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { addPopup, removePopup, togglePopup } from './actions'
+import { HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Popups' }
@@ -25,22 +26,20 @@ export default async function PopupsAdmin() {
     (p) => p.options.length === 0,
   )
   const select = (name: string, label: string, options: readonly string[], key: string) => (
-    <label className="flex flex-col gap-1.5 text-sm font-semibold">
-      {label}
-      <select name={name} className={field}>
+    <HintedField id={`popup-${name}`} help={`popups.${name}`} label={label}>
+      <select id={`popup-${name}`} name={name} className={field}>
         {options.map((o) => (
           <option key={o} value={o}>
             {t(`${key}.${o}`)}
           </option>
         ))}
       </select>
-    </label>
+    </HintedField>
   )
   const input = (name: string, label: string, value = '', type = 'text') => (
-    <label className="flex flex-col gap-1.5 text-sm font-semibold">
-      {label}
-      <input name={name} type={type} defaultValue={value} className={field} />
-    </label>
+    <HintedField id={`popup-${name}`} help={`popups.${name}`} label={label}>
+      <input id={`popup-${name}`} name={name} type={type} defaultValue={value} className={field} />
+    </HintedField>
   )
   return (
     <>
@@ -49,15 +48,14 @@ export default async function PopupsAdmin() {
         <h2 className="font-semibold">{t('popups.new')}</h2>
         <ActionForm
           action={addPopup}
-          className="grid gap-3 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
           saved={t('common.saved')}
         >
           {select('kind', t('popups.kindLabel'), popupKinds, 'popups.kind')}
           {input('title', t('popups.titleLabel'))}
           {input('text', t('popups.text'))}
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {t('popups.product')}
-            <select name="productId" className={field}>
+          <HintedField id="popup-productId" help="popups.productId" label={t('popups.product')}>
+            <select id="popup-productId" name="productId" className={field}>
               <option value="">—</option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -65,7 +63,7 @@ export default async function PopupsAdmin() {
                 </option>
               ))}
             </select>
-          </label>
+          </HintedField>
           {input('cta', t('popups.cta'))}
           {input('href', t('popups.href'))}
           {select(

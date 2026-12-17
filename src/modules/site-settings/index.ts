@@ -30,6 +30,7 @@ export {
   cardShapes,
   footerStyles,
   mergeDesign,
+  switchTheme,
   socialKinds,
   toCssVars,
   type DeepPartial,

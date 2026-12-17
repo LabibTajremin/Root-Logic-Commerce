@@ -5,6 +5,7 @@ import { origin } from '@/app/(storefront)/origin'
 import { adminContext } from '../context'
 import { Locked } from '../locked'
 import { addAffiliate, payAffiliate } from './actions'
+import { HintedField } from '../field-hint'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Affiliates' }
@@ -31,17 +32,30 @@ export default async function AffiliatesPage() {
           saved={t('common.saved')}
           className="flex flex-wrap items-end gap-3"
         >
-          <label className={label}>
-            {t('aff.name')}
-            <input name="name" required maxLength={120} className={field} />
-          </label>
-          <label className={label}>
-            {t('aff.phone')}
-            <input name="phone" maxLength={20} className={field} />
-          </label>
-          <label className={label}>
-            {t('aff.pct')}
+          <HintedField
+            id="affiliates-name"
+            help="affiliates.name"
+            label={t('aff.name')}
+            className={label}
+          >
+            <input id="affiliates-name" name="name" required maxLength={120} className={field} />
+          </HintedField>
+          <HintedField
+            id="affiliates-phone"
+            help="affiliates.phone"
+            label={t('aff.phone')}
+            className={label}
+          >
+            <input id="affiliates-phone" name="phone" maxLength={20} className={field} />
+          </HintedField>
+          <HintedField
+            id="affiliates-commissionPct"
+            help="affiliates.commissionPct"
+            label={t('aff.pct')}
+            className={label}
+          >
             <input
+              id="affiliates-commissionPct"
               type="number"
               name="commissionPct"
               min={0}
@@ -50,7 +64,7 @@ export default async function AffiliatesPage() {
               required
               className={field}
             />
-          </label>
+          </HintedField>
           <button className="min-h-11 rounded-control bg-button px-4 font-semibold text-button-text">
             {t('aff.add')}
           </button>

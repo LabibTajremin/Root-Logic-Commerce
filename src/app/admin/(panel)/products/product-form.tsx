@@ -48,7 +48,7 @@ export const ProductForm = ({
   const tabs = product && contentToText(product.content)
   const aiLabels = { working: t('ai.write.working'), undo: t('ai.write.undo') }
   return (
-    <ActionForm action={saveProduct} className="grid gap-5 lg:grid-cols-[1fr_360px]">
+    <ActionForm action={saveProduct} className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_360px]">
       {product && <input type="hidden" name="id" value={product.id} />}
       <div className="flex flex-col gap-5">
         <Card className="flex flex-col gap-4">

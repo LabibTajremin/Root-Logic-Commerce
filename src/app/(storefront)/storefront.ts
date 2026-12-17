@@ -5,28 +5,41 @@ import { cardBadges, stockLeft, type Product } from '@/modules/catalog'
 import { flashLive, flashPrice } from '@/modules/deals'
 import { formatMoney } from '@/modules/shared'
 import { runtime } from '@/server/runtime'
-import { PREVIEW_COOKIE, readPreview } from '@/server/preview'
+import { PREVIEW_COOKIE, readPreview, THEME_PREVIEW_COOKIE } from '@/server/preview'
 import { currentLocale, currentSettings, currentStore } from '@/server/request'
 import { layoutOf, presetLayout, previewPreset } from '@/sections/registry'
 import type { MediaRow } from '@/modules/media'
 import type { FeatureId } from '@/modules/plans'
-import { brandImages } from '@/modules/site-settings'
-import { loadTheme, type ImageView, type ProductView } from '@/themes'
+import { brandImages, switchTheme } from '@/modules/site-settings'
+import { knownTheme, loadTheme, type ImageView, type ProductView } from '@/themes'
 
 /** Everything a storefront page needs for the store resolved from the Host header. */
 export const storefront = cache(async () => {
-  const [store, locale, { design, business, layout }, { container, config }, jar] =
-    await Promise.all([currentStore(), currentLocale(), currentSettings(), runtime(), cookies()])
+  const [store, locale, settings, { container, config }, jar] = await Promise.all([
+    currentStore(),
+    currentLocale(),
+    currentSettings(),
+    runtime(),
+    cookies(),
+  ])
+  const { business, layout } = settings
   // Owner-only layout preview: a cookie signed for this store, set from the layout gallery.
   const preview = previewPreset(
     readPreview(config.authSecret, store.id, jar.get(PREVIEW_COOKIE)?.value),
   )
+  // Owner-only theme preview (Admin → Design): the published design shown through another theme.
+  const themePreview = knownTheme(
+    readPreview(config.authSecret, store.id, jar.get(THEME_PREVIEW_COOKIE)?.value),
+  )
   const [theme, categories, unbranded, features] = await Promise.all([
-    loadTheme(design.themeId),
+    loadTheme(themePreview ?? settings.design.themeId),
     container.catalog.listCategories(store.id),
     container.plans.has(store.id, 'removeBranding'),
     container.features.list(store.id),
   ])
+  const design = themePreview
+    ? switchTheme(settings.design, theme.id, theme.defaults)
+    : settings.design
   const active = new Set(features.filter((f) => f.active).map((f) => f.id))
   const t = (k: string, v?: Record<string, string | number>) =>
     translate(locale, k, v, business.texts[locale])
@@ -95,6 +108,7 @@ export const storefront = cache(async () => {
     on: (id: FeatureId) => active.has(id),
     layout: preview ? presetLayout(preview) : layoutOf(layout),
     preview,
+    themePreview: themePreview && theme.name,
     theme,
     t,
     money,
