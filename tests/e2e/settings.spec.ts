@@ -2102,16 +2102,19 @@ test('theme samples: one click adds a theme’s products, categories and photos;
   await signedIn(page)
   await page.goto('/admin/design')
   const card = page.getByRole('heading', { name: 'Sample products for a theme' }).locator('..')
+  // Earlier tests may leave a niche demo pack in this store; the theme adds four more.
+  const [shown] = await page.getByTestId('demo-count').allTextContents()
+  const count = `${parseInt(shown ?? '0') + 4} sample products in the shop`
   await expect(card.getByLabel('Sample set').locator('option')).toHaveCount(12)
   await card.getByLabel('Sample set').selectOption({ label: 'Stride' })
   await card.getByRole('button', { name: 'Add sample products' }).click()
   await expect(card.getByText('Sample products added.')).toBeVisible()
-  await expect(page.getByTestId('demo-count')).toHaveText('4 sample products in the shop')
+  await expect(page.getByTestId('demo-count')).toHaveText(count)
   await a11y()
   // A second click adds nothing: the samples are already there.
   await card.getByRole('button', { name: 'Add sample products' }).click()
   await expect(card.getByText('Sample products added.')).toBeVisible()
-  await expect(page.getByTestId('demo-count')).toHaveText('4 sample products in the shop')
+  await expect(page.getByTestId('demo-count')).toHaveText(count)
 
   await page.goto('/c/formal')
   const loafer = page.locator('.rlc-card').filter({ hasText: 'Brown Penny Loafer' })
