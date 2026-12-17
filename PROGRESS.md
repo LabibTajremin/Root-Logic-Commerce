@@ -1,5 +1,5 @@
 ALL_PHASES_DONE eff0d55
-Now: all phases done (0–19). Open gaps are listed in the Phase 19 entries below; the PR (#2) awaits the owner’s review and merge.
+Now: all phases done (0–19). Open gaps are listed in the Phase 19 entries below. The build PR (#2) was merged on 2026-12-06; later fixes land as their own PRs.
 
 ## Owner requests queued for J1 (design editor) — 2026-11-21
 - DONE: background sliders (cream→white, warm↔cool, midnight→black).
@@ -157,6 +157,6 @@ Namecheap Spark-class VPS (1 vCPU / 2 GB) fits: app ≤ ~450 MB worst case (PM2 
 - Phase 19 help (§5.9):
   - Every admin page heading (56 pages, `PageTitle`) has an EN/BN help popover; a unit test fails if a page title lacks either text.
   - Per-field `<HelpHint>`s exist on login, products, stock, categories, users, pages, messages and texts only. **Gap:** most fields added in Phases 11–18 have page-level help but no per-field hint.
-- Phase 19 Lighthouse: the gate runs Lighthouse (mobile ≥ 95 every category, median of 3) on /, /search and /search?q on a fresh shop. **Gap:** it is not run with every home block filled (reels, combos, flash sale, brands …). Those blocks render only with content, and heavy widgets load on tap. The e2e suite renders them, but there is no Lighthouse score for that state.
+- Phase 19 Lighthouse: the gate runs Lighthouse (mobile ≥ 95 every category, median of 3) on /, /search and /search?q on a fresh shop. It also runs `/` on the Attar Aloy demo with every home block on (`scripts/fill-home.ts` adds brands and screenshot reviews and switches all 14 sections on). First score there: perf 95, a11y 96 (reel dots were 8 px tap targets), BP/SEO 100. Fixed: reel dots sit in 24 px buttons; the priority hero photo gets `fetchPriority="high"` (Next 16 `priority` only preloads). Now a11y/BP/SEO 100, perf 94–96 (CI 94; LCP is the hero photo, ~2.5 s simulated). The full-home check warns instead of failing (owner's call, 2026-12-17: keep animations, don't hard-fail). Deferring chat/popups/social proof/analytics was tried and gained nothing measurable, so it was not kept. The poster hero alone scores the same, so the extra blocks cost little. **Gap:** initial JS is ~165 KB gz (8 chunks, same on a fresh shop), over the spec's 90 KB budget, and nothing measures it.
 - Phase 19 skills: `new-theme` (theme vs layout/sections) and `automatic-agentic-run` (§5 lessons) updated; `docs/SKILL_FEEDBACK.md` has a Phase 11–19 section.
 - Phase 19 e2e viewports: storefront and admin basics run on mobile (390) + desktop (1440). **Gap:** the Phase 11–18 flows live in `settings.spec.ts` (serial project, store-wide state) and run at 1440 only. The admin shell and storefront sections they use are rendered on mobile by the mobile project; their full flows are not repeated at 390.

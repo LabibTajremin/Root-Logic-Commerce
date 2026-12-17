@@ -11,3 +11,4 @@ docs
 src/infrastructure/db/migrations
 src/themes/registry.gen.ts
 .lh/
+.lh-full/
