@@ -15,7 +15,7 @@ export default async function HelpPage() {
   const { t, guides, actor, store } = await adminContext('orders.manage')
   const videos = await guides.list()
   // J7: Root Logic Lab sets the video guides; everyone watches them.
-  const lab = isAllowed(actor!, 'plans.manage', store.id)
+  const lab = isAllowed(actor, 'plans.manage', store.id)
   const sections: {
     topic: string
     title: string

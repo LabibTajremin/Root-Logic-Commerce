@@ -15,7 +15,11 @@ const category = async (slug: string) =>
 
 export const generateMetadata = async ({ params }: Props): Promise<Metadata> => {
   const c = await category((await params).slug)
-  return { title: c.seoTitle ?? c.name, description: c.seoDescription }
+  return {
+    title: c.seoTitle ?? c.name,
+    description: c.seoDescription,
+    alternates: { canonical: `/c/${c.slug}` },
+  }
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {

@@ -129,6 +129,8 @@ describe('placing orders', () => {
     const b = await orders.placeOrder(store, checkout(p.id, 1, '01812345678'), zones)
     const c = await orders.placeOrder(other, checkout((await product(other)).id), zones)
     expect([a.orderNo, b.orderNo, c.orderNo]).toEqual([1001, 1002, 1001])
+    expect(await orders.placed(store, 1002)).toBe(true)
+    expect(await orders.placed(store, 1003)).toBe(false)
     const o = (await orders.getOrder(store, a.id))!
     expect(o).toMatchObject({
       status: 'PENDING',

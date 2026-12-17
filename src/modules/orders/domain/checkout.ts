@@ -12,6 +12,8 @@ const bdPhone = z
 
 export const preferredTimes = ['any', 'morning', 'afternoon', 'evening'] as const
 
+const MAX_QTY = 99
+
 export const checkoutInput = z.object({
   name: z.string().trim().min(2).max(100),
   phone: bdPhone,
@@ -54,7 +56,7 @@ export const checkoutInput = z.object({
       z.object({
         productId: z.uuid(),
         variantId: z.uuid().nullable().default(null),
-        quantity: z.number().int().min(1).max(99),
+        quantity: z.number().int().min(1).max(MAX_QTY),
       }),
     )
     .min(1)
@@ -100,7 +102,7 @@ export const mergeItems = (items: Item[]) => {
   const m = new Map<string, Item>()
   for (const i of items) {
     const key = `${i.productId}:${i.variantId}`
-    m.set(key, { ...i, quantity: (m.get(key)?.quantity ?? 0) + i.quantity })
+    m.set(key, { ...i, quantity: Math.min(MAX_QTY, (m.get(key)?.quantity ?? 0) + i.quantity) })
   }
   return [...m.values()]
 }

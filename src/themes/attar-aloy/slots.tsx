@@ -4,8 +4,6 @@ import { CardRating, ProductBadges, StockLeft } from '@/ui/product-badges'
 import { ProductImage } from '@/ui/product-image'
 import type { Slots } from '../_contract'
 
-const initial = (name: string) => name.trim().charAt(0).toUpperCase()
-
 // Airy, light and floral: centred thin-serif type, pill shapes and soft rose/plum tints.
 export const Header: Slots['Header'] = ({ store, categories, actions }) => (
   <header className="rlc-header sticky top-0 z-20 bg-header text-header-text">
@@ -74,7 +72,12 @@ export const ProductCard: Slots['ProductCard'] = ({ product, action, labels }) =
         {product.image ? (
           <ProductImage image={product.image} sizes="(min-width: 768px) 25vw, 50vw" />
         ) : (
-          initial(product.name)
+          // BUG-13: a framed product name, never a bare letter, until the owner adds a photo.
+          // Drawn from an attribute, so the name is not duplicated in the page text.
+          <span
+            data-name={product.name}
+            className="m-4 flex size-[calc(100%-2rem)] items-center justify-center rounded-card border border-line px-3 text-center text-xl leading-tight [overflow-wrap:anywhere] before:content-[attr(data-name)]"
+          />
         )}
       </span>
       <ProductBadges badges={product.badges} className="absolute left-3 top-3" />

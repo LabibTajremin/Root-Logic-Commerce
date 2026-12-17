@@ -21,7 +21,7 @@ export const WishButton = ({
       onClick={() => wishlist.set(saved ? items.filter((i) => i.id !== item.id) : [...items, item])}
       className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold"
     >
-      <Icon name="star" size={18} />
+      <Icon name="heart" size={18} />
       {saved ? labels.saved : labels.add}
     </button>
   )

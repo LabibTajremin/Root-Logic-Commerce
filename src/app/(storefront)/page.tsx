@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import { resolveSections } from '@/sections/registry'
 import { JsonLd, organizationLd } from './json-ld'
 import { origin } from './origin'
 import { Sections } from './sections'
 import { storefront } from './storefront'
+
+export const metadata: Metadata = { alternates: { canonical: '/' } }
 
 export default async function HomePage() {
   const ctx = await storefront()

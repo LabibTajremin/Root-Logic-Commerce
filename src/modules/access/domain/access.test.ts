@@ -17,6 +17,7 @@ describe('permissions', () => {
     expect(isAllowed(owner, 'orders.manage', 's1')).toBe(true)
     expect(isAllowed(owner, 'orders.manage', 's2')).toBe(false)
     expect(isAllowed(root, 'plans.manage', 's2')).toBe(true)
+    expect(isAllowed(null, 'orders.manage', 's1')).toBe(false)
   })
   it('authorize throws distinct codes for anonymous and forbidden', () => {
     expect(() => authorize(null, 'orders.manage', 's1')).toThrow('access.unauthenticated')

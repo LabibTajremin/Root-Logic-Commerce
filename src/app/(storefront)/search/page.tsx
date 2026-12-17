@@ -39,15 +39,15 @@ export default async function SearchPage({ searchParams }: Props) {
           type="search"
           defaultValue={q}
           placeholder={t('shop.searchPlaceholder')}
-          className="min-h-11 flex-1 rounded-control border border-line bg-surface px-3"
+          className="min-h-11 min-w-0 flex-1 rounded-control border border-line bg-surface px-3"
         />
-        <button className="min-h-11 rounded-control bg-button px-4 font-semibold text-button-text">
+        <button className="min-h-11 shrink-0 rounded-control bg-button px-4 font-semibold text-button-text">
           {t('shop.search')}
         </button>
       </form>
       {q && <TrackOnView name="search" params={{ search_term: q }} />}
       {q ? (
-        <p role="status" className="text-muted">
+        <p role="status" className="text-muted [overflow-wrap:anywhere]">
           {t('shop.results', { n: products.length, q })}
         </p>
       ) : (

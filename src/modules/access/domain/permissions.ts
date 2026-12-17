@@ -22,5 +22,7 @@ export const can = (role: Role, permission: Permission) => GRANTS[role].includes
 export type Actor = { id: string; role: Role; storeId: string | null }
 
 // Every server action passes through here: role AND tenant must match (SUPER_ADMIN spans stores).
-export const isAllowed = (actor: Actor, permission: Permission, storeId: string) =>
-  can(actor.role, permission) && (actor.role === 'SUPER_ADMIN' || actor.storeId === storeId)
+export const isAllowed = (actor: Actor | null, permission: Permission, storeId: string) =>
+  actor !== null &&
+  can(actor.role, permission) &&
+  (actor.role === 'SUPER_ADMIN' || actor.storeId === storeId)

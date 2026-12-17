@@ -221,6 +221,14 @@ export const verifications = pgTable('verifications', {
   updatedAt: updatedAt(),
 })
 
+// BUG-15: Better Auth's login limits, shared by every server instance (serverless included).
+export const rateLimits = pgTable('rate_limits', {
+  id: text().primaryKey(),
+  key: text().notNull().unique(),
+  count: integer().notNull(),
+  lastRequest: bigint({ mode: 'number' }).notNull(),
+})
+
 export const siteSettings = pgTable('site_settings', {
   storeId: uuid()
     .primaryKey()

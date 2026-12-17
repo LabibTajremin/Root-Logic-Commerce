@@ -329,6 +329,9 @@ export const createOrders = ({ repo, bus, coupons, fraud }: Deps) => {
     },
 
     getOrder: (storeId: string, id: string) => repo.get(storeId, id),
+    /** Was this order number ever placed in the store? */
+    placed: async (storeId: string, orderNo: number) =>
+      (await repo.idByNo(storeId, orderNo)) !== null,
     /** C12: the last name and address used with this phone, to prefill a manual order. */
     lastForPhone(storeId: string, phone: string) {
       const p = normalizeBdPhone(phone)

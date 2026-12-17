@@ -1,6 +1,7 @@
 import { and, desc, eq, isNotNull, lte, sql, type SQL } from 'drizzle-orm'
 import type { MarketingRepo } from '@/modules/marketing'
 import type { Db } from '../client'
+import { ts } from './sql-time'
 import {
   campaigns,
   customers,
@@ -61,10 +62,12 @@ export const createMarketingRepo = (db: Db): MarketingRepo => ({
               )}]::text[]`
             : undefined,
           s.orderedWithinDays
-            ? hasOrder(sql`o.created_at >= ${new Date(now.getTime() - s.orderedWithinDays * DAY)}`)
+            ? hasOrder(
+                sql`o.created_at >= ${ts(new Date(now.getTime() - s.orderedWithinDays * DAY))}`,
+              )
             : undefined,
           s.quietForDays
-            ? sql`not ${hasOrder(sql`o.created_at >= ${new Date(now.getTime() - s.quietForDays * DAY)}`)}`
+            ? sql`not ${hasOrder(sql`o.created_at >= ${ts(new Date(now.getTime() - s.quietForDays * DAY))}`)}`
             : undefined,
           s.productId
             ? hasOrder(
@@ -157,9 +160,9 @@ export const createMarketingRepo = (db: Db): MarketingRepo => ({
       .where(
         and(
           DELIVERED,
-          sql`${dueAt} <= ${now}`,
+          sql`${dueAt} <= ${ts(now)}`,
           // Turning reminders on does not message every buyer from years past.
-          sql`${dueAt} > ${new Date(now.getTime() - 30 * DAY)}`,
+          sql`${dueAt} > ${ts(new Date(now.getTime() - 30 * DAY))}`,
           notSent('reorder', LINE),
           notOptedOut,
         ),
@@ -179,8 +182,8 @@ export const createMarketingRepo = (db: Db): MarketingRepo => ({
         and(
           eq(orders.storeId, storeId),
           DELIVERED,
-          sql`${deliveredAt} <= ${new Date(now.getTime() - days * DAY)}`,
-          sql`${deliveredAt} > ${new Date(now.getTime() - 30 * DAY)}`,
+          sql`${deliveredAt} <= ${ts(new Date(now.getTime() - days * DAY))}`,
+          sql`${deliveredAt} > ${ts(new Date(now.getTime() - 30 * DAY))}`,
           notSent('review', `"orders"."id"::text`),
           notOptedOut,
         ),
@@ -213,8 +216,8 @@ export const createMarketingRepo = (db: Db): MarketingRepo => ({
     const week = 7 * DAY
     const [lines] = await db
       .select({
-        runningOut: sql<number>`(count(*) filter (where ${dueAt} <= ${now} and ${dueAt} > ${new Date(now.getTime() - week)}))::int`,
-        soon: sql<number>`(count(*) filter (where ${dueAt} > ${now} and ${dueAt} <= ${new Date(now.getTime() + week)}))::int`,
+        runningOut: sql<number>`(count(*) filter (where ${dueAt} <= ${ts(now)} and ${dueAt} > ${ts(new Date(now.getTime() - week))}))::int`,
+        soon: sql<number>`(count(*) filter (where ${dueAt} > ${ts(now)} and ${dueAt} <= ${ts(new Date(now.getTime() + week))}))::int`,
       })
       .from(orderItems)
       .innerJoin(orders, orderOf)

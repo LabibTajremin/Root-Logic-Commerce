@@ -80,7 +80,7 @@ const Input = ({
 )
 
 const Section = ({ title, children }: { title?: string; children: ReactNode }) => (
-  <fieldset className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5">
+  <fieldset className="flex min-w-0 flex-col gap-4 rounded-card border border-line bg-surface p-5">
     <legend className="px-1 font-heading text-lg">{title}</legend>
     {children}
   </fieldset>

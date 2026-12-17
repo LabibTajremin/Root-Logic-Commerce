@@ -20,7 +20,7 @@ export const shopFeed = async () => {
     imagesOf(products),
   ])
   const items = feedItems(
-    products.map((p) => ({ ...p, images: images.get(p.id)!.map((i) => `${base}${i.src}`) })),
+    products.map((p) => ({ ...p, images: images.get(p.id)!.map((i) => `${base}${i.src}/1024`) })),
     {
       variants,
       brands,

@@ -45,7 +45,7 @@ export const WishlistList = ({
       </ul>
       <div className="hidden flex-col items-center gap-4 rounded-card border border-dashed border-line bg-surface px-6 py-14 text-center peer-empty:flex">
         <span className="flex size-16 items-center justify-center rounded-full bg-soft text-accent">
-          <Icon name="star" size={28} />
+          <Icon name="heart" size={28} />
         </span>
         <p className="max-w-sm text-base text-muted">{labels.empty}</p>
         <Link

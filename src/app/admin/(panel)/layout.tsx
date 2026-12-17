@@ -104,7 +104,8 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           <LangToggle locale={locale} />
           <SignOut label={t('admin.signOut')} />
         </header>
-        <main className="flex flex-col gap-6 p-4 lg:p-8">{children}</main>
+        {/* BUG-09: long names, links and slugs wrap instead of pushing the page sideways on phones. */}
+        <main className="rlc-admin-main flex min-w-0 flex-col gap-6 p-4 lg:p-8">{children}</main>
       </div>
       <nav
         aria-label="Admin mobile"

@@ -844,6 +844,17 @@ test('robots.txt and sitemap.xml use the store origin', async ({ page, request }
   expect(xml).toContain('<loc>https://127.0.0.1:3100/</loc>')
   expect(xml).toContain(`<loc>https://127.0.0.1:3100/p/${slug(name)}</loc>`)
   expect(xml).toContain(`<loc>https://127.0.0.1:3100/c/${slug(name)}</loc>`)
+  // BUG-06: share cards and canonical URLs.
+  await page.goto(`/p/${slug(name)}`)
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    `http://127.0.0.1:3100/p/${slug(name)}`,
+  )
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', name)
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+    'content',
+    'summary_large_image',
+  )
   expect(await (await request.get('/sitemap.xml')).text()).toContain(
     '<loc>http://127.0.0.1:3100/</loc>',
   )
@@ -1363,4 +1374,44 @@ test('order rows and the order page: details, customer history, address edit (F1
     await page.getByRole('button', { name: 'Cancel order' }).click()
     await expect(page.getByLabel('Full address')).toHaveCount(0)
   }
+})
+
+test('phones: no sideways scroll, a header menu and search (BUG-04, 08, 09, 11)', async ({
+  page,
+  a11y,
+}) => {
+  const id = uid()
+  const cat = `Long ${id} ${'Fragrance'.repeat(6)}`
+  const name = `Attar ${id} ${'Sandal'.repeat(8)}`
+  await signedIn(page)
+  await createCategory(page, cat)
+  await createProduct(page, { name, price: '120', stock: '3' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const fits = async () =>
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+      page.url(),
+    ).toBe(0)
+  for (const url of ['/admin/categories', '/admin/products', `/search?q=${'x'.repeat(400)}`]) {
+    await page.goto(url)
+    await fits()
+  }
+  await page.goto(`/search?q=${id}`)
+  await page.getByRole('link', { name }).first().click()
+  await page.getByRole('button', { name: 'Add to cart' }).first().click()
+  await page.goto('/checkout')
+  await fits()
+
+  await page.goto('/')
+  await page.getByRole('banner').getByRole('link', { name: 'Search products' }).click()
+  await page.waitForURL(/\/search$/)
+  await page.getByRole('banner').locator('summary[aria-label="Menu"]').click()
+  const menu = page.getByRole('navigation', { name: 'Menu' })
+  await expect(menu.getByRole('link', { name: 'Track my order' })).toBeVisible()
+  await a11y()
+  await menu.getByRole('link', { name: cat }).click()
+  await page.waitForURL(new RegExp(`/c/${slug(cat)}$`))
+  await fits()
 })

@@ -15,6 +15,7 @@ import { AnnouncementBar } from './announcement-bar'
 import { BottomNav } from './bottom-nav'
 import { CartButton, CartDrawer } from './cart-drawer'
 import { HelpBubble } from './help-bubble'
+import { MobileMenu } from './mobile-menu'
 import { RegisterSw } from './register-sw'
 import { RefCapture } from './ref-capture'
 import { WishlistLink } from './wishlist-buttons'
@@ -22,6 +23,7 @@ import { helpLinks } from './help-links'
 import { CHAT_HASH, ShopChat } from './shop-chat'
 import { MiniCart } from './mini-cart'
 import { exitPreview } from './preview-actions'
+import { origin } from './origin'
 import { storefront } from './storefront'
 
 /** H1/H2/H3: what the browser loads — no pixel script when GTM (or nobody) sends for Meta. */
@@ -51,6 +53,10 @@ export const generateMetadata = async (): Promise<Metadata> => {
     // J6: installable as an app.
     ...(on('pwa') && { manifest: '/manifest.webmanifest' }),
     title: { default: store.name, template: business.seo.titleTemplate },
+    // BUG-06: absolute share/canonical URLs and a large preview card when links are shared.
+    metadataBase: new URL(await origin()),
+    openGraph: { siteName: store.name, type: 'website' },
+    twitter: { card: 'summary_large_image' },
     description:
       business.seo.metaDescription || `${store.name} — ${t('shop.delivery')}. ${t('shop.cod')}`,
   }
@@ -195,14 +201,27 @@ export default async function StorefrontLayout({ children }: { children: ReactNo
               <span className="rlc-header-cart">
                 <CartButton label={t('shop.cart')} />
               </span>
+              <MobileMenu
+                categories={categories}
+                pages={footerPages}
+                labels={{
+                  menu: t('shop.menu'),
+                  search: t('shop.searchPlaceholder'),
+                  all: t('shop.all'),
+                  track: t('shop.track'),
+                }}
+              />
             </>
           }
         />
       </div>
-      <main id="main" className="flex-1">
+      {/* BUG-08: long unbroken names and queries wrap in the page and footer instead of pushing
+          the page sideways. The header nav is left alone: it scrolls sideways, and wrapping
+          there grew the sticky bar. */}
+      <main id="main" className="flex-1 [overflow-wrap:anywhere]">
         {children}
       </main>
-      <div data-chrome className="contents">
+      <div data-chrome className="contents [overflow-wrap:anywhere]">
         {business.trust.footer && (
           <div className="mx-auto w-full max-w-6xl px-4 pb-6">
             <TrustStrip trust={business.trust} t={t} place="footer" />
