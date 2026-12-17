@@ -2110,7 +2110,7 @@ test('theme samples: one click adds a theme’s products, categories and photos;
   await card.getByRole('button', { name: 'Add sample products' }).click()
   await expect(card.getByText('Sample products added.')).toBeVisible()
   await expect(page.getByTestId('demo-count')).toHaveText(count)
-  await a11y()
+  await a11y('iframe') // the editor's storefront preview is checked on its own
   // A second click adds nothing: the samples are already there.
   await card.getByRole('button', { name: 'Add sample products' }).click()
   await expect(card.getByText('Sample products added.')).toBeVisible()
