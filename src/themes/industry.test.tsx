@@ -95,6 +95,11 @@ describe('industry themes (Figma pages 01–12)', () => {
       const chips = html(<S.CategoryNav categories={categories} active="shoes" allLabel="All" />)
       expect(chips, id).toContain('aria-current="page"')
       expect(chips).toContain('href="/search"')
+      // With no category picked, "All" is the current chip.
+      const all = html(<S.CategoryNav categories={categories} allLabel="All" />)
+      expect(all).toMatch(
+        /aria-current="page"[^>]*href="\/search"|href="\/search"[^>]*aria-current="page"/,
+      )
     }
   })
 
