@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react'
+import type { DemoItem } from '@/modules/catalog'
 import type { DeepPartial, Design } from '@/modules/site-settings'
 import type { GalleryLabels } from '@/ui/gallery'
 
@@ -76,7 +77,10 @@ export type Theme = {
   radius: { card: number; control: number }
   /** Any slot left out falls back to the minimal theme's. */
   slots: Partial<Slots>
+  /** Sample products an owner can add in one click; `image` is a file in the theme's demo/ folder. */
+  demo?: ThemeDemoItem[]
 }
+export type ThemeDemoItem = DemoItem & { image: string }
 
 /** The theme's own tokens for the store's light/dark mode (brand colors come from the Design). */
 export const themeCss = (t: Pick<Theme, 'palette' | 'radius'>, mode: 'light' | 'dark') => {

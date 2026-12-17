@@ -1,7 +1,8 @@
+import { existsSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { ProductView, StoreView } from './_contract'
-import { loadTheme } from '.'
+import { loadTheme, themeDemo } from '.'
 import { theme as minimal } from './minimal'
 
 const industry = ['thread', 'volt', 'pocket', 'stride', 'bloom', 'tiny'].concat([
@@ -151,5 +152,19 @@ describe('industry themes (Figma pages 01–12)', () => {
       expect(hidden).toContain('data-show-name="false"')
       expect(hidden).toMatch(/aria-hidden="true"[^>]*>N<\/span>/)
     }
+  })
+
+  it('each ships four sample products with their photos; other themes ship none', async () => {
+    for (const id of industry) {
+      const items = await themeDemo(id)
+      expect(items, id).toHaveLength(4)
+      for (const d of items) {
+        expect(d.file).toBe(`src/themes/${id}/demo/${d.image}`)
+        expect(existsSync(d.file), d.file).toBe(true)
+        expect(d.compareAtPrice ?? Infinity).toBeGreaterThan(d.price)
+      }
+      expect(new Set(items.map((d) => d.name)).size).toBe(4)
+    }
+    expect(await themeDemo('minimal')).toEqual([])
   })
 })

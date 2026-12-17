@@ -1,4 +1,5 @@
 import type { Theme } from '../_contract'
+import { demo } from './demo'
 import { CategoryNav, Footer, Header, Hero, ProductCard } from './slots'
 
 // Figma: "Root Logic Commerce — Industry Themes (12)", page "Bloom" (screens by Figma AI, tokens here).
@@ -32,4 +33,5 @@ export const theme: Theme = {
   },
   radius: { card: 24, control: 999 },
   slots: { Header, Hero, ProductCard, CategoryNav, Footer },
+  demo,
 }
