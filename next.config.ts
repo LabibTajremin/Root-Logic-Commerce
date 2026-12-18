@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   headers: async () => [{ source: '/:path*', headers: securityHeaders(!coverage) }],
   // WASM Postgres and native image codecs must load from node_modules, not the bundle.
   serverExternalPackages: ['@electric-sql/pglite', 'sharp'],
+  // Theme sample photos are read from disk when the owner adds a theme's sample products.
+  outputFileTracingIncludes: { '/admin/design': ['./src/themes/*/demo/*.webp'] },
   // Images are pre-sized WebP variants served by /api/media (no runtime optimizer needed).
   images: {
     loader: 'custom',

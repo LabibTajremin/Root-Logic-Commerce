@@ -14,6 +14,12 @@ export const loadTheme = async (id: string): Promise<ResolvedTheme> => {
 export const knownTheme = (id: string | null) =>
   id !== null && (themeIds as readonly string[]).includes(id) ? id : null
 
+/** A theme's sample products, each with its photo's path from the app root (none for most themes). */
+export const themeDemo = async (id: string) => {
+  const t = await loadTheme(id)
+  return (t.demo ?? []).map((d) => ({ ...d, file: `src/themes/${t.id}/demo/${d.image}` }))
+}
+
 export { themeIds }
 export {
   themeCss,
@@ -23,4 +29,5 @@ export {
   type ProductView,
   type StoreView,
   type Theme,
+  type ThemeDemoItem,
 } from './_contract'

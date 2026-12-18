@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react'
+import type { DemoItem } from '@/modules/catalog'
 import type { DeepPartial, Design } from '@/modules/site-settings'
 import type { GalleryLabels } from '@/ui/gallery'
 
@@ -76,10 +77,16 @@ export type Theme = {
   radius: { card: number; control: number }
   /** Any slot left out falls back to the minimal theme's. */
   slots: Partial<Slots>
+  /** Sample products an owner can add in one click; `image` is a file in the theme's demo/ folder. */
+  demo?: ThemeDemoItem[]
 }
+export type ThemeDemoItem = DemoItem & { image: string }
 
 /** The theme's own tokens for the store's light/dark mode (brand colors come from the Design). */
 export const themeCss = (t: Pick<Theme, 'palette' | 'radius'>, mode: 'light' | 'dark') => {
   const p = t.palette[mode]
-  return `:root{--color-surface:${p.surface};--color-soft:${p.soft};--color-muted:${p.muted};--color-line:${p.line};--color-accent-tint:${p.accentTint};--radius-card:${t.radius.card}px;--radius-control:${t.radius.control}px}`
+  // Accent text is darkened for light pages; on a dark page it has to lighten to stay readable.
+  const ink =
+    mode === 'dark' ? ';--color-accent-ink:color-mix(in oklab,var(--color-accent) 70%,white)' : ''
+  return `:root{--color-surface:${p.surface};--color-soft:${p.soft};--color-muted:${p.muted};--color-line:${p.line};--color-accent-tint:${p.accentTint};--radius-card:${t.radius.card}px;--radius-control:${t.radius.control}px${ink}}`
 }

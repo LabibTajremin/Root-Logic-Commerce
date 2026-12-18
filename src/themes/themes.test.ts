@@ -55,5 +55,7 @@ describe('theme registry', () => {
   it('renders theme tokens for light and dark', () => {
     expect(themeCss(minimal, 'light')).toContain('--color-surface:#FFFFFF')
     expect(themeCss(minimal, 'dark')).toContain('--radius-card:12px')
+    expect(themeCss(minimal, 'dark')).toContain('--color-accent-ink:color-mix')
+    expect(themeCss(minimal, 'light')).not.toContain('--color-accent-ink')
   })
 })

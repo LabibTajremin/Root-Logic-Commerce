@@ -1,5 +1,6 @@
 import type { Theme } from '../_contract'
-import { Hero, ProductCard } from './slots'
+import { demo } from './demo'
+import { CategoryNav, Footer, Header, Hero, ProductCard } from './slots'
 
 // Figma: "Root Logic Commerce — Industry Themes (12)", page "Lumen" (screens by Figma AI, tokens here).
 export const theme: Theme = {
@@ -12,6 +13,7 @@ export const theme: Theme = {
     mode: { base: 'dark', dark: 100 },
     colors: { accent: '#C9A24B', button: '#C9A24B', header: '#0A0A0A' },
     style: { card: 'flat', showcase: 'grid', hover: 'glow', motion: 'smooth' },
+    gallery: { thumbs: 'side' },
   },
   palette: {
     light: {
@@ -30,5 +32,6 @@ export const theme: Theme = {
     },
   },
   radius: { card: 2, control: 2 },
-  slots: { Hero, ProductCard },
+  slots: { Header, Hero, ProductCard, CategoryNav, Footer },
+  demo,
 }

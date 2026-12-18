@@ -2095,6 +2095,43 @@ test('layout switch: keep both, show demo and bring mine back, remove demo, star
   await useLayout(page, 'general', 'Switch, keep mine')
 })
 
+test('theme samples: one click adds a theme’s products, categories and photos; remove takes them away', async ({
+  page,
+  a11y,
+}) => {
+  await signedIn(page)
+  await page.goto('/admin/design')
+  const card = page.getByRole('heading', { name: 'Sample products for a theme' }).locator('..')
+  // Earlier tests may leave a niche demo pack in this store; the theme adds four more.
+  const [shown] = await page.getByTestId('demo-count').allTextContents()
+  const count = `${parseInt(shown ?? '0') + 4} sample products in the shop`
+  await expect(card.getByLabel('Sample set').locator('option')).toHaveCount(12)
+  await card.getByLabel('Sample set').selectOption({ label: 'Stride' })
+  await card.getByRole('button', { name: 'Add sample products' }).click()
+  await expect(card.getByText('Sample products added.')).toBeVisible()
+  await expect(page.getByTestId('demo-count')).toHaveText(count)
+  await a11y('iframe') // the editor's storefront preview is checked on its own
+  // A second click adds nothing: the samples are already there.
+  await card.getByRole('button', { name: 'Add sample products' }).click()
+  await expect(card.getByText('Sample products added.')).toBeVisible()
+  await expect(page.getByTestId('demo-count')).toHaveText(count)
+
+  await page.goto('/c/formal')
+  const loafer = page.locator('.rlc-card').filter({ hasText: 'Brown Penny Loafer' })
+  await expect(loafer).toBeVisible()
+  const photo = loafer.locator('img').first()
+  await expect(photo).toHaveAttribute('src', /\/api\/media\//)
+  await expect
+    .poll(() => photo.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth))
+    .toBeGreaterThan(0)
+
+  await page.goto('/admin/design')
+  await page.getByRole('button', { name: 'Remove samples' }).click()
+  await expect(page.getByTestId('demo-count')).toHaveCount(0)
+  await page.goto('/search?q=Loafer')
+  await expect(page.locator('.rlc-card').filter({ hasText: 'Brown Penny Loafer' })).toHaveCount(0)
+})
+
 test('couriers: accounts, send an order, webhook updates, bulk send (E1, E2)', async ({
   page,
   request,

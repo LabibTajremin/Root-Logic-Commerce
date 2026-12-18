@@ -8,6 +8,7 @@ import { FieldHint } from '../field-hint'
 import { AnnouncementForm } from './announcement-form'
 import { BrandImages } from './brand-images'
 import { DesignEditor } from './design-editor'
+import { ThemeDemo } from './theme-demo'
 import { currentSettings } from '@/server/request'
 import { PageTitle } from '../page-title'
 
@@ -106,7 +107,7 @@ const KEYS = [
 ]
 
 export default async function DesignPage() {
-  const { allowed, locale, t } = await adminContext('settings.manage')
+  const { allowed, locale, t, catalog, store } = await adminContext('settings.manage')
   if (!allowed) {
     return (
       <Card>
@@ -168,6 +169,14 @@ export default async function DesignPage() {
         hints={Object.fromEntries(
           DESIGN_HINTS.map((k) => [k, <FieldHint key={k} id={`design.${k}`} anchor={k} />]),
         )}
+      />
+      <ThemeDemo
+        themes={(await Promise.all(themeIds.map((id) => loadTheme(id)))).flatMap(
+          (th): [string, string][] => (th.demo ? [[th.id, th.name]] : []),
+        )}
+        current={design.themeId}
+        demoCount={(await catalog.demoCounts(store.id)).demo}
+        t={t}
       />
     </>
   )
