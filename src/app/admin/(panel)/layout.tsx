@@ -72,7 +72,16 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           labels={{ label: t('nav.theme'), light: t('nav.light'), dark: t('nav.dark') }}
         />
         <nav aria-label="Admin">
-          <SideNav groups={groups} />
+          <SideNav groups={groups} folded={mode === 'pro'} />
+          {mode === 'simple' && (
+            <Link
+              href="/admin/more"
+              className="mt-2 flex min-h-11 items-center gap-3 rounded-control border border-line px-3 text-sm font-semibold"
+            >
+              <Icon name="menu" />
+              {t('nav.all')}
+            </Link>
+          )}
         </nav>
         <p className="mt-auto px-2 text-xs text-muted">{t('common.poweredBy')}</p>
       </aside>

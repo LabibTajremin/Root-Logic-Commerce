@@ -66,6 +66,10 @@ export async function saveBusiness(_: ActionState, form: FormData) {
           warranty: String(form.get('trust.warranty')),
         },
         budgetBands: bandsFromText(String(form.get('budgetBands'))),
+        deliveryZones: current.business.deliveryZones.map((z) => ({
+          ...z,
+          charge: Math.round(Number(form.get(`charge.${z.id}`)) * 100),
+        })),
         freeShipping: {
           minSubtotal: optionalMinor(form.get('free.min')),
           zoneIds: form.getAll('free.zones').map(String),

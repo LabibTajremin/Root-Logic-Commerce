@@ -6,9 +6,9 @@ import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { FieldHint } from '../field-hint'
 import { AnnouncementForm } from './announcement-form'
-import { BrandImages } from './brand-images'
 import { DesignEditor } from './design-editor'
 import { currentSettings } from '@/server/request'
+import { JumpLinks } from '../jump-links'
 import { PageTitle } from '../page-title'
 
 /** Editor controls that get an ⓘ (their element ids). */
@@ -135,7 +135,19 @@ export default async function DesignPage() {
   return (
     <>
       <PageTitle id="design" />
-      <BrandImages brand={design.brand} t={t} />
+      <JumpLinks
+        label={t('nav.onPage')}
+        links={[
+          ['themeId', t('design.theme')],
+          ['design-colours', t('design.colors')],
+          ['design-pattern', t('design.pattern')],
+          ['design-product-cards', t('design.productCard')],
+          ['design-photos', t('design.gallery')],
+          ['design-help-button', t('design.floating')],
+          ['design-phone-menu', t('design.mobileNav')],
+          ['footerStyle', t('design.footer')],
+        ]}
+      />
       <AnnouncementForm a={design.announcement} t={t} help={helpText(locale, 'announce')} />
       {/* J1: the checkout, order buttons and thank-you page are set where their rules live. */}
       <Card className="flex flex-col gap-2">
