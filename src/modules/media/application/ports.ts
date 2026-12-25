@@ -10,18 +10,23 @@ export type MediaRow = {
 }
 export type NewMedia = Omit<MediaRow, 'id'>
 
+/** `optionValue`: the colour (or other option value) this photo shows, if any. */
+export type ProductPhoto = { productId: string; media: MediaRow; optionValue: string | null }
+
 export type MediaRepo = {
   usedBytes(storeId: string): Promise<number>
   insert(storeId: string, row: NewMedia): Promise<MediaRow>
   get(storeId: string, id: string): Promise<MediaRow | null>
   /** False when the product or media is not this store's. */
-  attach(storeId: string, productId: string, mediaId: string): Promise<boolean>
+  attach(
+    storeId: string,
+    productId: string,
+    mediaId: string,
+    optionValue: string | null,
+  ): Promise<boolean>
   /** Unlinks and marks the media orphaned (nightly cleanup deletes it after 7 days). */
   detach(storeId: string, productId: string, mediaId: string): Promise<void>
-  forProducts(
-    storeId: string,
-    productIds: string[],
-  ): Promise<{ productId: string; media: MediaRow }[]>
+  forProducts(storeId: string, productIds: string[]): Promise<ProductPhoto[]>
 }
 
 export type StoragePort = {

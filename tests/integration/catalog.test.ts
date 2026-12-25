@@ -188,8 +188,9 @@ describe('variants (A1)', () => {
     expect((await catalog.getProduct(store, p.id))?.stock).toBe(4)
     await catalog.setOptions(store, p.id, opts('Size: M, L\nColour: Red'))
     vs = await catalog.listVariants(store, [p.id])
+    // M keeps its own price when a colour option joins; its stock is asked for again.
     expect(vs.map((v) => [v.options.Size, v.options.Colour, v.price, v.stock])).toEqual([
-      ['M', 'Red', 1200, 0],
+      ['M', 'Red', 1500, 0],
       ['L', 'Red', 1200, 0],
     ])
     await catalog.setOptions(store, p.id, opts('Size: M, L'))
@@ -218,6 +219,41 @@ describe('variants (A1)', () => {
     await catalog.setOptions(store, p.id, [])
     expect(await catalog.listVariants(store, [p.id])).toEqual([])
     expect(await catalog.listVariants(other, [p.id])).toEqual([])
+    // …which keeps the stock it had.
+    expect((await catalog.getProduct(store, p.id))?.stock).toBe(2)
+  })
+
+  it('colours: each with its own stock, in every size, keeping the sizes’ prices', async () => {
+    const bag = await catalog.createProduct(store, { name: 'Bag', price: 1850, stock: 9 })
+    const now = async () =>
+      (await catalog.listVariants(store, [bag.id])).map((v) => [
+        Object.values(v.options).toSorted().join('/'),
+        v.price,
+        v.stock,
+      ])
+    await catalog.addColours(
+      store,
+      bag.id,
+      [
+        { name: 'Black', stock: 3 },
+        { name: 'Grey', stock: 5 },
+      ],
+      'Colour',
+    )
+    expect(await now()).toEqual([
+      ['Black', 1850, 3],
+      ['Grey', 1850, 5],
+    ])
+    await catalog.addColours(store, bag.id, [{ name: 'Green', stock: 2 }], 'Colour')
+    expect((await catalog.getProduct(store, bag.id))?.stock).toBe(10)
+    await catalog.removeColour(store, bag.id, 'Grey')
+    expect(await now()).toEqual([
+      ['Black', 1850, 3],
+      ['Green', 1850, 2],
+    ])
+    await expect(
+      catalog.addColours(store, bag.id, [{ name: 'x'.repeat(41), stock: 1 }], 'Colour'),
+    ).rejects.toThrow()
   })
 
   it('rejects bad variant prices and unknown products', async () => {

@@ -15,10 +15,13 @@ import { pickBoughtTogether, pickRelated } from '../domain/related'
 import { sizeChartInput, type SizeChartInput } from '../domain/size-chart'
 import { uniqueSlug } from '../domain/slug'
 import {
+  colourOption,
   mergeMatrix,
   variantLabel,
   productOptions,
   variantInput,
+  withColours,
+  withoutColour,
   type ProductOptions,
   type VariantData,
 } from '../domain/variants'
@@ -130,8 +133,7 @@ export const createCatalog = ({ repo, shortId, audit }: Deps) => {
       return repo.insertBrand(storeId, {
         name: d.name,
         slug: await brandSlug(storeId, d.name),
-        // The logo is uploaded once the brand exists (edit form).
-        logoId: null,
+        logoId: d.logoId ?? null,
       })
     },
     async updateBrand(storeId: string, id: string, input: BrandInput) {
@@ -201,6 +203,32 @@ export const createCatalog = ({ repo, shortId, audit }: Deps) => {
         { id: productId, options: p.options },
         { id: productId, options },
       )
+    },
+
+    /** Colours with their stock (in every size, if there are sizes); known ones are restocked. */
+    async addColours(
+      storeId: string,
+      productId: string,
+      colours: { name: string; stock: number }[],
+      optionName: string,
+    ) {
+      const p = await mustProduct(storeId, productId)
+      const names = colours.map((c) => c.name)
+      const options = withColours(p.options, names, optionName)
+      await this.setOptions(storeId, productId, options)
+      const key = colourOption(options)!.name
+      const stock = new Map(colours.map((c) => [c.name, c.stock]))
+      const rows = await repo.listVariants(storeId, [productId])
+      await this.updateVariants(
+        storeId,
+        productId,
+        rows.map((v) => ({ ...v, stock: stock.get(v.options[key]!) ?? v.stock })),
+      )
+    },
+
+    async removeColour(storeId: string, productId: string, colour: string) {
+      const p = await mustProduct(storeId, productId)
+      await this.setOptions(storeId, productId, withoutColour(p.options, colour))
     },
 
     /** Prices/stock per variant; ids that are not this product's variants are ignored. */

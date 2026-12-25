@@ -8,7 +8,7 @@ const DRIVE_ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz012345'
 
 const setup = (quotaBytes = 10_000, put?: (k: string, d: Uint8Array) => Promise<void>) => {
   const rows: (MediaRow & { storeId: string })[] = []
-  const links: { productId: string; mediaId: string }[] = []
+  const links: { productId: string; mediaId: string; optionValue: string | null }[] = []
   const files = new Map<string, Uint8Array>()
   const repo: MediaRepo = {
     usedBytes: async (s) => rows.filter((r) => r.storeId === s).reduce((n, r) => n + r.bytes, 0),
@@ -18,9 +18,9 @@ const setup = (quotaBytes = 10_000, put?: (k: string, d: Uint8Array) => Promise<
       return r
     },
     get: async (s, id) => rows.find((r) => r.storeId === s && r.id === id) ?? null,
-    attach: async (s, productId, mediaId) =>
+    attach: async (s, productId, mediaId, optionValue) =>
       productId !== 'other' && rows.some((r) => r.id === mediaId && r.storeId === s)
-        ? (links.push({ productId, mediaId }), true)
+        ? (links.push({ productId, mediaId, optionValue }), true)
         : false,
     detach: async (_s, productId, mediaId) => {
       links.splice(
@@ -31,7 +31,11 @@ const setup = (quotaBytes = 10_000, put?: (k: string, d: Uint8Array) => Promise<
     forProducts: async (_s, ids) =>
       links
         .filter((l) => ids.includes(l.productId))
-        .map((l) => ({ productId: l.productId, media: rows.find((r) => r.id === l.mediaId)! })),
+        .map((l) => ({
+          productId: l.productId,
+          optionValue: l.optionValue,
+          media: rows.find((r) => r.id === l.mediaId)!,
+        })),
   }
   const media = createMedia({
     repo,
@@ -123,7 +127,9 @@ describe('media', () => {
     await media.attach('s1', 'p1', m.id)
     await expect(media.attach('s2', 'p1', m.id)).rejects.toThrow('media.not_found')
     await expect(media.attach('s1', 'other', m.id)).rejects.toThrow('media.not_found')
-    expect(await media.forProducts('s1', ['p1'])).toEqual([{ productId: 'p1', media: m }])
+    expect(await media.forProducts('s1', ['p1'])).toEqual([
+      { productId: 'p1', optionValue: null, media: m },
+    ])
     await media.detach('s1', 'p1', m.id)
     expect(links).toEqual([])
   })
@@ -158,5 +164,23 @@ describe('media', () => {
     await expect(
       media.stage('s1', 'upload-1', 0, new Uint8Array(3.5 * 1024 * 1024 + 1)),
     ).rejects.toThrow('media.upload_part')
+  })
+
+  it('a new photo of a colour takes the place of that colour’s old one', async () => {
+    const { media } = setup()
+    const add = async (colour?: string) => {
+      const m = await media.upload('s1', 'product', PNG)
+      await media.attach('s1', 'p', m.id, colour)
+      return m.id
+    }
+    const main = await add()
+    await add('Black')
+    const [grey, black] = [await add('Grey'), await add('Black')]
+    const now = await media.forProducts('s1', ['p'])
+    expect(now.map((r) => [r.media.id, r.optionValue])).toEqual([
+      [main, null],
+      [grey, 'Grey'],
+      [black, 'Black'],
+    ])
   })
 })

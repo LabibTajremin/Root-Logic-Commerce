@@ -16,6 +16,7 @@ export { cardBadges, stockLeft, type CardBadge } from './domain/merchandising'
 export { badgeTones, type BadgeTone, type BrandInput, type ProductInput } from './domain/rules'
 export { contentFromText, contentToText, type ProductContent } from './domain/content'
 export {
+  colourOption,
   mergeMatrix,
   optionsFromText,
   optionsToText,

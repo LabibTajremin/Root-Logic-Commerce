@@ -39,7 +39,7 @@ export const createMediaRepo = (db: Db): MediaRepo => ({
       .where(and(eq(media.storeId, storeId), eq(media.id, id)))
     return r ? row(r) : null
   },
-  async attach(storeId, productId, mediaId) {
+  async attach(storeId, productId, mediaId, optionValue) {
     const [p] = await db
       .select({ id: products.id })
       .from(products)
@@ -55,7 +55,7 @@ export const createMediaRepo = (db: Db): MediaRepo => ({
       .where(eq(productMedia.productId, productId))
     await db
       .insert(productMedia)
-      .values({ productId, mediaId, sortOrder: c!.n })
+      .values({ productId, mediaId, sortOrder: c!.n, optionValue })
       .onConflictDoNothing()
     await db.update(media).set({ orphanedAt: null }).where(eq(media.id, mediaId))
     return true
@@ -74,11 +74,11 @@ export const createMediaRepo = (db: Db): MediaRepo => ({
   async forProducts(storeId, productIds) {
     if (productIds.length === 0) return []
     const rs = await db
-      .select({ productId: productMedia.productId, ...cols })
+      .select({ productId: productMedia.productId, optionValue: productMedia.optionValue, ...cols })
       .from(productMedia)
       .innerJoin(media, eq(media.id, productMedia.mediaId))
       .where(and(eq(media.storeId, storeId), inArray(productMedia.productId, productIds)))
       .orderBy(asc(productMedia.sortOrder))
-    return rs.map(({ productId, ...m }) => ({ productId, media: row(m) }))
+    return rs.map(({ productId, optionValue, ...m }) => ({ productId, optionValue, media: row(m) }))
   },
 })

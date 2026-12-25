@@ -370,6 +370,8 @@ export const productMedia = pgTable(
       .notNull()
       .references(() => media.id, { onDelete: 'cascade' }),
     sortOrder: integer().notNull().default(0),
+    // The colour (or other option value) this photo shows; picking it shows the photo.
+    optionValue: text(),
   },
   (t) => [primaryKey({ columns: [t.productId, t.mediaId] })],
 )
