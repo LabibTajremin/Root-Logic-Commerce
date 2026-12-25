@@ -296,12 +296,41 @@ export const createOrders = ({ repo, bus, coupons, fraud }: Deps) => {
     history: (storeId: string, o: { id: string; shipPhone: string; deviceId: string | null }) =>
       repo.history(storeId, { id: o.id, phone: o.shipPhone, deviceId: o.deviceId }),
 
-    /** F12: fix the name / address until the parcel leaves. */
-    async editShipping(storeId: string, id: string, input: ShippingInput) {
+    /**
+     * F12: fix the name / address / delivery zone until the parcel leaves. A new zone takes its
+     * own charge (free delivery still counts); '' keeps the zone and what was agreed.
+     */
+    async editShipping(
+      storeId: string,
+      id: string,
+      input: ShippingInput,
+      shop: Pick<ShopRules<DeliveryZone>, 'zones' | 'freeShipping'>,
+    ) {
       const order = await repo.get(storeId, id)
       if (!order) throw new DomainError('order.not_found')
       if (!editableStatuses.includes(order.status)) throw new DomainError('order.locked')
-      await repo.updateShipping(storeId, id, validate(shippingInput, input))
+      const { zoneId, ...ship } = validate(shippingInput, input)
+      if (!zoneId) return repo.updateShipping(storeId, id, ship)
+      const zone = shop.zones.find((z) => z.id === zoneId)
+      if (!zone) throw new DomainError('checkout.zone_invalid')
+      const charge = freeShipping(shop.freeShipping, {
+        subtotal: order.subtotal,
+        zoneId,
+        productIds: order.items.map((i) => String(i.productId)),
+      }).free
+        ? 0
+        : zone.charge
+      // A free-delivery coupon covers the new charge as it covered the old one.
+      const coupon = order.couponCode ? await coupons.find(storeId, order.couponCode) : null
+      const covered = coupon?.kind === 'free_shipping' ? charge - order.deliveryCharge : 0
+      await repo.updateShipping(storeId, id, ship, {
+        deliveryZone: zone.label,
+        ...computeTotals(
+          order.items,
+          charge,
+          Math.min(order.discount + covered, order.subtotal + charge),
+        ),
+      })
     },
 
     async trash(storeId: string, id: string) {

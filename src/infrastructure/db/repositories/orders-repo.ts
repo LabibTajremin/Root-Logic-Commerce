@@ -494,7 +494,7 @@ export const createOrdersRepo = (db: Db): OrdersRepo => {
       ])
       return { previous, deviceOrders: device!.n }
     },
-    async updateShipping(storeId, id, s) {
+    async updateShipping(storeId, id, s, price) {
       await db
         .update(orders)
         .set({
@@ -503,6 +503,7 @@ export const createOrdersRepo = (db: Db): OrdersRepo => {
           shipAddress: s.address,
           shipArea: s.area,
           shipDistrict: s.district,
+          ...price,
           updatedAt: new Date(),
         })
         .where(and(eq(orders.storeId, storeId), eq(orders.id, id)))

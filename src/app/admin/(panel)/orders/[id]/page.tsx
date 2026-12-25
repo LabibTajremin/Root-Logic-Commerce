@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { editableStatuses, lineName, nextStatuses, returnReasons } from '@/modules/orders'
 import { isUuid } from '@/modules/shared'
+import { currentSettings } from '@/server/request'
 import { ActionForm } from '@/ui/action-form'
 import { Icon } from '@/ui/icon'
 import { Badge, Card } from '@/ui/primitives'
@@ -40,6 +41,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     assign.current(store.id, 'order', id),
     features.isOn(store.id, 'autoAssign'),
   ])
+  const { business } = await currentSettings()
+  const otherZones = business.deliveryZones.filter((z) => z.label !== o.deliveryZone)
   const itemName = new Map(o.items.map((i) => [i.id, lineName(i)]))
   const field = 'min-h-11 rounded-control border border-line bg-surface px-3 font-normal'
   return (
@@ -148,6 +151,18 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                       <input id={`ship-${k}`} name={k} defaultValue={v} className={field} />
                     </div>
                   ))}
+                  <div className="flex flex-col gap-1.5">
+                    <HintedField id="ship-zoneId" help="order.zone" label={t('manual.zone')}>
+                      <select id="ship-zoneId" name="zoneId" className={field}>
+                        <option value="">{o.deliveryZone}</option>
+                        {otherZones.map((z) => (
+                          <option key={z.id} value={z.id}>
+                            {z.label} — {money(z.charge)}
+                          </option>
+                        ))}
+                      </select>
+                    </HintedField>
+                  </div>
                 </div>
                 <button className="min-h-11 w-fit rounded-control border border-line px-4 font-semibold">
                   {t('common.save')}

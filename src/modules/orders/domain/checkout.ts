@@ -65,13 +65,16 @@ export const checkoutInput = z.object({
 export type CheckoutInput = z.input<typeof checkoutInput>
 
 /** F12: what the shop may correct on an order before it ships. */
-export const shippingInput = checkoutInput.pick({
-  name: true,
-  altPhone: true,
-  address: true,
-  area: true,
-  district: true,
-})
+export const shippingInput = checkoutInput
+  .pick({
+    name: true,
+    altPhone: true,
+    address: true,
+    area: true,
+    district: true,
+  })
+  // '' keeps the order's zone.
+  .extend({ zoneId: z.string() })
 export type ShippingInput = z.input<typeof shippingInput>
 export const editableStatuses: string[] = [
   'PENDING',

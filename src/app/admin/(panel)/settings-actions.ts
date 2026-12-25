@@ -88,7 +88,6 @@ export async function saveBusiness(_: ActionState, form: FormData) {
           stickyBar: form.get('paths.sticky') === 'on',
         },
         address: {
-          mode: String(form.get('address.mode')) as 'text',
           // Districts left on "Any other" are simply not listed.
           districtZones: Object.fromEntries(
             bdDistricts.flatMap((d) => {

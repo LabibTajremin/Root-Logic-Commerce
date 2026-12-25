@@ -203,7 +203,19 @@ export type OrdersRepo = {
     storeId: string,
     o: { id: string; phone: string; deviceId: string | null },
   ): Promise<{ previous: OrderSummary[]; deviceOrders: number }>
-  updateShipping(storeId: string, id: string, ship: ShippingEdit): Promise<void>
+  /** `price`: the new zone and totals, when the delivery zone changed. */
+  updateShipping(
+    storeId: string,
+    id: string,
+    ship: ShippingEdit,
+    price?: {
+      deliveryZone: string
+      subtotal: number
+      deliveryCharge: number
+      discount: number
+      total: number
+    },
+  ): Promise<void>
   /** C13: hide a cancelled order (false when it isn't cancelled or is already trashed). */
   trash(storeId: string, id: string): Promise<boolean>
   restore(storeId: string, id: string): Promise<void>

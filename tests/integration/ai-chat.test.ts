@@ -243,7 +243,6 @@ describe('chat-to-order (I2)', () => {
     address: 'House 1, Mirpur',
     area: 'Mirpur',
     district: 'Dhaka',
-    zone_id: 'inside-dhaka',
   }
 
   it('previews the cart with checkout’s own rules and leaves placing to the shopper', async () => {
@@ -254,7 +253,7 @@ describe('chat-to-order (I2)', () => {
         [
           ['prepare_order', draft],
           ['prepare_order', { ...draft, phone: '12345' }],
-          ['prepare_order', { ...draft, zone_id: 'mars' }],
+          ['prepare_order', { ...draft, district: 'Khulna' }],
         ],
         seen,
       ),
@@ -266,9 +265,7 @@ describe('chat-to-order (I2)', () => {
     expect(JSON.parse(seen[2]!)).toEqual({ error: 'the cart is empty' })
     seen.length = 0
     const r = await chat.reply(store, turn, () => {}, [{ productId: rose.id, quantity: 2 }])
-    const [ok, badPhone, badZone] = seen
-      .slice(2)
-      .map((s) => JSON.parse(s) as Record<string, unknown>)
+    const [ok, badPhone, far] = seen.slice(2).map((s) => JSON.parse(s) as Record<string, unknown>)
     const preview = {
       lines: [{ name: 'Rose Attar', qty: 2 }],
       zone: 'Inside Dhaka',
@@ -277,13 +274,15 @@ describe('chat-to-order (I2)', () => {
     }
     expect(ok).toEqual({ shown: true, ...preview })
     expect(badPhone).toMatchObject({ error: 'validation' })
-    expect(badZone).toMatchObject({ error: 'checkout.zone_invalid' })
+    // The district decides the zone; nobody is asked for it.
+    expect(far).toMatchObject({ zone: 'Outside Dhaka', delivery: '৳130' })
     expect(r.actions).toEqual([
       {
         type: 'order',
-        draft: { ...draft, zone_id: undefined, zoneId: 'inside-dhaka' },
+        draft,
         preview,
       },
+      expect.objectContaining({ type: 'order', draft: { ...draft, district: 'Khulna' } }),
     ])
     // Nothing was ordered: only the shopper's Confirm places it.
     expect((await c.orders.listOrders(store)).total).toBe(0)

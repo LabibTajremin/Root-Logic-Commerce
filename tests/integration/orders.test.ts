@@ -985,20 +985,74 @@ describe('order rows and the order page (F12)', () => {
       address: 'Flat 3B, Road 9',
       area: 'Uttara',
       district: 'Dhaka',
+      zoneId: '',
     }
-    await orders.editShipping(store, id, ship)
+    await orders.editShipping(store, id, ship, zones)
     expect(await orders.getOrder(store, id)).toMatchObject({
       shipName: 'Rahima K.',
       shipAltPhone: '01812345678',
       shipArea: 'Uttara',
     })
-    await expect(orders.editShipping(store, id, { ...ship, address: 'x' })).rejects.toThrow(
+    await expect(orders.editShipping(store, id, { ...ship, address: 'x' }, zones)).rejects.toThrow(
       'validation',
     )
-    await expect(orders.editShipping(other, id, ship)).rejects.toThrow('order.not_found')
+    await expect(orders.editShipping(other, id, ship, zones)).rejects.toThrow('order.not_found')
     for (const s of ['CONFIRMED', 'PROCESSING', 'SHIPPED'] as const)
       await orders.changeStatus(store, id, s, null)
-    await expect(orders.editShipping(store, id, ship)).rejects.toThrow('order.locked')
+    await expect(orders.editShipping(store, id, ship, zones)).rejects.toThrow('order.locked')
+  })
+
+  it('moves an order to another delivery zone with its charge and total', async () => {
+    const p = await product(store, { price: 50000 })
+    const ship = {
+      name: 'Rahima K.',
+      address: 'Flat 3B, Road 9',
+      area: 'Uttara',
+      district: 'Khulna',
+      zoneId: 'out',
+    }
+    const plain = await orders.placeOrder(store, checkout(p.id), zones)
+    await orders.editShipping(store, plain.id, ship, zones)
+    expect(await orders.getOrder(store, plain.id)).toMatchObject({
+      deliveryZone: 'Outside Dhaka',
+      deliveryCharge: 13000,
+      total: 63000,
+    })
+    await expect(
+      orders.editShipping(store, plain.id, { ...ship, zoneId: 'moon' }, zones),
+    ).rejects.toThrow('checkout.zone_invalid')
+    // The shop's free-delivery rule still counts.
+    await orders.editShipping(
+      store,
+      plain.id,
+      { ...ship, zoneId: 'dhaka' },
+      {
+        ...zones,
+        freeShipping: { minSubtotal: 50000, zoneIds: [], productIds: [] },
+      },
+    )
+    expect(await orders.getOrder(store, plain.id)).toMatchObject({
+      deliveryCharge: 0,
+      total: 50000,
+    })
+
+    // A free-delivery coupon keeps covering delivery; a money-off one keeps its amount.
+    const code = async (kind: 'free_shipping' | 'fixed', value: number) => {
+      const couponCode = kind.slice(0, 4)
+      await coupons.create(store, { code: couponCode, kind, value })
+      const o = await orders.placeOrder(store, { ...checkout(p.id), couponCode }, zones)
+      await orders.editShipping(store, o.id, ship, zones)
+      return orders.getOrder(store, o.id)
+    }
+    expect(await code('free_shipping', 0)).toMatchObject({ discount: 13000, total: 50000 })
+    expect(await code('fixed', 10000)).toMatchObject({ discount: 10000, total: 53000 })
+    // Never below zero, whatever the shop took off by hand.
+    const gift = await orders.placeOrder(store, { ...checkout(p.id), zoneId: 'out' }, zones, {
+      source: 'manual',
+      discount: 63000,
+    })
+    await orders.editShipping(store, gift.id, { ...ship, zoneId: 'dhaka' }, zones)
+    expect(await orders.getOrder(store, gift.id)).toMatchObject({ discount: 56000, total: 0 })
   })
 
   it('prices flash-sale units until the cap, and takes combo savings (A9, B11)', async () => {

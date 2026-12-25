@@ -41,7 +41,13 @@ export default async function StorePage() {
       />
     </HintedField>
   )
-  const zoneSelect = (id: string, label: string, value: string, none: string, help?: string) => (
+  const zoneSelect = (
+    id: string,
+    label: string,
+    value: string,
+    none: string | null,
+    help?: string,
+  ) => (
     <HintedField key={id} id={id} help={help} label={label}>
       <select
         id={id}
@@ -49,7 +55,7 @@ export default async function StorePage() {
         defaultValue={value}
         className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
       >
-        <option value="">{none}</option>
+        {none && <option value="">{none}</option>}
         {business.deliveryZones.map((z) => (
           <option key={z.id} value={z.id}>
             {z.label}
@@ -172,32 +178,12 @@ export default async function StorePage() {
           </fieldset>
           <fieldset id="checkout-address" className="flex scroll-mt-20 flex-col gap-3">
             <legend className="mb-1 font-semibold">{t('store.addressTitle')}</legend>
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center gap-1">
-                <label htmlFor="address.mode" className="text-sm font-semibold">
-                  {t('store.addressMode')}
-                </label>
-                <FieldHint id="store.address.mode" anchor="address.mode" />
-              </div>
-              <select
-                id="address.mode"
-                name="address.mode"
-                defaultValue={business.address.mode}
-                className="min-h-11 rounded-control border border-line bg-surface px-3"
-              >
-                {(['text', 'picker'] as const).map((v) => (
-                  <option key={v} value={v}>
-                    {t(`store.address_${v}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
             <p className="text-sm text-muted">{t('store.zoneHint')}</p>
             {zoneSelect(
               'zone.other',
               t('store.otherZone'),
               business.address.otherZone,
-              t('store.noGuess'),
+              null,
               'store.zone.other',
             )}
             <details className="rounded-control border border-line p-3">

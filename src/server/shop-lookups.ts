@@ -4,7 +4,7 @@ import type { Orders } from '@/modules/orders'
 import type { Features } from '@/modules/plans'
 import { formatMoney } from '@/modules/shared'
 import type { SiteSettings } from '@/modules/site-settings'
-import { activeModules, shopRulesOf } from './shop-rules'
+import { activeModules, shopRulesOf, zoneFor } from './shop-rules'
 
 /** I1: what the shop chat may look up — public shop data only (no cost prices). */
 export const createShopLookups = ({
@@ -87,16 +87,17 @@ export const createShopLookups = ({
         features.list(storeId),
         money(storeId),
       ])
+      const zoneId = zoneFor(business, draft.district)
       const q = await orders.quote(
         storeId,
-        { ...draft, items: cart },
+        { ...draft, zoneId, items: cart },
         shopRulesOf(business, activeModules(list)),
       )
       const names = await Promise.all(cart.map((l) => catalog.getProduct(storeId, l.productId)))
       return {
         // quote() refused any line it could not sell, so every product is here.
         lines: cart.map((l, i) => ({ name: names[i]!.name, qty: l.quantity })),
-        zone: business.deliveryZones.find((z) => z.id === draft.zoneId)!.label,
+        zone: business.deliveryZones.find((z) => z.id === zoneId)!.label,
         delivery: m(q.deliveryCharge),
         total: m(q.total),
       }

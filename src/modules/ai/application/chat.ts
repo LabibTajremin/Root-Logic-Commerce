@@ -117,7 +117,7 @@ export const createShopChat = ({
       {
         name: 'get_delivery_info',
         description:
-          'Delivery zones with their charges, and the order total above which delivery is free.',
+          'Delivery areas with their charges (the district decides which one an order pays), and the order total above which delivery is free.',
         input: z.object({}),
         run: async () => json(await shop.delivery(storeId)),
       },
@@ -164,7 +164,6 @@ export const createShopChat = ({
           address: z.string().min(5).max(300),
           area: z.string().min(2).max(80),
           district: z.string().min(2).max(80),
-          zone_id: z.string().min(1).max(60),
         }),
         async run(i) {
           if (cart.data.length === 0) return json({ error: 'the cart is empty' })
@@ -174,14 +173,13 @@ export const createShopChat = ({
             address: String(i.address),
             area: String(i.area),
             district: String(i.district),
-            zoneId: String(i.zone_id),
           }
           try {
             const preview = await shop.quote(storeId, draft, cart.data)
             actions.push({ type: 'order', draft, preview })
             return json({ shown: true, ...preview })
           } catch (e) {
-            // The model asks again for whatever checkout refused (phone, zone, stock…).
+            // The model asks again for whatever checkout refused (phone, stock…).
             if (isDomainError(e)) return json({ error: e.code, ...e.params })
             throw e
           }
