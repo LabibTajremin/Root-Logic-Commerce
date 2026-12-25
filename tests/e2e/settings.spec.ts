@@ -1465,16 +1465,16 @@ test('checkout: extra fields from Shop info, edit lines in checkout, the big but
   await page.waitForURL(/\/checkout$/)
 
   const total = page.getByTestId('checkout-total')
-  await expect(total).toHaveText('৳410')
+  await expect(total).toHaveText('৳350')
   const line = (n: string) => page.getByRole('group', { name: `Quantity: ${n}` })
   await line(b).getByRole('button', { name: '+' }).click()
-  await expect(total).toHaveText('৳660')
+  await expect(total).toHaveText('৳600')
   await line(b).getByRole('button', { name: '−' }).click()
   await line(a).getByRole('button', { name: 'Remove' }).click()
   await expect(line(a).getByRole('button', { name: 'Tap again to remove' })).toBeVisible()
   await line(a).getByRole('button', { name: 'Tap again to remove' }).click()
   await expect(line(a)).toHaveCount(0)
-  await expect(total).toHaveText('৳310')
+  await expect(total).toHaveText('৳250')
   await a11y()
 
   await fillCheckout(page)
@@ -1571,8 +1571,11 @@ test('coupons: percent, fixed and automatic free delivery; checkout code box, or
   await page.waitForURL(/\/checkout$/)
   const total = page.getByTestId('checkout-total')
   const apply = page.getByRole('button', { name: 'Apply', exact: true })
-  // No code typed: the automatic free delivery.
+  // Free delivery needs a district; choosing one prices the code again by itself.
   await apply.click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Choose your district' })).toBeVisible()
+  // No code typed: the automatic free delivery.
+  await page.getByLabel('District').fill('Khulna')
   await expect(page.getByTestId('checkout-discount')).toContainText(`SHIP-${id}`)
   await expect(total).toHaveText('৳500')
   await page.getByLabel('Have a code?').fill('nope')
@@ -1707,23 +1710,25 @@ test('free delivery rule with the cart hint; per-product quantity and order limi
   const before = await charge.inputValue()
   await setCharge('150')
   await page.goto('/checkout')
-  await page.getByLabel('Outside Dhaka').check()
+  await page.getByLabel('District').fill('Khulna')
   await expect(page.getByTestId('checkout-total')).toHaveText('৳1,350')
   await setCharge(before)
 })
 
-test('district list at checkout and zones by district (C4, C17)', async ({ page, a11y }) => {
+test('district list at checkout sets the delivery charge; the owner can fix it on the order (C4, C17)', async ({
+  page,
+  a11y,
+}) => {
   const name = `Zoned ${uid()}`
   await signedIn(page)
-  const setup = async (mode: string, khulna: string) => {
+  const setup = async (khulna: string) => {
     await page.goto('/admin/store')
-    await page.getByLabel('How shoppers type the district').selectOption({ label: mode })
     await page.getByText('Zone by district').click()
     await page.getByLabel('Khulna · খুলনা').selectOption({ label: khulna })
     await page.getByRole('button', { name: 'Save' }).click()
     await saved(page)
   }
-  await setup('Text with a list of all 64 districts', 'Inside Dhaka')
+  await setup('Inside Dhaka')
   await page.goto('/admin/store')
   await expect(page.getByLabel('Khulna · খুলনা')).toHaveValue('inside-dhaka')
   await expect(page.getByLabel('Zone for every other district')).toHaveValue('outside-dhaka')
@@ -1733,14 +1738,64 @@ test('district list at checkout and zones by district (C4, C17)', async ({ page,
   await page.goto(`/p/${slug(name)}`)
   await page.getByRole('button', { name: 'Add to cart' }).click()
   await page.goto('/checkout')
-  await expect(page.locator('#bd-districts option[value="খুলনা"]')).toHaveCount(1)
-  await page.getByLabel('District').fill('খুলনা')
-  await expect(page.getByTestId('zone-detected')).toHaveText('Delivery area found: Inside Dhaka')
-  await expect(page.getByLabel('Inside Dhaka')).toBeChecked()
-  await page.getByLabel('District').fill('Rajshahi')
-  await expect(page.getByLabel('Outside Dhaka')).toBeChecked()
+  const district = page.getByLabel('District')
+  const list = page.getByRole('listbox')
+  const delivery = page.getByTestId('zone-detected')
+  // Nobody is asked for a zone, and nothing is charged before there is a district.
+  await expect(page.getByRole('radio', { name: /Dhaka/ })).toHaveCount(0)
+  await expect(page.getByTestId('checkout-total')).toHaveText('৳200')
+  await district.click()
+  await expect(list.getByRole('option')).toHaveCount(64)
   await a11y()
-  await setup('Free text', 'Same as every other district')
+  await district.pressSequentially('nowhere')
+  await expect(page.getByText('No match. Check the spelling.')).toBeVisible()
+  await district.press('Enter')
+  await expect(page).toHaveURL(/\/checkout$/)
+  await district.fill('খুল')
+  await expect(list.getByRole('option')).toHaveCount(1)
+  await list.getByRole('option', { name: 'Khulna · খুলনা' }).click()
+  await expect(list).toHaveCount(0)
+  await expect(district).toHaveValue('Khulna')
+  await expect(delivery).toHaveText('Delivery · Inside Dhaka')
+  await expect(page.getByTestId('checkout-total')).toHaveText('৳260')
+  // By keyboard: the arrows open and move, Enter picks, Escape only closes.
+  await district.press('ArrowDown')
+  await expect(list).toBeVisible()
+  await district.press('Escape')
+  await expect(list).toHaveCount(0)
+  await district.fill('raj')
+  await district.press('ArrowDown')
+  await district.press('ArrowUp')
+  await district.press('Enter')
+  await expect(district).toHaveValue('Rajbari')
+  await expect(delivery).toHaveText('Delivery · Outside Dhaka')
+  await expect(page.getByTestId('checkout-total')).toHaveText('৳330')
+  // A kept district sets the charge again after a reload.
+  await page.reload()
+  await expect(delivery).toHaveText('Delivery · Outside Dhaka')
+  await fillCheckout(page)
+  await district.fill('Nowhere')
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Choose your district' })).toBeVisible()
+  await district.fill('Dhaka')
+  await a11y()
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.waitForURL(/\/order\/\d+$/)
+  const no = (await page.getByTestId('order-no').textContent())!.replace('#', '')
+  await page.goto(`/admin/orders?q=${no}`)
+  await page.getByRole('link', { name: new RegExp(`#${no}`) }).click()
+  await expect(page.getByTestId('order-total')).toHaveText('৳260')
+  await page.getByLabel('Delivery zone').selectOption({ label: 'Outside Dhaka — ৳130' })
+  await page
+    .locator('form')
+    .filter({ has: page.getByLabel('Delivery zone') })
+    .getByRole('button', { name: 'Save' })
+    .click()
+  await expect(page.getByTestId('order-total')).toHaveText('৳330')
+  await a11y()
+  await page.getByRole('button', { name: 'Cancel order' }).click()
+  await expect(page.getByTestId('order-events')).toContainText('Cancelled')
+  await setup('Same as every other district')
 })
 
 test('thank-you page: owner texts, colour and buttons; the placing browser sees its order (C10)', async ({
@@ -3651,7 +3706,7 @@ test('chat-to-order: the assistant prepares, the shopper confirms with a code (I
   await expect(log).toContainText('Ask me about products')
   // Nothing in the cart yet: there is nothing to order.
   await ask(
-    `order name=Rahima Khatun; phone=${phone}; address=House 4, Road 2; area=Mirpur; district=Dhaka; zone=inside-dhaka`,
+    `order name=Rahima Khatun; phone=${phone}; address=House 4, Road 2; area=Mirpur; district=Dhaka`,
   )
   await expect(log).toContainText('Sorry: the cart is empty.')
   await ask(`add ${ghee.toLowerCase()}`)
@@ -3659,11 +3714,11 @@ test('chat-to-order: the assistant prepares, the shopper confirms with a code (I
   await page.keyboard.press('Escape')
   // Checkout's own rules answer: a bad phone is refused before any summary.
   await ask(
-    'order name=Rahima Khatun; phone=123; address=House 4, Road 2; area=Mirpur; district=Dhaka; zone=inside-dhaka',
+    'order name=Rahima Khatun; phone=123; address=House 4, Road 2; area=Mirpur; district=Dhaka',
   )
   await expect(log).toContainText('Sorry: validation.')
   await ask(
-    `order name=Rahima Khatun; phone=${phone}; address=House 4, Road 2; area=Mirpur; district=Dhaka; zone=inside-dhaka`,
+    `order name=Rahima Khatun; phone=${phone}; address=House 4, Road 2; area=Mirpur; district=Dhaka`,
   )
   const card = log.getByRole('form', { name: 'Your order' })
   await expect(card).toContainText(`1 × ${ghee}`)
@@ -3952,7 +4007,7 @@ test('customers and follow-ups: numbers, tags, notes, reminders, block (F7, F5)'
   await a11y()
   await row.getByRole('link', { name: 'Rahim Uddin' }).click()
   await expect(page.getByTestId('customer-stats')).toContainText('Orders1')
-  await expect(page.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'WhatsApp', exact: true })).toHaveAttribute(
     'href',
     `https://wa.me/88${phone}`,
   )
