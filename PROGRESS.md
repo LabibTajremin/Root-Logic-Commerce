@@ -9,7 +9,7 @@ Now: all phases done (0–19). Open gaps are listed in the Phase 19 entries belo
 - Logo text: any text/script as typed, font choice, on/off — DONE (b3b2d5f). Section on/off — DONE. Currency sign + date format — DONE.
 
 ## Admin tidy-up, colours, uploads (2026-12-25)
-- Menu (`admin/(panel)/menu.ts`): 12 groups by job (orders, parcels, leads, products, inventory, website look, marketing, money, AI, team, settings); Simple shows 25 screens and links to all. Long pages have "On this page" links (`jump-links.tsx`).
+- Menu (`admin/(panel)/menu.ts`): 12 groups by job (orders, parcels, leads, products, inventory, website look, marketing, money, AI, team, settings); Simple shows 24 entries and links to all. Long pages have "On this page" links (`jump-links.tsx`).
 - Uploads: S3 PUTs send Content-Length (Next's fetch had made them chunked, which R2/S3 refuse for bigger files); failed uploads now say why instead of hanging; AVIF accepted; HEIC converted where the browser can.
 - Colours: `product_media.option_value` (migration 0051) ties a photo to a colour; picking the colour shows it. Product form: main details and photos first, the rest folded.
 - Delivery charge per area is editable in Shop info (it could only be changed in the database before).
