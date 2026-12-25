@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { isUuid } from '@/modules/shared'
 import { adminContext } from '../../context'
 import { ProductForm } from '../product-form'
+import { ProductColours } from './product-colours'
 import { ProductImages } from './product-images'
 import { ProductVariants } from './variants'
 
@@ -14,6 +15,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
   const { catalog, features, store, locale, t } = await adminContext('products.manage')
   const product = await catalog.getProduct(store.id, id)
   if (!product) notFound()
+  const variants = await catalog.listVariants(store.id, [product.id])
   return (
     <>
       <h1 className="font-heading text-3xl">{t('products.edit')}</h1>
@@ -27,11 +29,8 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
         ai={await features.isOn(store.id, 'aiAdmin')}
       />
       <ProductImages productId={product.id} />
-      <ProductVariants
-        product={product}
-        variants={await catalog.listVariants(store.id, [product.id])}
-        t={t}
-      />
+      <ProductColours product={product} variants={variants} />
+      <ProductVariants product={product} variants={variants} t={t} />
     </>
   )
 }

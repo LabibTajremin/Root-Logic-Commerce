@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { expenseCategories } from '@/modules/expenses'
 import { ActionForm } from '@/ui/action-form'
+import { photoTypes } from '@/ui/photo-types'
 import { Badge, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { addExpense, removeExpense } from './actions'
@@ -80,7 +81,7 @@ export default async function ExpensesPage() {
             <FieldHint id="expenses.recurring" anchor="expenses-recurring" />
           </div>
           <HintedField id="expenses-receipt" help="expenses.receipt" label={t('expenses.receipt')}>
-            <input id="expenses-receipt" name="receipt" type="file" accept="image/*" />
+            <input id="expenses-receipt" name="receipt" type="file" accept={photoTypes} />
           </HintedField>
           <button className="min-h-11 w-fit rounded-control bg-button px-4 font-semibold text-button-text">
             {t('expenses.add')}

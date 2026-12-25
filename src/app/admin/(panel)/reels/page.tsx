@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { parseEmbed } from '@/modules/promotions'
 import { ActionForm } from '@/ui/action-form'
+import { photoTypes } from '@/ui/photo-types'
 import { Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { HintedField } from '../field-hint'
@@ -48,7 +49,7 @@ export default async function ReelsAdmin() {
                 id="reels-cover"
                 name="cover"
                 type="file"
-                accept="image/*"
+                accept={photoTypes}
                 className={`${field} py-2`}
               />
             </HintedField>

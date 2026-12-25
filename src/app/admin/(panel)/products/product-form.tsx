@@ -4,9 +4,13 @@ import { badgeTones, contentToText } from '@/modules/catalog'
 import type { Locale } from '@/i18n'
 import { translate } from '@/i18n'
 import { ActionForm } from '@/ui/action-form'
+import { photoTypes } from '@/ui/photo-types'
 import { Button, Card, Field, HelpHint } from '@/ui/primitives'
 import { AiWrite } from '../ai/ai-write'
 import { saveProduct, writeProductCopy } from './actions'
+import { colourLabels } from './colour-labels'
+import { ColourRows } from './colour-rows'
+import { MoreSection } from './more-section'
 
 const taka = (minor: number | null | undefined) =>
   minor === null || minor === undefined ? '' : String(minor / 100)
@@ -48,12 +52,67 @@ export const ProductForm = ({
   const tabs = product && contentToText(product.content)
   const aiLabels = { working: t('ai.write.working'), undo: t('ai.write.undo') }
   return (
-    <ActionForm action={saveProduct} className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_360px]">
+    <ActionForm action={saveProduct} className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_280px]">
       {product && <input type="hidden" name="id" value={product.id} />}
-      <div className="flex flex-col gap-5">
+      <div className="flex min-w-0 flex-col gap-5">
         <Card className="flex flex-col gap-4">
+          <h2 className="font-semibold">{t('products.basics')}</h2>
           {f('name', 'field.name', { required: true, defaultValue: product?.name })}
-          {f('slug', 'field.slug', { defaultValue: product?.slug, pattern: '[a-z0-9\\-]+' })}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {f('price', 'field.price', {
+              type: 'number',
+              min: 0,
+              step: '0.01',
+              required: true,
+              defaultValue: taka(product?.price),
+            })}
+            {f('compareAtPrice', 'field.compareAt', {
+              type: 'number',
+              min: 0,
+              step: '0.01',
+              defaultValue: taka(product?.compareAtPrice),
+            })}
+            {f('stock', 'field.stock', { type: 'number', defaultValue: product?.stock ?? 0 })}
+          </div>
+          {!product && (
+            <label className="flex flex-col gap-1.5 text-sm font-semibold" htmlFor="photos">
+              {t('products.photos')}
+              <span className="text-xs font-normal text-muted">{t('products.mediaHint')}</span>
+              <input
+                id="photos"
+                name="photos"
+                type="file"
+                multiple
+                accept={photoTypes}
+                className="min-h-11 rounded-control border border-line bg-surface p-2 font-normal"
+              />
+            </label>
+          )}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-1">
+              <label htmlFor="categoryId" className="text-sm font-semibold">
+                {t('field.category')}
+              </label>
+              <HelpHint
+                id="categoryId"
+                text={helpText(locale, 'product.category')}
+                label={t('common.help')}
+              />
+            </div>
+            <select
+              id="categoryId"
+              name="categoryId"
+              defaultValue={product?.categoryId ?? ''}
+              className={select}
+            >
+              <option value="">{t('common.none')}</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-1">
               <label htmlFor="description" className="text-sm font-semibold">
@@ -105,96 +164,21 @@ export const ProductForm = ({
             )}
           </div>
         </Card>
-        <Card className="flex flex-col gap-4">
-          <h2 className="font-semibold">{t('field.tabs')}</h2>
-          {(['specs', 'howTo', 'faq', 'benefits', 'whyBuy'] as const).map((k) => (
-            <div key={k} className="flex flex-col gap-1.5">
-              <label htmlFor={`tab-${k}`} className="text-sm font-semibold">
-                {t(`field.tab_${k}`)}
-              </label>
-              <p id={`tab-${k}-hint`} className="text-xs text-muted">
-                {t(`field.tab_${k}Hint`)}
-              </p>
-              <textarea
-                id={`tab-${k}`}
-                name={`tab-${k}`}
-                rows={k === 'faq' ? 6 : 3}
-                aria-describedby={`tab-${k}-hint`}
-                defaultValue={tabs?.[k]}
-                className="rounded-control border border-line bg-surface p-3"
-              />
-            </div>
-          ))}
-        </Card>
-        <Card className="flex flex-col gap-4">
-          {f('seoTitle', 'field.seoTitle', {
-            defaultValue: product?.seoTitle ?? '',
-            maxLength: 70,
-          })}
-          {f('seoDescription', 'field.seoDescription', {
-            defaultValue: product?.seoDescription ?? '',
-            maxLength: 170,
-          })}
-          {ai && (
-            <AiWrite
-              action={writeProductCopy}
-              task="seo"
-              text="description"
-              name="name"
-              targets={['seoTitle', 'seoDescription']}
-              to={locale}
-              label={t('ai.write.seo')}
-              labels={aiLabels}
-            />
-          )}
-        </Card>
-      </div>
-      <div className="flex flex-col gap-5">
-        <Card className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-1">
-              <label htmlFor="status" className="text-sm font-semibold">
-                {t('field.status')}
-              </label>
-              <HelpHint
-                id="status"
-                text={helpText(locale, 'product.status')}
-                label={t('common.help')}
-              />
-            </div>
-            <select
-              id="status"
-              name="status"
-              defaultValue={product?.status ?? 'active'}
-              className={select}
-            >
-              {(['draft', 'active', 'archived'] as const).map((s) => (
-                <option key={s} value={s}>
-                  {t(`status.${s}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-          {f('price', 'field.price', {
-            type: 'number',
-            min: 0,
-            step: '0.01',
-            required: true,
-            defaultValue: taka(product?.price),
-          })}
-          {f('compareAtPrice', 'field.compareAt', {
-            type: 'number',
-            min: 0,
-            step: '0.01',
-            defaultValue: taka(product?.compareAtPrice),
-          })}
+        {!product && (
+          <Card className="flex flex-col gap-3">
+            <h2 className="font-semibold">{t('colours.title')}</h2>
+            <p className="text-sm text-muted">{t('colours.newHint')}</p>
+            <ColourRows start={0} labels={colourLabels(t)} />
+          </Card>
+        )}
+        <h2 className="pt-2 text-sm font-semibold text-muted">{t('productMore.title')}</h2>
+        <MoreSection title={t('productMore.stock')} hint={t('productMore.stockHint')}>
           {f('costPrice', 'field.cost', {
             type: 'number',
             min: 0,
             step: '0.01',
             defaultValue: taka(product?.costPrice),
           })}
-          {f('stock', 'field.stock', { type: 'number', defaultValue: product?.stock ?? 0 })}
           <label className="flex flex-col gap-1.5 text-sm font-semibold" htmlFor="preOrder">
             {t('field.preOrder')}
             <select
@@ -232,50 +216,8 @@ export const ProductForm = ({
             defaultValue: product?.lowStockThreshold ?? 5,
           })}
           {f('sku', 'field.sku', { defaultValue: product?.sku ?? '' })}
-          {f('badgeText', 'field.badge', {
-            maxLength: 24,
-            defaultValue: product?.badge?.text ?? '',
-          })}
-          <label className="flex flex-col gap-1.5 text-sm font-semibold" htmlFor="badgeTone">
-            {t('field.badgeTone')}
-            <select
-              id="badgeTone"
-              name="badgeTone"
-              defaultValue={product?.badge?.tone ?? 'accent'}
-              className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
-            >
-              {badgeTones.map((tone) => (
-                <option key={tone} value={tone}>
-                  {t(`badge.${tone}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-1">
-              <label htmlFor="categoryId" className="text-sm font-semibold">
-                {t('field.category')}
-              </label>
-              <HelpHint
-                id="categoryId"
-                text={helpText(locale, 'product.category')}
-                label={t('common.help')}
-              />
-            </div>
-            <select
-              id="categoryId"
-              name="categoryId"
-              defaultValue={product?.categoryId ?? ''}
-              className={select}
-            >
-              <option value="">{t('common.none')}</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
+        </MoreSection>
+        <MoreSection title={t('productMore.brand')} hint={t('productMore.brandHint')}>
           {/* Label beside the select: wrapped, the option names join its accessible name. */}
           <div className="flex flex-col gap-1.5 text-sm font-semibold">
             <label htmlFor="brandId">{t('field.brand')}</label>
@@ -311,6 +253,47 @@ export const ProductForm = ({
               ))}
             </select>
           </div>
+          {f('badgeText', 'field.badge', {
+            maxLength: 24,
+            defaultValue: product?.badge?.text ?? '',
+          })}
+          <label className="flex flex-col gap-1.5 text-sm font-semibold" htmlFor="badgeTone">
+            {t('field.badgeTone')}
+            <select
+              id="badgeTone"
+              name="badgeTone"
+              defaultValue={product?.badge?.tone ?? 'accent'}
+              className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
+            >
+              {badgeTones.map((tone) => (
+                <option key={tone} value={tone}>
+                  {t(`badge.${tone}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </MoreSection>
+        <MoreSection title={t('productMore.tabs')} hint={t('productMore.tabsHint')}>
+          {(['specs', 'howTo', 'faq', 'benefits', 'whyBuy'] as const).map((k) => (
+            <div key={k} className="flex flex-col gap-1.5">
+              <label htmlFor={`tab-${k}`} className="text-sm font-semibold">
+                {t(`field.tab_${k}`)}
+              </label>
+              <p id={`tab-${k}-hint`} className="text-xs text-muted">
+                {t(`field.tab_${k}Hint`)}
+              </p>
+              <textarea
+                id={`tab-${k}`}
+                name={`tab-${k}`}
+                rows={k === 'faq' ? 6 : 3}
+                aria-describedby={`tab-${k}-hint`}
+                defaultValue={tabs?.[k]}
+                className="rounded-control border border-line bg-surface p-3"
+              />
+            </div>
+          ))}
+        </MoreSection>
+        <MoreSection title={t('productMore.related')} hint={t('productMore.relatedHint')}>
           {(['relatedIds', 'fbtIds'] as const).map((k) => (
             <div key={k} className="flex flex-col gap-1.5 text-sm font-semibold">
               <label htmlFor={k}>{t(`field.${k}`)}</label>
@@ -333,11 +316,60 @@ export const ProductForm = ({
               </select>
             </div>
           ))}
-          <Button type="submit" icon="check">
-            {t('common.save')}
-          </Button>
-        </Card>
+        </MoreSection>
+        <MoreSection title={t('productMore.seo')} hint={t('productMore.seoHint')}>
+          {f('slug', 'field.slug', { defaultValue: product?.slug, pattern: '[a-z0-9\\-]+' })}
+          {f('seoTitle', 'field.seoTitle', {
+            defaultValue: product?.seoTitle ?? '',
+            maxLength: 70,
+          })}
+          {f('seoDescription', 'field.seoDescription', {
+            defaultValue: product?.seoDescription ?? '',
+            maxLength: 170,
+          })}
+          {ai && (
+            <AiWrite
+              action={writeProductCopy}
+              task="seo"
+              text="description"
+              name="name"
+              targets={['seoTitle', 'seoDescription']}
+              to={locale}
+              label={t('ai.write.seo')}
+              labels={aiLabels}
+            />
+          )}
+        </MoreSection>
       </div>
+      <Card className="flex flex-col gap-4 self-start lg:sticky lg:top-4">
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-1">
+            <label htmlFor="status" className="text-sm font-semibold">
+              {t('field.status')}
+            </label>
+            <HelpHint
+              id="status"
+              text={helpText(locale, 'product.status')}
+              label={t('common.help')}
+            />
+          </div>
+          <select
+            id="status"
+            name="status"
+            defaultValue={product?.status ?? 'active'}
+            className={select}
+          >
+            {(['draft', 'active', 'archived'] as const).map((s) => (
+              <option key={s} value={s}>
+                {t(`status.${s}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Button type="submit" icon="check">
+          {t('common.save')}
+        </Button>
+      </Card>
     </ActionForm>
   )
 }

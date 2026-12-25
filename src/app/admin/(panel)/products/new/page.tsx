@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { Card } from '@/ui/primitives'
 import { adminContext } from '../../context'
 import { ProductForm } from '../product-form'
 
@@ -18,10 +17,6 @@ export default async function NewProduct() {
         locale={locale}
         ai={await features.isOn(store.id, 'aiAdmin')}
       />
-      <Card className="flex flex-col gap-2">
-        <h2 className="font-semibold">{t('media.title')}</h2>
-        <p className="text-sm text-muted">{t('media.saveFirst')}</p>
-      </Card>
     </>
   )
 }
