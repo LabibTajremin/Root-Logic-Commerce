@@ -492,3 +492,30 @@ dialog::backdrop {
   min-width: 0;
   max-width: 100%;
 }
+
+/* A form that is sending (photos can take a while) shows a moving bar and ignores more taps. */
+form[aria-busy='true'] {
+  position: relative;
+}
+form[aria-busy='true'] button {
+  pointer-events: none;
+  opacity: 0.6;
+}
+form[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -6px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--color-accent), transparent) 0 0 / 40% 100%
+    no-repeat;
+  animation: rlc-sending 1.1s linear infinite;
+}
+@keyframes rlc-sending {
+  from {
+    background-position: -70% 0;
+  }
+  to {
+    background-position: 170% 0;
+  }
+}
