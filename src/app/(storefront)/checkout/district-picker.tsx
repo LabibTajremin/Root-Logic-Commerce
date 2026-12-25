@@ -73,7 +73,11 @@ export const DistrictPicker = ({
         className="pointer-events-none absolute end-3 top-10 rotate-90 text-muted"
       />
       {open && (
-        <div className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-control border border-line bg-surface shadow-lg">
+        // Phones: the whole list scrolls clear of the bottom menu when it opens.
+        <div
+          ref={intoView}
+          className="absolute inset-x-0 top-full z-20 mt-1 scroll-mb-28 overflow-hidden rounded-control border border-line bg-surface shadow-lg"
+        >
           {found.length === 0 ? (
             <p role="status" className="p-3 text-sm text-muted">
               {none}

@@ -1758,6 +1758,13 @@ test('district list at checkout sets the delivery charge; the owner can fix it o
   await expect(district).toHaveValue('Khulna')
   await expect(delivery).toHaveText('Delivery · Inside Dhaka')
   await expect(page.getByTestId('checkout-total')).toHaveText('৳260')
+  // A Bangla shop gets the Bangla name.
+  await page.goto('/admin/lang?to=bn&back=/checkout')
+  await page.locator('#district').fill('khul')
+  await list.getByRole('option').first().click()
+  await expect(page.locator('#district')).toHaveValue('খুলনা')
+  await expect(page.getByTestId('checkout-total')).toHaveText('৳260')
+  await page.goto('/admin/lang?to=en&back=/checkout')
   // By keyboard: the arrows open and move, Enter picks, Escape only closes.
   await district.press('ArrowDown')
   await expect(list).toBeVisible()
