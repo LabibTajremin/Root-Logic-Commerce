@@ -19,6 +19,7 @@ import { TrustStrip } from '../../trust-strip'
 import { SizeChartButton } from './size-chart'
 import { TryOn } from './try-on'
 import { NotifyMe } from './notify-me'
+import { firstPick, photosFor } from './photo-order'
 import { VariantPicker } from './variant-picker'
 import { variantLabel } from '@/modules/catalog'
 
@@ -117,6 +118,7 @@ export default async function ProductPage({ params }: Props) {
       },
     }
   })
+  const start = firstPick(variants)
   const cat = allCategories.find((c) => c.id === p.categoryId)
   const brand = (await catalog.listBrands(store.id)).find((b) => b.id === p.brandId && !b.archived)
   const jsonLd = {
@@ -167,7 +169,7 @@ export default async function ProductPage({ params }: Props) {
       <div data-fit={design.gallery.fit} data-thumbs={design.gallery.thumbs}>
         <ProductGallery
           name={p.name}
-          images={images}
+          images={photosFor(images, Object.values(start?.options ?? {}))}
           labels={{
             photos: t('shop.photos'),
             prev: t('shop.prevPhoto'),
@@ -195,6 +197,7 @@ export default async function ProductPage({ params }: Props) {
             paths={paths}
             options={p.options}
             variants={variants}
+            photos={Object.fromEntries(images.flatMap((i) => (i.option ? [[i.option, i]] : [])))}
             labels={{
               inStock: t('shop.inStock'),
               soldOut: t('shop.soldOut'),

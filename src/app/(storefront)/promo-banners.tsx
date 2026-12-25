@@ -53,7 +53,7 @@ export const PromoBanners = async () => {
               // Focusable so keyboard users can scroll the slideshow.
               tabIndex={0}
               className="flex snap-x snap-mandatory overflow-x-auto rounded-card outline-accent"
-              aria-label={t('promotions.title')}
+              aria-label={t('shop.promotions')}
             >
               {d.mediaIds.map((id) => (
                 <li
@@ -104,7 +104,7 @@ export const PromoBanners = async () => {
   return (
     banners.length > 0 && (
       <section
-        aria-label={t('promotions.title')}
+        aria-label={t('shop.promotions')}
         className="mx-auto flex max-w-6xl flex-col gap-6 px-4 pt-6"
       >
         {banners.map((b) => (

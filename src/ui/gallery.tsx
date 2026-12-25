@@ -1,9 +1,14 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ImageView } from '@/themes/_contract'
 import { Icon } from './icon'
 import { ProductImage } from './product-image'
+
+const SHOW = 'rlc:show-photo'
+/** Asks the gallery on this page for the photo of an option value, e.g. a colour. */
+export const showPhotoOf = (option: string) =>
+  window.dispatchEvent(new CustomEvent(SHOW, { detail: option }))
 
 export type GalleryLabels = { photos: string; prev: string; next: string; photo: string }
 
@@ -18,6 +23,14 @@ export const Gallery = ({ images, labels }: { images: ImageView[]; labels: Galle
     const el = track.current!
     el.scrollTo({ left: i * el.clientWidth })
   }
+  useEffect(() => {
+    const show = (e: Event) => {
+      const i = images.findIndex((x) => x.option === (e as CustomEvent<string>).detail)
+      if (i >= 0) go(i)
+    }
+    window.addEventListener(SHOW, show)
+    return () => window.removeEventListener(SHOW, show)
+  }, [images])
   const arrow =
     'absolute top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 shadow disabled:opacity-0'
   return (
