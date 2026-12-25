@@ -7,6 +7,7 @@ import {
   createProduct,
   editProduct,
   fillCheckout,
+  openMore,
   photo,
   slug,
   uid,
@@ -354,6 +355,11 @@ test('brands: owner adds one with a logo, links products; archived brands leave 
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page).toHaveURL(/\/admin\/brands$/)
   await expect(page.getByRole('link', { name: maker }).locator('img')).toBeVisible()
+  await page.goto('/admin/brands')
+  await page.getByLabel('Brand name').fill(`Logo ${id}`)
+  await page.getByLabel(/^Brand logo/).setInputFiles(await photo('#3355aa'))
+  await page.getByRole('button', { name: 'Add brand' }).click()
+  await expect(page.getByRole('link', { name: `Logo ${id}` }).locator('img')).toBeVisible()
   await addBrand(old)
 
   for (const [product, brand] of [
@@ -375,6 +381,7 @@ test('brands: owner adds one with a logo, links products; archived brands leave 
   await editProduct(page, plain)
   await expect(page.getByLabel('Brand', { exact: true }).locator('option:checked')).toHaveText(old)
   await page.goto('/admin/products/new')
+  await openMore(page)
   await expect(
     page.getByLabel('Brand', { exact: true }).getByRole('option', { name: old }),
   ).toHaveCount(0)
@@ -500,6 +507,78 @@ test('variants: owner sets options and per-variant prices; shopper picks, carts 
   await list.getByRole('button', { name: 'Add all to cart' }).click()
   await expect(page.getByTestId('cart-subtotal')).toHaveText('৳3,000')
   await expect(list).toHaveCount(0)
+})
+
+test('colours: owner adds them with photos; picking one shows its photo and cart line', async ({
+  page,
+  a11y,
+}) => {
+  const name = `Bag ${uid()}`
+  await signedIn(page)
+  await page.goto('/admin/products/new')
+  await page.getByLabel('Product name').fill(name)
+  await page.getByLabel('Price (৳)', { exact: true }).fill('1850')
+  await page.getByLabel('Stock quantity').fill('1')
+  const row = async (n: number, colour: string, stock: string, file?: string) => {
+    await page.getByLabel(`Colour name ${n}`).fill(colour)
+    await page.getByLabel(`Stock of colour ${n}`).fill(stock)
+    if (file) await page.getByLabel(`Photo of colour ${n}`).setInputFiles(await photo(file))
+  }
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Add a colour' }).click()
+  await row(1, 'Black', '0', '#111111')
+  await row(2, 'Grey', '4', '#999999')
+  await a11y()
+  // The third row stays empty and is ignored.
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page).toHaveURL(/\/admin\/products$/)
+
+  await editProduct(page, name)
+  await expect(page.getByLabel('Stock quantity', { exact: true })).toHaveValue('4')
+  const colours = page.getByTestId('product-colours').getByRole('listitem')
+  await expect(colours).toHaveCount(2)
+  const add = () => page.getByRole('button', { name: 'Add these colours' }).click()
+  await add()
+  await alert(page, 'Write a colour name first.')
+  await row(1, 'Bottle green', '2')
+  await add()
+  await expect(colours).toHaveCount(3)
+  const green = colours.filter({ hasText: 'Bottle green' })
+  await expect(green).toContainText('No photo')
+  const swap = async (button: string, colour: string) => {
+    await page.getByLabel('New photo for Bottle green').setInputFiles(await photo(colour))
+    await green.getByRole('button', { name: button }).click()
+    await expect(page.getByLabel('New photo for Bottle green')).toHaveValue('')
+  }
+  await swap('Upload its photo', '#ffffff')
+  await expect(green.locator('img')).toBeVisible()
+  const src = await green.locator('img').getAttribute('src')
+  await swap('Change its photo', '#0c3b27')
+  await expect(green.locator('img')).not.toHaveAttribute('src', src!)
+  await expect(page.getByTestId('product-images').getByRole('listitem')).toHaveCount(3)
+  await a11y()
+
+  await page.goto(`/p/${slug(name)}`)
+  await page.waitForLoadState('networkidle')
+  const shown = () =>
+    page.getByRole('list', { name: 'Photos' }).evaluate((ul) => {
+      const at = Math.round(ul.scrollLeft / ul.clientWidth)
+      return ul.children[at]!.querySelector('img')!.src.split('/')[5]
+    })
+  const chip = (colour: string) => page.locator('label.rlc-chip').filter({ hasText: colour })
+  const photoOf = async (colour: string) =>
+    (await chip(colour).locator('img').getAttribute('src'))!.split('/')[3]
+  // Black is sold out, so the page opens on grey — with grey's photo.
+  await expect(page.getByRole('radio', { name: 'Grey' })).toBeChecked()
+  await expect.poll(shown).toBe(await photoOf('Grey'))
+  await chip('Bottle green').click()
+  await expect.poll(shown).toBe(await photoOf('Bottle green'))
+  await a11y()
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  await expect(drawer(page).getByText(`${name} (Bottle green)`)).toBeVisible()
+
+  await editProduct(page, name)
+  await page.getByRole('button', { name: 'Remove Black' }).click()
+  await expect(colours).toHaveCount(2)
 })
 
 test('size charts: owner builds one, links it to a category and a product; shoppers open it', async ({
@@ -894,7 +973,7 @@ test('product images: upload checks, Drive links, removal, and the shop shows th
     buffer: Buffer.from('<svg onload=alert(1)>'),
   })
   await page.getByRole('button', { name: 'Upload image' }).click()
-  await alert(page, 'Please choose a JPG, PNG, WebP or GIF photo.')
+  await alert(page, 'Please choose a JPG, PNG, WebP, AVIF or GIF photo.')
   await pick({
     name: 'huge.jpg',
     mimeType: 'image/jpeg',
@@ -933,6 +1012,62 @@ test('product images: upload checks, Drive links, removal, and the shop shows th
   ]) {
     expect((await page.request.get(url)).status()).toBe(404)
   }
+})
+
+test('uploads that fail say so, keep the form usable, and several photos go up at once', async ({
+  page,
+}) => {
+  test.info().annotations.push({ type: 'allow-status', description: '500' })
+  const name = `Retry ${uid()}`
+  await signedIn(page)
+  await createProduct(page, { name, price: '450', stock: '3' })
+  await editProduct(page, name)
+  const file = page.getByLabel('Choose a photo')
+  const send = () => page.getByRole('button', { name: 'Upload image' }).click()
+  // Too big for one request and not a real picture, so it goes up in parts as it is.
+  const parts = {
+    name: 'big.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.alloc(4 * 1024 * 1024, 0xff),
+  }
+  const fail = (r: import('@playwright/test').Route) =>
+    r.request().method() === 'POST' ? r.fulfill({ status: 500, body: 'down' }) : r.continue()
+  await page.route('**/admin/products/*', fail)
+  for (const f of [parts, await photo()]) {
+    await file.setInputFiles(f)
+    await send()
+    await alert(page, 'Check your internet connection and try again.')
+    await expect(page.locator('form[aria-busy="true"]')).toHaveCount(0)
+  }
+  await page.unroute('**/admin/products/*', fail)
+
+  // The shop refuses a part: its own message shows.
+  await page.evaluate(() => Object.assign(crypto, { randomUUID: () => 'x' }))
+  await file.setInputFiles(parts)
+  await send()
+  await alert(page, 'The upload was interrupted. Please try again.')
+  await page.evaluate(() => (File.prototype.slice = () => '' as unknown as Blob))
+  await send()
+  await alert(page, 'Something went wrong')
+
+  await file.setInputFiles({
+    name: 'IMG_1.HEIC',
+    mimeType: 'image/heic',
+    buffer: Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypheic'), Buffer.alloc(64)]),
+  })
+  await send()
+  await alert(page, 'This is an iPhone HEIC photo')
+  await file.setInputFiles([await photo(), await photo('#a8763e')])
+  await send()
+  await expect(page.getByTestId('product-images').getByRole('listitem')).toHaveCount(2)
+
+  // A folded section opens itself when a field in it stops the form from saving.
+  const seo = page.locator('details[data-more]').last()
+  await page.getByLabel('URL slug').fill('Not a slug')
+  await seo.locator('summary').click()
+  await expect(page.getByLabel('URL slug')).toBeHidden()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByLabel('URL slug')).toBeVisible()
 })
 
 test('order tracking is rate limited per connection', async ({ page }) => {

@@ -22,6 +22,14 @@ type NewProduct = {
   badge?: { text: string; tone: string }
 }
 
+/** Unfolds the product editor's optional sections. */
+export const openMore = async (page: Page) => {
+  const all = page.locator('details[data-more]')
+  for (let i = 0; i < (await all.count()); i++)
+    if (!(await all.nth(i).evaluate((d: HTMLDetailsElement) => d.open)))
+      await all.nth(i).locator('summary').click()
+}
+
 /** Creates a product through the admin editor (owner must be signed in). */
 export const createProduct = async (page: Page, p: NewProduct) => {
   await page.goto('/admin/products/new')
@@ -29,6 +37,7 @@ export const createProduct = async (page: Page, p: NewProduct) => {
   await page.getByLabel('Price (৳)', { exact: true }).fill(p.price)
   await page.getByLabel('Stock quantity').fill(p.stock)
   if (p.compareAt) await page.getByLabel('Compare-at price (৳)').fill(p.compareAt)
+  if (p.sku || p.seoTitle || p.badge) await openMore(page)
   if (p.sku) await page.getByLabel('SKU (optional)').fill(p.sku)
   if (p.category)
     await page.getByLabel('Category', { exact: true }).selectOption({ label: p.category })
@@ -82,6 +91,7 @@ export const editProduct = async (page: Page, name: string) => {
   await page.goto('/admin/products')
   await page.getByRole('link', { name: new RegExp(name) }).click()
   await expect(page.getByRole('heading', { name: 'Edit product' })).toBeVisible()
+  await openMore(page)
 }
 
 export const uploadPhoto = async (page: Page, color?: string) => {

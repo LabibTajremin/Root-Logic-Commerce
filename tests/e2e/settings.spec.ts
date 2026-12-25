@@ -149,8 +149,9 @@ test('design editor previews live, warns on low contrast and publishes', async (
   await a11y('iframe') // the storefront inside the preview is checked on its own
   // The footer settings point to where the footer logo is uploaded.
   await page.getByRole('link', { name: /^Footer logo: upload it/ }).click()
-  await expect(page).toHaveURL(/#brand-footerLogo$/)
+  await expect(page).toHaveURL(/\/admin\/logo#brand-footerLogo$/)
   await expect(page.getByTestId('brand-footerLogo')).toBeInViewport()
+  await page.goto('/admin/design')
   await page.locator('#color-accent').fill('#a8763e')
   await page.locator('#color-text').fill('#eeeeee')
   await alert(page, /Low contrast: text/)
@@ -337,7 +338,9 @@ test('SEO, messages, plan, help, promotions and more pages', async ({ page, a11y
   await page.getByRole('link', { name: 'Create a category' }).click()
   await expect(page).toHaveURL(/categories/)
   await page.goto('/admin/promotions')
-  await expect(page.getByRole('heading', { level: 1, name: 'Promotions' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Slider & banner pictures' }),
+  ).toBeVisible()
   await page.goto('/admin/more')
   await page.getByRole('link', { name: 'Help center' }).last().click()
   await expect(page.getByRole('heading', { level: 1, name: 'Help center' })).toBeVisible()
@@ -567,7 +570,7 @@ test('logos: owner uploads a logo and favicon, links a footer logo from Drive, t
   // The fake Drive file has no thumbnail: its proxy answers 404 (as in the product images test).
   test.info().annotations.push({ type: 'allow-status', description: '404' })
   await signedIn(page)
-  await page.goto('/admin/design')
+  await page.goto('/admin/logo')
   await expect(page.getByRole('heading', { name: 'Logos & icon' })).toBeVisible()
   await a11y('iframe')
   const slot = (s: string) => page.getByTestId(`brand-${s}`)
@@ -590,7 +593,7 @@ test('logos: owner uploads a logo and favicon, links a footer logo from Drive, t
   await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute('href', /\/api\/media\//)
   await a11y()
 
-  await page.goto('/admin/design')
+  await page.goto('/admin/logo')
   for (const s of ['logo', 'favicon', 'footerLogo']) {
     await slot(s).getByRole('button', { name: 'Remove' }).click()
     await expect(slot(s).getByRole('button', { name: 'Remove' })).toHaveCount(0)
@@ -1691,6 +1694,22 @@ test('free delivery rule with the cart hint; per-product quantity and order limi
   await page.getByRole('dialog', { name: 'Cart' }).getByRole('button', { name: '+' }).click()
   await expect(page.getByTestId('free-hint')).toHaveText('🎉 Your delivery is free')
   await rules('', '')
+
+  // The owner sets what each area pays; checkout charges it.
+  const charge = page.getByLabel('Outside Dhaka (৳)')
+  const setCharge = async (v: string) => {
+    await page.goto('/admin/store')
+    await charge.fill(v)
+    await page.getByRole('button', { name: 'Save' }).click()
+    await saved(page)
+  }
+  await page.goto('/admin/store')
+  const before = await charge.inputValue()
+  await setCharge('150')
+  await page.goto('/checkout')
+  await page.getByLabel('Outside Dhaka').check()
+  await expect(page.getByTestId('checkout-total')).toHaveText('৳1,350')
+  await setCharge(before)
 })
 
 test('district list at checkout and zones by district (C4, C17)', async ({ page, a11y }) => {
