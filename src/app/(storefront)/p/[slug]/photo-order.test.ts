@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { photosFor } from './photo-order'
+import { firstPick, photosFor } from './photo-order'
 
 const img = (src: string, option: string | null = null) => ({ src, color: '#000', option })
 const order = (xs: { src: string }[]) => xs.map((x) => x.src).join('')
@@ -12,5 +12,14 @@ describe('photosFor', () => {
     expect(order(photosFor(colours, ['Red']))).toBe('abc')
     expect(order(photosFor([img('main'), img('b', 'Grey')], ['Grey']))).toBe('mainb')
     expect(photosFor([], ['Grey'])).toEqual([])
+  })
+})
+
+describe('firstPick', () => {
+  it('opens on the first combination in stock, or the first one when all are sold out', () => {
+    const [out, few, many] = [{ stock: 0 }, { stock: 1 }, { stock: 9 }]
+    expect(firstPick([out, few, many])).toBe(few)
+    expect(firstPick([out])).toBe(out)
+    expect(firstPick([])).toBeUndefined()
   })
 })

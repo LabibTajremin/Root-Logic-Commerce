@@ -1770,6 +1770,13 @@ test('district list at checkout sets the delivery charge; the owner can fix it o
   await expect(list).toBeVisible()
   await district.press('Escape')
   await expect(list).toHaveCount(0)
+  // Closed but still in the box: an arrow or a tap brings the list back.
+  await district.press('ArrowDown')
+  await expect(list).toBeVisible()
+  await district.press('Escape')
+  await expect(list).toHaveCount(0)
+  await district.click()
+  await expect(list).toBeVisible()
   await district.fill('raj')
   await district.press('ArrowDown')
   await district.press('ArrowUp')

@@ -97,7 +97,6 @@ export const DistrictPicker = ({
                   aria-selected={i === at}
                   ref={i === at ? intoView : undefined}
                   // Keeps the focus (and so the list) until the tap lands.
-                  onPointerDown={(e) => e.preventDefault()}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => pick(d)}
                   className="flex min-h-11 cursor-pointer items-center px-3 text-sm hover:bg-soft aria-selected:bg-soft"
