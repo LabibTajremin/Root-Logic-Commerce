@@ -25,5 +25,5 @@ Next.js 16 App Router (TS strict, `output: standalone`) · PostgreSQL 16 + Drizz
 - `pnpm coverage:merge` — merge `.coverage/{unit,browser,server-v8}` → `coverage/`
 
 ## Coverage mechanics
-Vitest raw V8 via `vitest-monocart-coverage` (`mcr.config.mjs`); e2e browser V8 via fixture (`tests/e2e/fixtures.ts`); Next server V8 via `NODE_V8_COVERAGE` on a `COVERAGE=1` webpack build (`.next-cov`). Merge keeps only route chunks + files that exist under `src/`.
+Vitest raw V8 via `vitest-monocart-coverage` (`mcr.config.mjs`); e2e browser V8 via fixture (`tests/e2e/fixtures.ts`); Next server V8 via `NODE_V8_COVERAGE` on a `COVERAGE=1` webpack build (`.next-cov`). Merge keeps only route chunks + files that exist under `src/`. webpack copies a server module into several chunks: one copy at 100% on its own is enough.
 e2e fixture fails a test on console errors/warnings, page errors, failed requests, HTTP ≥ 400 (allow via `allow-status` annotation).

@@ -9,6 +9,7 @@ import { CoverageReport } from 'monocart-coverage-reports'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const METRICS = ['lines', 'branches', 'functions', 'statements']
 // Explicit exclusions (spec §8): generated, migrations, pure types, data and config.
@@ -83,9 +84,35 @@ for (const [name, res] of [
   }
 }
 
+// webpack copies one server module into several chunks but runs one copy. The merge can then
+// report webpack's own async wrapper as our function: it is mapped to our line 1 in the idle
+// copies only. One copy that is 100% by itself settles it, as every line did run in it.
+const built = '.next-cov/server'
+const bundles = (existsSync(built) ? walk(built) : []).filter((m) => m.endsWith('.js.map'))
+const fullCopy = async (p) => {
+  for (const map of bundles.filter((m) => readFileSync(m, 'utf8').includes(`rlc/${p}"`))) {
+    const { files } = await layer(
+      'server-copy',
+      (r) => r.addFromDir('.coverage/server-v8'),
+      (x) => tagged(x) === p,
+      {
+        entryFilter: (e) =>
+          e.url.startsWith('file:') && fileURLToPath(e.url).endsWith(map.slice(0, -4)),
+        sourcePath: unify,
+        logging: 'error',
+      },
+    )
+    const f = files?.find((x) => tagged(x.sourcePath) === p)
+    if (f && f.summary.lines.total > 0 && full(f)) return f
+  }
+}
+
+const below = [...byFile.values()].filter((h) => h.name === 'server' && !full(h.f)).length
 const problems = []
 for (const p of sources) {
   const hit = byFile.get(p)
+  // Many files below 100% means a partial run, not this quirk; checking each would take ages.
+  if (below <= 10 && hit?.name === 'server' && !full(hit.f)) hit.f = (await fullCopy(p)) ?? hit.f
   if (!hit) problems.push(`${p}: not executed by any test`)
   else if (!full(hit.f)) {
     const gaps = METRICS.filter((m) => hit.f.summary[m].pct !== 100 && hit.f.summary[m].total > 0)
