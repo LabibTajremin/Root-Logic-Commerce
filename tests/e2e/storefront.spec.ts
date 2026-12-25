@@ -961,6 +961,22 @@ test('robots.txt and sitemap.xml use the store origin', async ({ page, request }
   }
 })
 
+test('a new product takes several photos at once', async ({ page }) => {
+  const name = `Gallery ${uid()}`
+  await signedIn(page)
+  await page.goto('/admin/products/new')
+  await page.getByLabel('Product name').fill(name)
+  await page.getByLabel('Price (৳)', { exact: true }).fill('300')
+  await page.getByLabel('Stock quantity').fill('2')
+  await page
+    .getByLabel('Product photos (you can pick several)')
+    .setInputFiles([await photo('#aa0000'), await photo('#0000aa')])
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page).toHaveURL(/\/admin\/products$/)
+  await page.goto(`/p/${slug(name)}`)
+  await expect(page.getByRole('list', { name: 'Photos' }).getByRole('listitem')).toHaveCount(2)
+})
+
 test('product images: upload checks, Drive links, removal, and the shop shows them', async ({
   page,
   a11y,
