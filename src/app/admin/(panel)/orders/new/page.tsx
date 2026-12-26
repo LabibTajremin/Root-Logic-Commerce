@@ -64,6 +64,7 @@ export default async function NewOrderPage() {
             value: z.id,
             label: `${z.label} — ${money(z.charge)}`,
           }))}
+          rule={business.address}
           sources={orderSources.map((s) => ({ value: s, label: t(`source.${s}`) }))}
           labels={labels}
           hints={Object.fromEntries(

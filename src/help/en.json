@@ -256,7 +256,7 @@
   "manual.area": "Thana or area, e.g. Mirpur. Couriers use it to route the parcel.",
   "manual.address": "House, road and a landmark, so the rider can find the place.",
   "manual.items": "Pick each product and how many. “Add another product” adds a row.",
-  "manual.zoneId": "Sets the delivery charge added to the order.",
+  "manual.zoneId": "Set from the district, and it decides the delivery charge. Change it if it is wrong.",
   "manual.discount": "Taka off the order total, e.g. a phone-only offer. 0 for none.",
   "manual.source": "Where the order came from. The orders list can be filtered by it.",
   "manual.note": "Anything the packer or courier should know, e.g. “Call before delivery”.",
@@ -374,5 +374,5 @@
   "shots.caption": "Optional short line under the screenshot, e.g. “Delivered in Sylhet”.",
   "page.logo": "Upload the logo in your header, the one for dark mode, the footer logo and the small icon in the browser tab.",
   "store.charge": "What the shopper pays for delivery in this area. 0 makes it free. Orders already placed keep their charge.",
-  "order.zone": "Set from the buyer’s district. Change it if it is wrong: the delivery charge and the total follow."
+  "order.zone": "Follows the district, also when you change the district here. Pick another zone if it is wrong, then save: the delivery charge and the total follow."
 }

@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import type { AddressRule } from '@/modules/orders/client'
 import { ActionForm } from '@/ui/action-form'
 import { Labelled } from '@/ui/primitives'
+import { DistrictInput } from '../district-input'
 import { createManualOrder, findCustomer } from './actions'
 
 type Option = { value: string; label: string }
@@ -12,12 +14,15 @@ const input = 'min-h-11 rounded-control border border-line bg-surface px-3'
 export const NewOrderForm = ({
   products,
   zones,
+  rule,
   sources,
   labels: L,
   hints: H,
 }: {
   products: Option[]
   zones: Option[]
+  /** Which zone each district is charged as. */
+  rule: AddressRule
   sources: Option[]
   labels: Record<string, string>
   /** ⓘ help per field, rendered on the server. */
@@ -37,8 +42,12 @@ export const NewOrderForm = ({
     const phone = (form.elements.namedItem('phone') as HTMLInputElement).value
     const c = await findCustomer(phone)
     setFound(c ? L.found! : L.notFound!)
-    for (const [k, v] of Object.entries(c ?? {}))
-      (form.elements.namedItem(k) as HTMLInputElement).value = v
+    for (const [k, v] of Object.entries(c ?? {})) {
+      const el = form.elements.namedItem(k) as HTMLInputElement
+      el.value = v
+      // Like typing, so the district sets the zone.
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    }
   }
   return (
     <ActionForm action={createManualOrder} className="flex flex-col gap-4">
@@ -61,7 +70,17 @@ export const NewOrderForm = ({
       </p>
       {(['name', 'district', 'area', 'address'] as const).map((k) => (
         <Labelled key={k} id={k} label={L[k]!} hint={H[k]}>
-          <input id={k} name={k} required className={input} />
+          {k === 'district' ? (
+            <DistrictInput
+              id={k}
+              required
+              className={input}
+              rule={rule}
+              zoneIds={zones.map((z) => z.value)}
+            />
+          ) : (
+            <input id={k} name={k} required className={input} />
+          )}
         </Labelled>
       ))}
       <fieldset className="flex min-w-0 flex-col gap-3">
