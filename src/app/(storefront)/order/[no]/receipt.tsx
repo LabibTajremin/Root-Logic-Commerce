@@ -91,11 +91,15 @@ export const Receipt = ({ o, t, money, shop }: Props) => {
           <thead>
             <tr className="bg-soft text-xs tracking-wider text-muted uppercase print:bg-soft">
               <th className="px-3 py-2 text-start font-semibold">{t('receipt.item')}</th>
-              <th className="px-3 py-2 text-end font-semibold whitespace-nowrap">{t('receipt.qty')}</th>
+              <th className="px-3 py-2 text-end font-semibold whitespace-nowrap">
+                {t('receipt.qty')}
+              </th>
               <th className="hidden px-3 py-2 text-end font-semibold whitespace-nowrap sm:table-cell print:table-cell">
                 {t('receipt.price')}
               </th>
-              <th className="px-3 py-2 text-end font-semibold whitespace-nowrap">{t('receipt.amount')}</th>
+              <th className="px-3 py-2 text-end font-semibold whitespace-nowrap">
+                {t('receipt.amount')}
+              </th>
             </tr>
           </thead>
           <tbody>
