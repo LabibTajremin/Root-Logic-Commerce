@@ -297,7 +297,7 @@ export const CheckoutForm = ({
       onSubmit={submit}
       onInput={onType}
       aria-busy={pending}
-      className="grid gap-6 md:grid-cols-[1fr_360px]"
+      className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_360px]"
     >
       <div className="flex flex-col gap-6">
         <p
@@ -374,7 +374,7 @@ export const CheckoutForm = ({
                   : locFailed && L.locationFailed}
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <DistrictPicker
               label={L.district!}
               listLabel={L.districtList!}
