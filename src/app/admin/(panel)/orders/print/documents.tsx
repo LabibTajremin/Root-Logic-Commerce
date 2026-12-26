@@ -1,4 +1,4 @@
-import { lineName, type OrderDetail } from '@/modules/orders'
+import { lineName, orderIdOf, type OrderDetail } from '@/modules/orders'
 import { Barcode } from '@/ui/barcode'
 import { BrandLogo, ShopMonogram } from '@/ui/brand-logo'
 
@@ -62,6 +62,10 @@ export const InvoiceDoc = (d: Doc) => {
       data-testid="invoice"
     >
       <Head {...d} title={t('invoice.title')} />
+      <p>
+        {t('order.id')}: <span className="font-semibold tabular-nums">{orderIdOf(o)}</span>
+        <span className="block text-xs">{t('order.idHint')}</span>
+      </p>
       <ShipTo {...d} />
       <table className={`w-full ${LOOK[design].table}`}>
         <tbody>

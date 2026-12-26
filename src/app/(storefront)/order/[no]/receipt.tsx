@@ -1,4 +1,4 @@
-import { lineName, type OrderDetail } from '@/modules/orders'
+import { lineName, orderIdOf, type OrderDetail } from '@/modules/orders'
 import { BrandLogo, ShopMonogram } from '@/ui/brand-logo'
 
 type Props = {
@@ -51,6 +51,9 @@ export const Receipt = ({ o, t, money, shop }: Props) => {
               {t('receipt.title')}
             </p>
             <p className="font-heading text-2xl">#{o.orderNo}</p>
+            <p className="font-semibold tabular-nums">
+              {t('order.id')}: {orderIdOf(o)}
+            </p>
             <p className="text-xs text-muted">{date}</p>
           </div>
         </header>
@@ -88,11 +91,15 @@ export const Receipt = ({ o, t, money, shop }: Props) => {
           <thead>
             <tr className="bg-soft text-xs tracking-wider text-muted uppercase print:bg-soft">
               <th className="px-3 py-2 text-start font-semibold">{t('receipt.item')}</th>
-              <th className="px-3 py-2 text-end font-semibold">{t('receipt.qty')}</th>
-              <th className="hidden px-3 py-2 text-end font-semibold sm:table-cell print:table-cell">
+              <th className="px-3 py-2 text-end font-semibold whitespace-nowrap">
+                {t('receipt.qty')}
+              </th>
+              <th className="hidden px-3 py-2 text-end font-semibold whitespace-nowrap sm:table-cell print:table-cell">
                 {t('receipt.price')}
               </th>
-              <th className="px-3 py-2 text-end font-semibold">{t('receipt.amount')}</th>
+              <th className="px-3 py-2 text-end font-semibold whitespace-nowrap">
+                {t('receipt.amount')}
+              </th>
             </tr>
           </thead>
           <tbody>

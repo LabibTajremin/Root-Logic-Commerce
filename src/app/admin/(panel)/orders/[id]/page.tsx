@@ -2,7 +2,13 @@ import { paymentChip } from '@/modules/payments'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { editableStatuses, lineName, nextStatuses, returnReasons } from '@/modules/orders'
+import {
+  editableStatuses,
+  lineName,
+  nextStatuses,
+  orderIdOf,
+  returnReasons,
+} from '@/modules/orders'
 import { isUuid } from '@/modules/shared'
 import { currentSettings } from '@/server/request'
 import { ActionForm } from '@/ui/action-form'
@@ -12,6 +18,7 @@ import { adminContext } from '../../context'
 import { FieldHint, HintedField } from '../../field-hint'
 import { CourierCard } from './courier-card'
 import { CourierScore } from '../courier-score'
+import { DistrictInput } from '../district-input'
 import { changeStatus, editShipping, recordReturn, restoreOrder, trashOrder } from '../actions'
 import { addBlock } from '../../fraud/actions'
 import { addFollowUp } from '../../customers/actions'
@@ -148,7 +155,18 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                   ).map(([k, v]) => (
                     <div key={k} className="flex flex-col gap-1.5 font-semibold">
                       <label htmlFor={`ship-${k}`}>{t(`order.ship_${k}`)}</label>
-                      <input id={`ship-${k}`} name={k} defaultValue={v} className={field} />
+                      {k === 'district' ? (
+                        <DistrictInput
+                          id="ship-district"
+                          defaultValue={v}
+                          className={field}
+                          rule={business.address}
+                          zoneIds={business.deliveryZones.map((z) => z.id)}
+                          kept={business.deliveryZones.find((z) => z.label === o.deliveryZone)?.id}
+                        />
+                      ) : (
+                        <input id={`ship-${k}`} name={k} defaultValue={v} className={field} />
+                      )}
                     </div>
                   ))}
                   <div className="flex flex-col gap-1.5">
@@ -391,6 +409,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <div className="flex flex-col gap-5">
           <Card className="flex flex-col gap-2">
             <h2 className="font-semibold">{t('order.customer')}</h2>
+            <p className="text-sm text-muted" data-testid="order-id">
+              {t('order.id')}: {orderIdOf(o)}
+            </p>
             <p className="font-semibold">{o.shipName}</p>
             <p className="text-sm">{o.shipPhone}</p>
             {scores && (

@@ -397,6 +397,10 @@ export const orders = pgTable(
     id: id(),
     storeId: storeId(),
     orderNo: integer().notNull(),
+    // The random half of the order ID on the invoice; the database fills it for every order.
+    trackCode: text()
+      .notNull()
+      .default(sql`upper(left(gen_random_uuid()::text, 8))`),
     customerId: uuid()
       .notNull()
       .references(() => customers.id, { onDelete: 'restrict' }),

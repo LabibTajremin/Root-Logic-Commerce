@@ -102,6 +102,8 @@ export type OrderEvent = {
   createdAt: Date
 }
 export type OrderDetail = OrderSummary & {
+  /** The random half of the order ID (see orderIdOf). */
+  trackCode: string
   subtotal: number
   deliveryCharge: number
   discount: number
@@ -195,6 +197,7 @@ export type OrdersRepo = {
   soldSince(storeId: string, productIds: string[], since: Date): Promise<Map<string, number>>
   get(storeId: string, id: string): Promise<OrderDetail | null>
   findForTracking(storeId: string, orderNo: number, phone: string): Promise<OrderDetail | null>
+  findByOrderId(storeId: string, orderNo: number, code: string): Promise<OrderDetail | null>
   /** The newest order placed with this phone (C12 customer lookup). */
   latestForPhone(storeId: string, phone: string): Promise<OrderDetail | null>
   list(storeId: string, filter: OrderFilter): Promise<{ rows: OrderRow[]; total: number }>

@@ -6,11 +6,13 @@ import { trackOrder, type TrackState } from './actions'
 export const TrackForm = ({
   labels: L,
   initialNo,
+  initial,
 }: {
   labels: Record<string, string>
   initialNo: string
+  initial: TrackState
 }) => {
-  const [state, run, pending] = useActionState(trackOrder, {} as TrackState)
+  const [state, run, pending] = useActionState(trackOrder, initial)
   return (
     <div className="flex flex-col gap-6">
       <form
@@ -26,8 +28,8 @@ export const TrackForm = ({
             id="no"
             name="no"
             required
-            inputMode="numeric"
-            pattern="[0-9]+"
+            autoComplete="off"
+            autoCapitalize="characters"
             defaultValue={initialNo}
             className="min-h-11 rounded-control border border-line bg-bg px-3"
           />
@@ -39,11 +41,14 @@ export const TrackForm = ({
           <input
             id="phone"
             name="phone"
-            required
             type="tel"
             autoComplete="tel"
+            aria-describedby="phone-hint"
             className="min-h-11 rounded-control border border-line bg-bg px-3"
           />
+          <p id="phone-hint" className="text-xs text-muted">
+            {L.phoneHint}
+          </p>
         </div>
         <button
           disabled={pending}
@@ -76,7 +81,9 @@ export const TrackForm = ({
               {state.order.status}
             </span>
           </p>
-          <p className="text-sm text-muted">{state.order.placed}</p>
+          <p className="text-sm text-muted">
+            {state.order.placed} · {L.id} {state.order.id}
+          </p>
           <ul className="flex flex-col gap-1 text-sm">
             {state.order.items.map((i) => (
               <li key={i.name} className="flex justify-between">
