@@ -1,5 +1,6 @@
 /** The 64 districts of Bangladesh: English (the stored key), Bangla, and older spellings. */
-export const bdDistricts: { en: string; bn: string; aka?: string[] }[] = [
+export type District = { en: string; bn: string; aka?: string[] }
+export const bdDistricts: District[] = [
   { en: 'Bagerhat', bn: 'বাগেরহাট' },
   { en: 'Bandarban', bn: 'বান্দরবান' },
   { en: 'Barguna', bn: 'বরগুনা' },
@@ -86,17 +87,28 @@ export const detectDistrict = (text: string): string | null => {
 }
 
 export type AddressRule = {
-  mode: 'text' | 'picker'
   /** District (English name) → delivery zone id. */
   districtZones: Record<string, string>
-  /** Zone for any other district; '' = don't guess. */
+  /** Zone for any other district. */
   otherZone: string
 }
 
-/** C17: the zone a typed district/address points to, if the shop has one for it. */
-export const detectZone = (text: string, rule: AddressRule, zoneIds: string[]): string | null => {
-  const d = detectDistrict(text)
-  if (!d) return null
-  const z = rule.districtZones[d] ?? rule.otherZone
-  return zoneIds.includes(z) ? z : null
+/**
+ * C17: the zone a district is charged as. Always one of the shop's zones: a district the
+ * shop has no (or a removed) zone for pays the last one, normally the far one.
+ */
+export const zoneOf = (district: string, rule: AddressRule, zoneIds: string[]): string => {
+  const z = rule.districtZones[detectDistrict(district) ?? ''] ?? rule.otherZone
+  return zoneIds.includes(z) ? z : zoneIds.at(-1)!
+}
+
+/** Districts for what is typed so far, those starting with it first; all of them for nothing. */
+export const searchDistricts = (typed: string): District[] => {
+  const q = typed.trim().toLowerCase()
+  const names = (d: District) => [d.en, d.bn, ...(d.aka ?? [])].map((n) => n.toLowerCase())
+  const starts = bdDistricts.filter((d) => names(d).some((n) => n.startsWith(q)))
+  return [
+    ...starts,
+    ...bdDistricts.filter((d) => !starts.includes(d) && names(d).some((n) => n.includes(q))),
+  ]
 }

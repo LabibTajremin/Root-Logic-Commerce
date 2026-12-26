@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { helpText } from '@/help'
 import type { Banner, BannerKind } from '@/modules/promotions'
 import { ActionForm } from '@/ui/action-form'
+import { photoTypes } from '@/ui/photo-types'
 import { Badge, Button, Card, Field, LockBadge } from '@/ui/primitives'
 import { SortableList } from '@/ui/sortable-list'
 import { adminContext } from '../context'
@@ -23,6 +25,10 @@ const summary = (b: Banner) => {
   if (d.kind === 'video') return d.caption
   return d.message
 }
+
+/** The first picture of a banner, so the owner sees which one they are hiding or deleting. */
+const picture = ({ data: d }: Banner) =>
+  d.kind === 'poster' ? d.imageId : d.kind === 'images' ? d.mediaIds[0] : null
 
 export default async function PromotionsPage({
   searchParams,
@@ -97,13 +103,10 @@ export default async function PromotionsPage({
     ),
     images: (
       <>
-        {file(
-          'images',
-          'promotions.images',
-          'promotions.imagesHint',
-          'image/jpeg,image/png,image/webp',
-          { multiple: true, required: true },
-        )}
+        {file('images', 'promotions.images', 'promotions.imagesHint', photoTypes, {
+          multiple: true,
+          required: true,
+        })}
         {link}
         {field('href', 'promotions.href')}
       </>
@@ -111,12 +114,7 @@ export default async function PromotionsPage({
     poster: (
       <>
         {field('background', 'promotions.background', { type: 'color', defaultValue: '#3C6430' })}
-        {file(
-          'image',
-          'promotions.image',
-          'promotions.imagesHint',
-          'image/jpeg,image/png,image/webp',
-        )}
+        {file('image', 'promotions.image', 'promotions.imagesHint', photoTypes)}
         {field('headline', 'promotions.headline', { required: true, maxLength: 80 })}
         {field('sub', 'promotions.sub', { maxLength: 160 })}
         {field('cta', 'promotions.cta', { maxLength: 30 })}
@@ -170,6 +168,17 @@ export default async function PromotionsPage({
                 className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
                 data-testid="banner-row"
               >
+                {picture(b) && (
+                  <span className="relative h-12 w-20 overflow-hidden rounded-control bg-soft">
+                    <Image
+                      src={`/api/media/${picture(b)}`}
+                      alt=""
+                      fill
+                      sizes="160px"
+                      className="object-cover"
+                    />
+                  </span>
+                )}
                 <Badge tone={b.active ? 'success' : 'neutral'}>
                   {t(b.active ? 'promotions.on' : 'promotions.off')}
                 </Badge>

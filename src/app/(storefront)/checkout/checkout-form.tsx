@@ -5,14 +5,15 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 import { normalizeBdPhone } from '@/modules/customers'
 import {
-  bdDistricts,
-  detectZone,
+  detectDistrict,
   freeShipping,
+  zoneOf,
   type AddressRule,
   type FreeShippingRule,
 } from '@/modules/orders/client'
 import { comboSaving, type Combo } from '@/modules/deals/client'
 import { formatMoney, type MoneyFormat } from '@/modules/shared'
+import { DistrictPicker } from './district-picker'
 import { cart, useCart, type CartLine } from '../cart-store'
 import { preciseLocation } from '@/ui/precise-location'
 import { SpeakInto } from '@/ui/speak-into'
@@ -31,6 +32,9 @@ import {
 // C1: this browser's own copy of what was typed (the shop's copy is the server draft).
 const KEPT = 'rlc-checkout'
 let typed: ReturnType<typeof setTimeout> | undefined
+const saveSoon = (data: FormData) => {
+  typed = setTimeout(() => void saveDraft(data), 800)
+}
 /** Ref callback: the form mounts once the cart is known, then gets the kept fields back. */
 const restore = (form: HTMLFormElement) => {
   const raw = localStorage.getItem(KEPT)
@@ -42,6 +46,8 @@ const restore = (form: HTMLFormElement) => {
       ...JSON.parse(raw),
     }
     for (const el of fields) el.value = kept[el.name]
+    // Announced like typing, so the kept district sets its delivery charge.
+    fillField('district', kept.district)
     form.querySelector<HTMLElement>('[data-restored]')!.hidden = false
   }
   // Leaving checkout drops a draft save still waiting to go.
@@ -134,7 +140,9 @@ export const CheckoutForm = ({
   const items = landing ? [landing.line] : cartItems
   const setQty = landing ? (_: string, qty: number) => landing.setQty(qty) : cart.setQty
   const router = useRouter()
-  const [zoneId, setZoneId] = useState(zones[0]!.id)
+  // C17: set by the district alone; '' until there is one.
+  const [zoneId, setZoneId] = useState('')
+  const zone = zones.find((z) => z.id === zoneId)
   const [error, setError] = useState('')
   const [otpTo, setOtpTo] = useState('')
   const [credit, setCredit] = useState('')
@@ -196,20 +204,21 @@ export const CheckoutForm = ({
       () => (setFinding(false), setLocFailed(true)),
     )
   }
-  // C17: the zone the typed address points to (shown as a chip; the shopper can still change it).
-  const [detected, setDetected] = useState<string | null>(null)
   const onType = (e: FormEvent<HTMLFormElement>) => {
     const form = e.currentTarget
     const data = new FormData(form)
-    // Only address typing re-guesses, so a zone the shopper picked stays picked.
-    if (['district', 'area', 'address'].includes((e.target as HTMLInputElement).name)) {
-      const z = detectZone(
-        ['district', 'area', 'address'].map((k) => data.get(k)).join(' '),
-        address,
-        zones.map((z) => z.id),
-      )
-      setDetected(z)
-      if (z) setZoneId(z)
+    const district = String(data.get('district'))
+    const next = detectDistrict(district)
+      ? zoneOf(
+          district,
+          address,
+          zones.map((z) => z.id),
+        )
+      : ''
+    if (next !== zoneId) {
+      setZoneId(next)
+      // A code already checked is priced again for the new delivery charge.
+      if (quote) applyCode(form, next)
     }
     const now = Object.fromEntries(
       [...form.querySelectorAll<HTMLInputElement>('[data-kept]')].map((el) => [el.name, el.value]),
@@ -218,7 +227,7 @@ export const CheckoutForm = ({
     clearTimeout(typed)
     // The shop only gets a draft once the phone is a real BD number.
     if (!normalizeBdPhone(now.phone!)) return
-    typed = setTimeout(() => void saveDraft(data), 800)
+    saveSoon(data)
   }
   const money = (m: number) => formatMoney(m, moneyFormat)
   const subtotal = items.reduce((s, l) => s + l.price * l.qty, 0)
@@ -229,7 +238,7 @@ export const CheckoutForm = ({
     productIds: items.map((l) => l.productId),
   }).free
     ? 0
-    : zones.find((z) => z.id === zoneId)!.charge
+    : (zone?.charge ?? 0)
   const payload = JSON.stringify(
     items.map((l) => ({ productId: l.productId, variantId: l.variantId, quantity: l.qty })),
   )
@@ -247,8 +256,11 @@ export const CheckoutForm = ({
     : shown && 'discount' in shown
       ? shown.discount
       : comboSave
-  const applyCode = (form: HTMLFormElement) =>
-    start(async () => setQuote({ for: payload + zoneId, q: await quoteOrder(new FormData(form)) }))
+  function applyCode(form: HTMLFormElement, to = zoneId) {
+    // Free delivery is worth nothing until the charge is known.
+    if (!to) return setQuote({ for: payload, q: { error: L.pickDistrict! } })
+    start(async () => setQuote({ for: payload + to, q: await quoteOrder(new FormData(form)) }))
+  }
 
   if (items.length === 0)
     return (
@@ -265,6 +277,7 @@ export const CheckoutForm = ({
     const form = new FormData(e.currentTarget)
     // A pending draft save must not land after the order (it would leave a stale draft).
     clearTimeout(typed)
+    if (!zoneId) return setError(L.pickDistrict!)
     setError('')
     start(async () => {
       const r = await placeOrder(form)
@@ -362,26 +375,14 @@ export const CheckoutForm = ({
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              id="district"
-              data-kept
-              label={L.district}
-              required
-              minLength={2}
-              list={address.mode === 'picker' ? 'bd-districts' : undefined}
+            <DistrictPicker
+              label={L.district!}
+              listLabel={L.districtList!}
+              none={L.districtNone!}
             />
             <Input id="area" data-kept label={L.area} required minLength={2} />
           </div>
           <p className="text-xs text-muted">{L.thanaHint}</p>
-          {address.mode === 'picker' && (
-            <datalist id="bd-districts">
-              {bdDistricts
-                .flatMap((d) => [d.en, d.bn])
-                .map((n) => (
-                  <option key={n} value={n} />
-                ))}
-            </datalist>
-          )}
           <Input
             id="address"
             data-kept
@@ -419,32 +420,6 @@ export const CheckoutForm = ({
               {L.giftWrap}
             </label>
           )}
-        </Section>
-        <Section title={L.zone}>
-          {detected && (
-            <p
-              data-testid="zone-detected"
-              className="w-fit rounded-full bg-soft px-3 py-1 text-sm font-semibold"
-            >
-              {L.zoneDetected!.replace('{{zone}}', zones.find((z) => z.id === detected)!.label)}
-            </p>
-          )}
-          {zones.map((z) => (
-            <label
-              key={z.id}
-              className="flex min-h-11 items-center gap-3 rounded-control border border-line px-3"
-            >
-              <input
-                type="radio"
-                name="zoneId"
-                value={z.id}
-                checked={z.id === zoneId}
-                onChange={() => setZoneId(z.id)}
-              />
-              <span className="flex-1">{z.label}</span>
-              <span className="font-semibold">{money(z.charge)}</span>
-            </label>
-          ))}
         </Section>
         {credits && (
           <Section title={L.credits}>
@@ -539,8 +514,8 @@ export const CheckoutForm = ({
           <span>{money(subtotal)}</span>
         </p>
         <p className="flex justify-between text-sm">
-          <span>{L.zone}</span>
-          <span>{money(charge)}</span>
+          <span data-testid="zone-detected">{zone ? `${L.zone} · ${zone.label}` : L.zone}</span>
+          <span>{zone ? money(charge) : L.pickDistrict}</span>
         </p>
         {discount > 0 && (
           <p className="flex justify-between text-sm text-success" data-testid="checkout-discount">

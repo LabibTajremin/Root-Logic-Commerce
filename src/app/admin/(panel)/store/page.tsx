@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { helpText } from '@/help'
 import { currentSettings } from '@/server/request'
 import { ActionForm } from '@/ui/action-form'
+import { photoTypes } from '@/ui/photo-types'
 import { Button, Card, Field } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { FieldHint, HintedField } from '../field-hint'
@@ -14,6 +15,7 @@ import {
   saveBusiness,
 } from '../settings-actions'
 import { SortableList } from '@/ui/sortable-list'
+import { JumpLinks } from '../jump-links'
 import { PageTitle } from '../page-title'
 
 export const metadata: Metadata = { title: 'Shop info' }
@@ -39,7 +41,13 @@ export default async function StorePage() {
       />
     </HintedField>
   )
-  const zoneSelect = (id: string, label: string, value: string, none: string, help?: string) => (
+  const zoneSelect = (
+    id: string,
+    label: string,
+    value: string,
+    none: string | null,
+    help?: string,
+  ) => (
     <HintedField key={id} id={id} help={help} label={label}>
       <select
         id={id}
@@ -47,7 +55,7 @@ export default async function StorePage() {
         defaultValue={value}
         className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
       >
-        <option value="">{none}</option>
+        {none && <option value="">{none}</option>}
         {business.deliveryZones.map((z) => (
           <option key={z.id} value={z.id}>
             {z.label}
@@ -60,9 +68,27 @@ export default async function StorePage() {
     <>
       <PageTitle id="store" />
       <p className="text-sm text-muted">{t('store.intro')}</p>
+      <JumpLinks
+        label={t('nav.onPage')}
+        links={[
+          ['contact', t('store.contact')],
+          ['delivery-charge', t('store.charges')],
+          ['free-delivery', t('store.freeShipping')],
+          ['order-limits', t('store.limits')],
+          ['checkout-address', t('store.addressTitle')],
+          ['order-buttons', t('store.pathsTitle')],
+          ['thank-you', t('store.thanksTitle')],
+          ['checkout-fields', t('store.checkoutFields')],
+          ['trust', t('trust.title')],
+          ['certificates', t('trust.certificates')],
+        ]}
+      />
       <Card>
         <ActionForm action={saveBusiness} className="flex flex-col gap-4" saved={t('common.saved')}>
           <input type="hidden" name="version" value={version} />
+          <h2 id="contact" className="scroll-mt-20 font-semibold">
+            {t('store.contact')}
+          </h2>
           {FIELDS.map((f) => (
             <Field
               key={f}
@@ -85,7 +111,28 @@ export default async function StorePage() {
               className="ms-auto size-6 accent-[var(--color-accent)]"
             />
           </div>
-          <fieldset className="flex flex-col gap-3">
+          <fieldset id="delivery-charge" className="grid scroll-mt-20 grid-cols-2 gap-3">
+            <legend className="mb-1 font-semibold">{t('store.charges')}</legend>
+            {business.deliveryZones.map((z) => (
+              <HintedField
+                key={z.id}
+                id={`charge.${z.id}`}
+                help="store.charge"
+                label={`${z.label} (৳)`}
+              >
+                <input
+                  id={`charge.${z.id}`}
+                  name={`charge.${z.id}`}
+                  type="number"
+                  min={0}
+                  required
+                  defaultValue={z.charge / 100}
+                  className="min-h-11 rounded-control border border-line bg-surface px-3 font-normal"
+                />
+              </HintedField>
+            ))}
+          </fieldset>
+          <fieldset id="free-delivery" className="flex scroll-mt-20 flex-col gap-3">
             <legend className="mb-1 font-semibold">{t('store.freeShipping')}</legend>
             {num('free.min', t('store.freeMin'), taka(business.freeShipping.minSubtotal))}
             <div className="flex items-center gap-1 text-sm font-semibold">
@@ -124,39 +171,19 @@ export default async function StorePage() {
               </select>
             </div>
           </fieldset>
-          <fieldset className="grid grid-cols-2 gap-3">
+          <fieldset id="order-limits" className="grid scroll-mt-20 grid-cols-2 gap-3">
             <legend className="mb-1 font-semibold">{t('store.limits')}</legend>
             {num('limits.min', t('store.minOrder'), taka(business.orderLimits.minOrder))}
             {num('limits.max', t('store.maxOrder'), taka(business.orderLimits.maxOrder))}
           </fieldset>
-          <fieldset className="flex flex-col gap-3">
+          <fieldset id="checkout-address" className="flex scroll-mt-20 flex-col gap-3">
             <legend className="mb-1 font-semibold">{t('store.addressTitle')}</legend>
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center gap-1">
-                <label htmlFor="address.mode" className="text-sm font-semibold">
-                  {t('store.addressMode')}
-                </label>
-                <FieldHint id="store.address.mode" anchor="address.mode" />
-              </div>
-              <select
-                id="address.mode"
-                name="address.mode"
-                defaultValue={business.address.mode}
-                className="min-h-11 rounded-control border border-line bg-surface px-3"
-              >
-                {(['text', 'picker'] as const).map((v) => (
-                  <option key={v} value={v}>
-                    {t(`store.address_${v}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
             <p className="text-sm text-muted">{t('store.zoneHint')}</p>
             {zoneSelect(
               'zone.other',
               t('store.otherZone'),
               business.address.otherZone,
-              t('store.noGuess'),
+              null,
               'store.zone.other',
             )}
             <details className="rounded-control border border-line p-3">
@@ -299,7 +326,7 @@ export default async function StorePage() {
               </div>
             ))}
           </fieldset>
-          <fieldset className="flex flex-col gap-3">
+          <fieldset id="trust" className="flex scroll-mt-20 flex-col gap-3">
             <legend className="mb-1 font-semibold">{t('trust.title')}</legend>
             <p className="text-sm text-muted">{t('trust.hint')}</p>
             <div className="flex min-h-11 items-center gap-1 text-sm font-semibold">
@@ -352,7 +379,9 @@ export default async function StorePage() {
       </Card>
       {/* B6: certificate photos for the trust strip (their own forms: files can't ride the big one). */}
       <Card className="flex flex-col gap-3">
-        <h2 className="font-semibold">{t('trust.certificates')}</h2>
+        <h2 id="certificates" className="scroll-mt-20 font-semibold">
+          {t('trust.certificates')}
+        </h2>
         <ul className="flex flex-col gap-2 text-sm" data-testid="admin-certificates">
           {business.trust.certificates.map((c) => (
             <li key={c.id} className="flex items-center justify-between gap-3">
@@ -374,13 +403,7 @@ export default async function StorePage() {
               <label htmlFor="cert-file">{t('trust.certificateFile')}</label>
               <FieldHint id="trust.certificateFile" anchor="cert-file" />
             </div>
-            <input
-              id="cert-file"
-              name="file"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              required
-            />
+            <input id="cert-file" name="file" type="file" accept={photoTypes} required />
           </div>
           <div className="flex flex-1 flex-col gap-1.5 text-sm font-semibold">
             <div className="flex items-center gap-1">

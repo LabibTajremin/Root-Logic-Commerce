@@ -3,6 +3,8 @@
 import { contentFromText, type BadgeTone } from '@/modules/catalog'
 import { act, type ActionState } from '../act'
 import { writeFor } from '../ai/write'
+import { unstage } from '../staged'
+import { readColours, uploadPhotos } from './colours'
 
 // Every key below is an input of the product form, so `get` never returns null here.
 const field = (f: FormData, k: string) => f.get(k) as string
@@ -45,12 +47,21 @@ const readProduct = (f: FormData) => ({
   }),
 })
 
-export async function saveProduct(_: ActionState, form: FormData) {
-  return act('products.manage', async ({ catalog, store }) => {
+export async function saveProduct(_: ActionState, sent: FormData) {
+  return act('products.manage', async ({ catalog, media, store, t }) => {
+    const form = await unstage(sent, media, store.id)
     const id = form.get('id') as string | null
     const data = readProduct(form)
     if (id) await catalog.updateProduct(store.id, id, data)
-    else await catalog.createProduct(store.id, data)
+    else {
+      // Files first: a photo the shop can't use stops here, before there is a product to repeat.
+      const photos = await uploadPhotos(media, store.id, form.getAll('photos') as File[])
+      const colours = await readColours(form, media, store.id)
+      const p = await catalog.createProduct(store.id, data)
+      for (const m of photos) await media.attach(store.id, p.id, m)
+      if (colours.length > 0) await catalog.addColours(store.id, p.id, colours, t('colours.option'))
+      for (const c of colours) if (c.photoId) await media.attach(store.id, p.id, c.photoId, c.name)
+    }
     return '/admin/products'
   })
 }

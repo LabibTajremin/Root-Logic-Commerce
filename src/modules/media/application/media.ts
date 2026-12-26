@@ -105,9 +105,21 @@ export const createMedia = ({
     },
 
     usage: async (storeId: string) => ({ used: await repo.usedBytes(storeId), quota: quotaBytes }),
-    async attach(storeId: string, productId: string, mediaId: string) {
-      if (!(await repo.attach(storeId, productId, mediaId)))
+    /** With an `optionValue` (a colour), the photo takes the place of that colour's old one. */
+    async attach(
+      storeId: string,
+      productId: string,
+      mediaId: string,
+      optionValue: string | null = null,
+    ) {
+      const old = optionValue
+        ? (await repo.forProducts(storeId, [productId])).filter(
+            (p) => p.optionValue === optionValue,
+          )
+        : []
+      if (!(await repo.attach(storeId, productId, mediaId, optionValue)))
         throw new DomainError('media.not_found')
+      for (const p of old) await repo.detach(storeId, productId, p.media.id)
     },
     detach: (storeId: string, productId: string, mediaId: string) =>
       repo.detach(storeId, productId, mediaId),

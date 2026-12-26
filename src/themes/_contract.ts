@@ -22,7 +22,12 @@ export type StoreView = {
 }
 export type CategoryView = { name: string; slug: string }
 /** `src` is the media base URL; the image loader appends the width. */
-export type ImageView = { src: string; color: string }
+export type ImageView = {
+  src: string
+  color: string
+  /** The colour (option value) this photo shows, if the owner said so. */
+  option?: string | null
+}
 export type ProductView = {
   id: string
   name: string

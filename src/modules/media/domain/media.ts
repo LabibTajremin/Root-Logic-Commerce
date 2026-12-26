@@ -14,6 +14,9 @@ export const UPLOAD_LIMITS = {
 } as const
 export type UploadPurpose = keyof typeof UPLOAD_LIMITS
 
+const text = (b: Uint8Array, from: number, to: number) =>
+  String.fromCharCode(...b.subarray(from, to))
+
 const starts = (b: Uint8Array, sig: number[], at = 0) => sig.every((x, i) => b[at + i] === x)
 
 // Only raster formats sharp re-encodes; SVG is refused (it can carry script).
@@ -23,6 +26,7 @@ export const sniffImage = (b: Uint8Array) => {
   if (starts(b, [0x52, 0x49, 0x46, 0x46]) && starts(b, [0x57, 0x45, 0x42, 0x50], 8))
     return 'image/webp'
   if (starts(b, [0x47, 0x49, 0x46, 0x38])) return 'image/gif'
+  if (text(b, 4, 8) === 'ftyp' && /^avi[fs]$/.test(text(b, 8, 12))) return 'image/avif'
   return null
 }
 
@@ -34,9 +38,14 @@ export const assertUpload = (
 ) => {
   if (b.byteLength > UPLOAD_LIMITS[purpose])
     throw new DomainError('media.too_large', { max: UPLOAD_LIMITS[purpose] })
+  if (isHeic(b)) throw new DomainError('media.heic')
   if (!sniffImage(b)) throw new DomainError('media.type')
   if (usedBytes >= quotaBytes) throw new DomainError('media.quota_full')
 }
+
+// iPhone photos copied to a computer; browsers other than Safari can't open them either.
+const isHeic = (b: Uint8Array) =>
+  text(b, 4, 8) === 'ftyp' && /^(hei[cxms]|hev[cx]|mif1|msf1)$/.test(text(b, 8, 12))
 
 /** Served widths: never upscale; tiny images keep their own width. */
 export const variantWidths = (width: number) => {

@@ -37,7 +37,9 @@ export const CommandPalette = ({ menu, labels }: { menu: SearchHit[]; labels: La
     if (v.trim().length < 2) setFound({ orders: [], products: [] })
     else start(async () => setFound(await adminSearch(v.trim())))
   }
-  const menus = q ? menu.filter((m) => m.label.toLowerCase().includes(q.toLowerCase())) : menu
+  const menus = q
+    ? menu.filter((m) => `${m.label} ${m.detail}`.toLowerCase().includes(q.toLowerCase()))
+    : menu
   const groups: [string, SearchHit[]][] = [
     [labels.menus, menus.slice(0, 6)],
     [labels.orders, found.orders],

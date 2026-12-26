@@ -1,4 +1,5 @@
 import type { FeatureId } from '@/modules/plans'
+import { zoneOf } from '@/modules/orders'
 import type { Business } from '@/modules/site-settings'
 
 /**
@@ -13,6 +14,14 @@ export const shopRulesOf = (b: Business, on: (id: FeatureId) => boolean) => ({
   flash: on('flashSales') ? b.flashSale : null,
   preOrder: on('preOrder'),
 })
+
+/** The delivery zone a district is charged as, from the shop's settings. */
+export const zoneFor = (b: Business, district: string) =>
+  zoneOf(
+    district,
+    b.address,
+    b.deliveryZones.map((z) => z.id),
+  )
 
 /** For admin actions: the store's switched-on modules as a check. */
 export const activeModules = (list: { id: FeatureId; active: boolean }[]) => (id: FeatureId) =>

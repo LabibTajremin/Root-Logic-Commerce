@@ -355,7 +355,6 @@
   "store.free.products": "Delivery is free when one of these products is in the cart. Ctrl/⌘-click picks several.",
   "store.limits.min": "Orders below this goods total cannot be placed. Empty means no minimum.",
   "store.limits.max": "Orders above this goods total are refused and the shopper is asked to split them. Stops very large fake orders. Empty means no maximum.",
-  "store.address.mode": "Free text keeps checkout short. The district list helps shoppers spell it and picks the zone for them.",
   "store.zone.other": "The delivery zone for districts you have not set below. Usually “Outside Dhaka”.",
   "store.paths.sticky": "Keeps the order buttons at the bottom of the screen on phones while shoppers scroll.",
   "store.ty.message": "A longer note on the thank-you page, e.g. when you will call to confirm.",
@@ -372,5 +371,8 @@
   "trust.certificateCaption": "What the certificate is, shown under it, e.g. “Trade licence 2026”.",
   "reviews.reply": "Shown under the review on the product page. Thank the buyer, or say how you fixed a problem.",
   "shots.file": "A screenshot of a happy chat, up to 4 MB. Crop out phone numbers and names first.",
-  "shots.caption": "Optional short line under the screenshot, e.g. “Delivered in Sylhet”."
+  "shots.caption": "Optional short line under the screenshot, e.g. “Delivered in Sylhet”.",
+  "page.logo": "Upload the logo in your header, the one for dark mode, the footer logo and the small icon in the browser tab.",
+  "store.charge": "What the shopper pays for delivery in this area. 0 makes it free. Orders already placed keep their charge.",
+  "order.zone": "Set from the buyer’s district. Change it if it is wrong: the delivery charge and the total follow."
 }

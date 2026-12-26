@@ -79,10 +79,9 @@ export const businessSchema = z.object({
       maxOrder: z.number().int().positive().nullable().default(null),
     })
     .prefault({}),
-  // C4/C17: how the address is typed, and which delivery zone each district means.
+  // C4/C17: which delivery zone each district means.
   address: z
     .object({
-      mode: z.enum(['text', 'picker']).default('text'),
       districtZones: z
         .record(z.string().max(40), z.string().max(60))
         .default({ Dhaka: 'inside-dhaka' }),

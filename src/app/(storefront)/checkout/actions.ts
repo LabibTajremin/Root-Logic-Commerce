@@ -8,7 +8,7 @@ import { placeFromGeo } from '@/modules/orders'
 import { PLACED_COOKIE, previewValue } from '@/server/preview'
 import { runtime } from '@/server/runtime'
 import { actionError } from '../action-error'
-import { shopRulesOf } from '@/server/shop-rules'
+import { shopRulesOf, zoneFor } from '@/server/shop-rules'
 import { currentIp } from '@/server/request'
 import { origin } from '../origin'
 import { shopper } from '../shopper'
@@ -93,7 +93,8 @@ export const placeOrder = async (form: FormData): Promise<PlaceResult> => {
         area: f('area'),
         address: f('address'),
         note: optional(f('note')),
-        zoneId: f('zoneId'),
+        // The district decides, never what the browser says the zone is.
+        zoneId: zoneFor(business, f('district')),
         couponCode: f('couponCode'),
         items,
       },
@@ -155,7 +156,7 @@ export const quoteOrder = async (form: FormData): Promise<Quote> => {
         district: 'Dhaka',
         area: 'Dhaka',
         address: 'Quote only',
-        zoneId: f('zoneId'),
+        zoneId: zoneFor(business, f('district')),
         couponCode: f('couponCode'),
         items: JSON.parse(f('items')),
       },
@@ -169,7 +170,7 @@ export const quoteOrder = async (form: FormData): Promise<Quote> => {
 
 /** C1: what the shopper has typed so far (only once the phone is valid; skipped quietly otherwise). */
 export const saveDraft = async (form: FormData): Promise<void> => {
-  const [{ drafts, store }, ip] = await Promise.all([shopper(), currentIp()])
+  const [{ drafts, store, business }, ip] = await Promise.all([shopper(), currentIp()])
   const f = (k: string) => field(form, k)
   await drafts.save(store.id, ip, {
     phone: f('phone'),
@@ -179,7 +180,7 @@ export const saveDraft = async (form: FormData): Promise<void> => {
     area: f('area'),
     address: f('address'),
     note: f('note'),
-    zoneId: f('zoneId'),
+    zoneId: zoneFor(business, f('district')),
     items: JSON.parse(f('items')),
   })
 }

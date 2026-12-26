@@ -6,6 +6,10 @@ import { formatMoney, type MoneyFormat } from '@/modules/shared'
 import { added } from '../../cart-buttons'
 import { BuyButtons, type Paths } from './buy-buttons'
 import { openCart, type Item } from '../../cart-store'
+import { showPhotoOf } from '@/ui/gallery'
+import { ProductImage } from '@/ui/product-image'
+import type { ImageView } from '@/themes/_contract'
+import { firstPick } from './photo-order'
 
 export type PickerVariant = {
   options: VariantOptions
@@ -35,6 +39,7 @@ export const VariantPicker = ({
   labels,
   moneyFormat,
   paths,
+  photos,
 }: {
   options: ProductOptions
   variants: PickerVariant[]
@@ -42,8 +47,10 @@ export const VariantPicker = ({
   moneyFormat: MoneyFormat
   /** B2 */
   paths: Paths
+  /** Option value (a colour) → its photo. */
+  photos: Record<string, ImageView>
 }) => {
-  const first = variants.find((v) => v.stock > 0) ?? variants[0]!
+  const first = firstPick(variants)!
   const [sel, setSel] = useState(first.options)
   const fits = (v: PickerVariant, name: string, value: string) =>
     options.every((o) => v.options[o.name] === (o.name === name ? value : sel[o.name]))
@@ -85,9 +92,17 @@ export const VariantPicker = ({
                   value={value}
                   checked={sel[o.name] === value}
                   disabled={!variants.some((v) => v.stock > 0 && fits(v, o.name, value))}
-                  onChange={() => setSel({ ...sel, [o.name]: value })}
+                  onChange={() => {
+                    setSel({ ...sel, [o.name]: value })
+                    showPhotoOf(value)
+                  }}
                   className="sr-only"
                 />
+                {photos[value] && (
+                  <span className="relative -ml-1.5 mr-2 size-9 overflow-hidden rounded-control">
+                    <ProductImage image={photos[value]} sizes="160px" />
+                  </span>
+                )}
                 {value}
               </label>
             ))}

@@ -212,7 +212,12 @@ export const createCatalogRepo = (db: Db): CatalogRepo => ({
       }
       await tx
         .update(products)
-        .set({ options, stock: rows.reduce((n, r) => n + r.stock, 0), updatedAt: new Date() })
+        .set({
+          options,
+          // Back to a plain product: it keeps the stock its variants had together.
+          ...(rows.length > 0 && { stock: rows.reduce((n, r) => n + r.stock, 0) }),
+          updatedAt: new Date(),
+        })
         .where(and(eq(products.storeId, storeId), eq(products.id, productId)))
     }),
   setProductOrder: (storeId, orders) => reorder(db, products, storeId, orders),

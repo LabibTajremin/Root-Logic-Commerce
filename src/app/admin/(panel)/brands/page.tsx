@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { helpText } from '@/help'
 import { ActionForm } from '@/ui/action-form'
+import { photoTypes } from '@/ui/photo-types'
 import { Badge, Button, Card, Field } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { addBrand, updateBrand } from './actions'
@@ -29,6 +30,18 @@ export default async function BrandsPage({
       help={helpText(locale, 'brand.name')}
       helpLabel={t('common.help')}
     />
+  )
+  const logo = (
+    <label className="flex flex-col gap-1.5 text-sm font-semibold" htmlFor="logo">
+      {t('brands.logo')}
+      <input
+        id="logo"
+        name="logo"
+        type="file"
+        accept={photoTypes}
+        className="text-sm font-normal"
+      />
+    </label>
   )
   return (
     <>
@@ -67,16 +80,7 @@ export default async function BrandsPage({
               <h2 className="font-semibold">{t('brands.edit')}</h2>
               <input type="hidden" name="id" value={editing.id} />
               {name(editing.name)}
-              <label className="flex flex-col gap-1.5 text-sm font-semibold" htmlFor="logo">
-                {t('brands.logo')}
-                <input
-                  id="logo"
-                  name="logo"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="text-sm font-normal"
-                />
-              </label>
+              {logo}
               <div className="flex gap-2">
                 <Button type="submit" icon="check" className="flex-1">
                   {t('common.save')}
@@ -92,6 +96,7 @@ export default async function BrandsPage({
             <ActionForm action={addBrand} className="flex flex-col gap-4">
               <h2 className="font-semibold">{t('brands.add')}</h2>
               {name()}
+              {logo}
               <Button type="submit" icon="plus">
                 {t('brands.add')}
               </Button>

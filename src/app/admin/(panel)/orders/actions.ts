@@ -1,5 +1,6 @@
 'use server'
 
+import { currentSettings } from '@/server/request'
 import { revalidatePath } from 'next/cache'
 import { orderStatuses, type OrderStatus } from '@/modules/orders'
 import { DomainError } from '@/modules/shared'
@@ -93,14 +94,20 @@ export async function bulkOrders(_: ActionState, form: FormData) {
 
 // Every key read is an input of the address form.
 export async function editShipping(_: ActionState, form: FormData) {
-  return act('orders.manage', ({ orders, store }) => {
+  return act('orders.manage', async ({ orders, store }) => {
     const f = (k: string) => String(form.get(k))
-    return orders.editShipping(store.id, f('id'), {
+    const { business } = await currentSettings()
+    const ship = {
       name: f('name'),
       altPhone: f('altPhone'),
       address: f('address'),
       area: f('area'),
       district: f('district'),
+      zoneId: f('zoneId'),
+    }
+    await orders.editShipping(store.id, f('id'), ship, {
+      zones: business.deliveryZones,
+      freeShipping: business.freeShipping,
     })
   })
 }

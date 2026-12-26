@@ -36,7 +36,7 @@ export const createScriptedChat = (): ChatModelPort => ({
       say(o.status ? `Your order is ${o.status}.` : 'I could not find that order.')
       return done
     }
-    // "order name=…; phone=…; address=…; area=…; district=…; zone=…" (I2)
+    // "order name=…; phone=…; address=…; area=…; district=…" (I2)
     if (text.startsWith('order ')) {
       const f = Object.fromEntries(
         turns
@@ -45,7 +45,7 @@ export const createScriptedChat = (): ChatModelPort => ({
           .split(';')
           .map((kv) => kv.split('=').map((x) => x.trim())),
       ) as Record<string, string>
-      const r = (await call(tools, 'prepare_order', { ...f, zone_id: f.zone })) as {
+      const r = (await call(tools, 'prepare_order', f)) as {
         total?: string
         error?: string
       }

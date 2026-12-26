@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { Fragment, useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import {
   contrastWarnings,
@@ -225,7 +226,7 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
             set('brand', { siteFont: v as Design['brand']['siteFont'] }),
           )}
         </div>
-        <fieldset className="flex flex-col gap-1">
+        <fieldset id="design-colours" className="flex scroll-mt-20 flex-col gap-1">
           <legend className="mb-1 text-sm font-semibold">{L.colors}</legend>
           {color('accent', L.accent!)}
           {color('button', L.button!)}
@@ -249,7 +250,7 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
           set('mode', { visitorToggle: b }),
         )}
         {/* Swatches, not a list: each pattern is shown as it will look, with its name. */}
-        <fieldset className="flex flex-col gap-1.5">
+        <fieldset id="design-pattern" className="flex scroll-mt-20 flex-col gap-1.5">
           <legend className="mb-1 text-sm font-semibold">{L.pattern}</legend>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
             {['none', ...patternIds].map((id) => {
@@ -332,7 +333,7 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
             set('grid', { shape: v as 'theme' }),
           )}
         </div>
-        <fieldset className="flex flex-col">
+        <fieldset id="design-product-cards" className="flex scroll-mt-20 flex-col">
           <legend className="mb-1 text-sm font-semibold">{L.productCard}</legend>
           {(['badges', 'oldPrice', 'button'] as const).map((k) => (
             <Fragment key={k}>
@@ -342,7 +343,7 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
             </Fragment>
           ))}
         </fieldset>
-        <fieldset className="flex flex-col gap-2">
+        <fieldset id="design-photos" className="flex scroll-mt-20 flex-col gap-2">
           <legend className="mb-1 text-sm font-semibold">{L.gallery}</legend>
           {select('galleryFit', L.galleryFit!, d.gallery.fit, ['cover', 'contain'], (v) =>
             set('gallery', { fit: v as 'cover' }),
@@ -351,7 +352,7 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
             set('gallery', { thumbs: v as 'below' }),
           )}
         </fieldset>
-        <fieldset className="flex flex-col">
+        <fieldset id="design-help-button" className="flex scroll-mt-20 flex-col">
           <legend className="mb-1 text-sm font-semibold">{L.floating}</legend>
           {select('floatSide', L.floatSide!, d.floating.side, ['right', 'left'], (v) =>
             set('floating', { side: v as 'right' }),
@@ -364,7 +365,7 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
             </Fragment>
           ))}
         </fieldset>
-        <fieldset className="flex flex-col">
+        <fieldset id="design-phone-menu" className="flex scroll-mt-20 flex-col">
           <legend className="mb-1 text-sm font-semibold">{L.mobileNav}</legend>
           {(['search', 'track', 'cart'] as const).map((k) => (
             <Fragment key={k}>
@@ -374,13 +375,13 @@ export const DesignEditor = ({ initial, version: v0, themes, labels: L, hints: H
             </Fragment>
           ))}
         </fieldset>
-        {/* The footer logo is uploaded with the other logos, at the top of this page. */}
-        <a
-          href="#brand-footerLogo"
+        {/* The footer logo is uploaded with the other logos, on their own page. */}
+        <Link
+          href="/admin/logo#brand-footerLogo"
           className="min-h-11 content-center text-sm font-semibold underline"
         >
           {L.footerLogo}
-        </a>
+        </Link>
         {select('footerStyle', L.footerStyle!, d.footer.style, footerStyles, (v) =>
           set('footer', { style: v as 'classic' }),
         )}

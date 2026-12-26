@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { signedIn } from './admin'
-import { createProduct, fillCheckout, slug } from './shop'
+import { createProduct, fillCheckout, openMore, slug } from './shop'
 
 const uid = () => `${test.info().project.name}-${Date.now().toString(36)}`
 const saved = (page: Page) =>
@@ -82,6 +82,7 @@ test('products: validation, create, edit, reorder and stock adjustments', async 
   await page.getByRole('link', { name: 'Add product' }).click()
   await expect(page).toHaveTitle(/New product/)
   await a11y()
+  await openMore(page)
   await page.getByLabel('Product name').fill(`Mug ${id}`)
   await page.getByLabel('Price (৳)', { exact: true }).fill('850')
   await page.getByLabel('Compare-at price (৳)').fill('800')
@@ -187,6 +188,7 @@ test('owner invites staff; staff cannot reach owner-only settings', async ({
   await expect(staff.getByText('Only the store owner can manage users.')).toBeVisible()
   for (const p of [
     '/admin/design',
+    '/admin/logo',
     '/admin/seo',
     '/admin/messages',
     '/admin/promotions',

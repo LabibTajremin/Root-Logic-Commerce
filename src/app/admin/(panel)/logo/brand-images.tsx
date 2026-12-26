@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { brandImageSlots, type Design } from '@/modules/site-settings'
 import { ActionForm } from '@/ui/action-form'
+import { photoTypes } from '@/ui/photo-types'
 import { Button, Card } from '@/ui/primitives'
 import { addBrandDriveImage, removeBrandImage, uploadBrandImage } from './brand-actions'
 
@@ -48,7 +49,7 @@ export const BrandImages = ({ brand, t }: { brand: Design['brand']; t: (k: strin
                   name="file"
                   type="file"
                   required
-                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  accept={photoTypes}
                   className="min-h-11 rounded-control border border-line bg-surface p-2 text-sm"
                 />
               </label>

@@ -19,7 +19,12 @@ export const createS3Storage = (c: S3Config, fetcher: typeof fetch = fetch): Sto
   })
   const url = (key: string) =>
     `${c.endpoint.replace(/\/$/, '')}/${c.bucket}/${key.split('/').map(encodeURIComponent).join('/')}`
-  const send = async (key: string, init: RequestInit) => fetcher(await aws.sign(url(key), init))
+  // The body goes beside the URL, not inside the signed Request: Next's fetch turns a Request's
+  // body into a stream without a Content-Length, and S3 stores refuse larger uploads sent that way.
+  const send = async (key: string, { method, body }: { method: string; body?: BodyInit }) => {
+    const { headers } = await aws.sign(url(key), { method, body })
+    return fetcher(url(key), { method, headers, body })
+  }
   return {
     async put(key, data) {
       const res = await send(key, { method: 'PUT', body: Buffer.from(data) })

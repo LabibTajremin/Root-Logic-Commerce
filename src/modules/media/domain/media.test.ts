@@ -14,6 +14,15 @@ describe('media rules', () => {
     expect(sniffImage(new TextEncoder().encode('<svg onload=alert(1)>'))).toBeNull()
   })
 
+  it('takes AVIF; an iPhone HEIC photo gets advice of its own', () => {
+    const ftyp = (brand: string) =>
+      new Uint8Array([0, 0, 0, 24, ...new TextEncoder().encode(`ftyp${brand}`), 0, 0])
+    expect(sniffImage(ftyp('avif'))).toBe('image/avif')
+    expect(() => assertUpload('product', ftyp('avif'), 0, 100)).not.toThrow()
+    expect(sniffImage(ftyp('heic'))).toBeNull()
+    expect(() => assertUpload('product', ftyp('heic'), 0, 100)).toThrow('media.heic')
+  })
+
   it('enforces per-purpose size limits and the store quota', () => {
     const png = bytes(0x89, 0x50, 0x4e, 0x47)
     expect(() => assertUpload('product', png, 0, 100)).not.toThrow()

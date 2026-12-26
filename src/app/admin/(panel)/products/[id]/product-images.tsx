@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import { ActionForm } from '@/ui/action-form'
+import { photoTypes } from '@/ui/photo-types'
 import { Button, Card, Field } from '@/ui/primitives'
 import { adminContext } from '../../context'
 import { addDriveImage, removeImage, uploadImage } from '../media-actions'
@@ -23,7 +24,7 @@ export const ProductImages = async ({ productId }: { productId: string }) => {
         <p className="text-sm text-muted">{t('media.none')}</p>
       ) : (
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5" data-testid="product-images">
-          {rows.map(({ media: m }) => (
+          {rows.map(({ media: m, optionValue }) => (
             <li key={m.id} className="flex flex-col gap-2">
               <span className="relative aspect-square overflow-hidden rounded-control bg-soft">
                 <Image
@@ -35,6 +36,7 @@ export const ProductImages = async ({ productId }: { productId: string }) => {
                   style={{ backgroundColor: m.dominantColor }}
                 />
               </span>
+              {optionValue && <span className="text-xs text-muted">{optionValue}</span>}
               <ActionForm action={removeImage}>
                 <input type="hidden" name="productId" value={productId} />
                 <input type="hidden" name="mediaId" value={m.id} />
@@ -55,7 +57,8 @@ export const ProductImages = async ({ productId }: { productId: string }) => {
             name="file"
             type="file"
             required
-            accept="image/jpeg,image/png,image/webp,image/gif"
+            multiple
+            accept={photoTypes}
             className="min-h-11 rounded-control border border-line bg-surface p-2 text-sm font-normal"
           />
         </label>

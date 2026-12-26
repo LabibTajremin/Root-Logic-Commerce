@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { reviewStatuses, type ReviewStatus } from '@/modules/reviews'
 import { ActionForm } from '@/ui/action-form'
+import { photoTypes } from '@/ui/photo-types'
 import { Badge, Button, Card } from '@/ui/primitives'
 import { adminContext } from '../context'
 import { FieldHint, HintedField } from '../field-hint'
@@ -109,7 +110,7 @@ export default async function ReviewsPage({
               name="file"
               type="file"
               required
-              accept="image/png,image/jpeg,image/webp"
+              accept={photoTypes}
               className="text-sm font-normal"
             />
           </HintedField>

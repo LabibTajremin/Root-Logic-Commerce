@@ -61,7 +61,7 @@ export const storefront = cache(async () => {
       products.map((p) => p.id),
     )
     const by = new Map<string, ImageView[]>(products.map((p) => [p.id, []]))
-    for (const r of rows) by.get(r.productId)!.push(image(r.media))
+    for (const r of rows) by.get(r.productId)!.push({ ...image(r.media), option: r.optionValue })
     return by
   }
   const view = (
