@@ -1568,6 +1568,12 @@ test('phones: no sideways scroll, a header menu and search (BUG-04, 08, 09, 11)'
   await page.getByRole('button', { name: 'Add to cart' }).first().click()
   await page.goto('/checkout')
   await fits()
+  // The form fields must not push the page wider, on a small phone or in a wide font.
+  await page.setViewportSize({ width: 360, height: 640 })
+  await fits()
+  await page.addStyleTag({ content: 'input { font-size: 28px }' })
+  await fits()
+  await page.setViewportSize({ width: 390, height: 844 })
 
   await page.goto('/')
   await page.getByRole('banner').getByRole('link', { name: 'Search products' }).click()
