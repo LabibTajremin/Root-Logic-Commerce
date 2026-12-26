@@ -7,6 +7,7 @@
 // compiled bundles (Vitest, server chunks, browser chunks) misaligns and is not reliable.
 import { CoverageReport } from 'monocart-coverage-reports'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { SourceMap } from 'node:module'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -89,21 +90,73 @@ for (const [name, res] of [
 // copies only. One copy that is 100% by itself settles it, as every line did run in it.
 const built = '.next-cov/server'
 const bundles = (existsSync(built) ? walk(built) : []).filter((m) => m.endsWith('.js.map'))
-const fullCopy = async (p) => {
-  for (const map of bundles.filter((m) => readFileSync(m, 'utf8').includes(`rlc/${p}"`))) {
-    const { files } = await layer(
-      'server-copy',
-      (r) => r.addFromDir('.coverage/server-v8'),
-      (x) => tagged(x) === p,
-      {
-        entryFilter: (e) =>
-          e.url.startsWith('file:') && fileURLToPath(e.url).endsWith(map.slice(0, -4)),
-        sourcePath: unify,
-        logging: 'error',
-      },
+
+// A page bundle can also hold two copies: one for server components, one for client components
+// rendered on the server. The report keeps the counts of the first only, so which page loaded
+// first decided the result. Each copy is therefore measured with the other ones blanked out.
+const copiesOf = (p, js, map) => {
+  const sourceMap = new SourceMap(JSON.parse(map))
+  const isOurs = (body, line) =>
+    body.split('\n').some((text, i) => {
+      const at = sourceMap.findEntry(line + i, text.search(/\S|$/))
+      // An unmapped line gets the entry of an earlier one, which may be another module's.
+      return at.generatedLine === line + i && at.originalSource.endsWith(`rlc/${p}`)
+    })
+  const bodies = [...js.matchAll(/^(\/\*{3}\/ \(.*=> \{\n)([^]*?)^\/\*{3}\/ \}\)/gm)]
+    .map((m) => ({
+      from: m.index,
+      start: m.index + m[1].length,
+      body: m[2],
+      to: m.index + m[0].length,
+    }))
+    .filter(({ start, body }) => isOurs(body, js.slice(0, start).split('\n').length - 1))
+    .map((m) => ({ ...m, end: m.start + m.body.length }))
+  if (bodies.length < 2) return [{ source: js, blank: [] }]
+  return bodies.map((own) => {
+    const blank = bodies.filter((b) => b !== own)
+    const source = blank.reduce(
+      (s, b) =>
+        s.slice(0, b.start) + s.slice(b.start, b.end).replace(/[^\n]/g, ' ') + s.slice(b.end),
+      js,
     )
-    const f = files?.find((x) => tagged(x.sourcePath) === p)
-    if (f && f.summary.lines.total > 0 && full(f)) return f
+    return { source, blank }
+  })
+}
+const dumps = '.coverage/server-v8'
+const fullCopy = async (p) => {
+  const runs = (existsSync(dumps) ? readdirSync(dumps) : []).map(
+    (n) => JSON.parse(readFileSync(join(dumps, n), 'utf8')).result,
+  )
+  for (const map of bundles) {
+    const text = readFileSync(map, 'utf8')
+    if (!text.includes(`rlc/${p}"`)) continue
+    const file = map.slice(0, -4)
+    const entries = runs.flatMap((r) =>
+      r.filter((e) => e.url.startsWith('file:') && fileURLToPath(e.url).endsWith(file)),
+    )
+    if (!entries.length) continue
+    for (const { source, blank } of copiesOf(p, readFileSync(file, 'utf8'), text)) {
+      const inBlank = ({ ranges: [r] }) =>
+        blank.some((b) => r.startOffset >= b.from && r.endOffset <= b.to)
+      const { files } = await layer(
+        'server-copy',
+        async (r) => {
+          for (const e of entries)
+            await r.add([
+              {
+                url: e.url,
+                source,
+                sourceMap: JSON.parse(text),
+                functions: structuredClone(e.functions.filter((f) => !inBlank(f))),
+              },
+            ])
+        },
+        (x) => tagged(x) === p,
+        { sourcePath: unify, logging: 'error' },
+      )
+      const f = files?.find((x) => tagged(x.sourcePath) === p)
+      if (f && f.summary.lines.total > 0 && full(f)) return f
+    }
   }
 }
 
