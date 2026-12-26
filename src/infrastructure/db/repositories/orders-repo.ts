@@ -47,6 +47,7 @@ const summary = {
 }
 const detail = {
   ...summary,
+  trackCode: orders.trackCode,
   subtotal: orders.subtotal,
   deliveryCharge: orders.deliveryCharge,
   discount: orders.discount,
@@ -305,6 +306,10 @@ export const createOrdersRepo = (db: Db): OrdersRepo => {
       load(
         and(eq(orders.storeId, storeId), eq(orders.orderNo, orderNo), eq(orders.shipPhone, phone))!,
       ),
+    findByOrderId: (storeId, orderNo, code) =>
+      load(
+        and(eq(orders.storeId, storeId), eq(orders.orderNo, orderNo), eq(orders.trackCode, code))!,
+      ),
 
     async latestForPhone(storeId, phone) {
       const [row] = await db
@@ -325,7 +330,14 @@ export const createOrdersRepo = (db: Db): OrdersRepo => {
       if (f.to) where.push(lte(orders.createdAt, f.to))
       if (f.search) {
         const q = f.search.replace(/^#/, '').trim()
-        where.push(or(ilike(orders.shipPhone, `%${q}%`), sql`${orders.orderNo}::text = ${q}`)!)
+        const no = sql`${orders.orderNo}::text`
+        where.push(
+          or(
+            ilike(orders.shipPhone, `%${q}%`),
+            sql`${no} = ${q}`,
+            sql`${no} || '-' || ${orders.trackCode} = upper(${q})`,
+          )!,
+        )
       }
       const cond = and(...where)
       const rows = await db

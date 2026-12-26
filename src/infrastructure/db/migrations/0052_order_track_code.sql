@@ -1,0 +1,1 @@
+ALTER TABLE "orders" ADD COLUMN "track_code" text DEFAULT upper(left(gen_random_uuid()::text, 8)) NOT NULL;

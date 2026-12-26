@@ -25,6 +25,7 @@ import {
   type OrderStatus,
 } from '../domain/status'
 import type { OrderFilter, OrdersRepo } from './ports'
+import { parseOrderId } from '../domain/order-id'
 import { posSaleInput, type PosSaleInput } from '../domain/pos'
 
 type EventPayload = { storeId: string; orderId: string; orderNo: number }
@@ -429,6 +430,11 @@ export const createOrders = ({ repo, bus, coupons, fraud }: Deps) => {
       return p && Number.isSafeInteger(orderNo)
         ? repo.findForTracking(storeId, orderNo, p)
         : Promise.resolve(null)
+    },
+    /** The order ID on the invoice is enough by itself; a bare number never is. */
+    async findByOrderId(storeId: string, typed: string) {
+      const id = parseOrderId(typed)
+      return id?.code ? repo.findByOrderId(storeId, id.orderNo, id.code) : null
     },
   }
 }

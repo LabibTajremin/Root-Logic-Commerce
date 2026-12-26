@@ -409,6 +409,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <div className="flex flex-col gap-5">
           <Card className="flex flex-col gap-2">
             <h2 className="font-semibold">{t('order.customer')}</h2>
+            <p className="text-sm text-muted" data-testid="order-id">
+              {t('order.id')}: {orderIdOf(o)}
+            </p>
             <p className="font-semibold">{o.shipName}</p>
             <p className="text-sm">{o.shipPhone}</p>
             {scores && (

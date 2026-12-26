@@ -108,11 +108,36 @@ test('shopper browses, carts, checks out and tracks; owner confirms then cancels
   await a11y()
   await expect(page.getByRole('button', { name: 'Cart', exact: true })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Track my order' }).first().click()
-  await expect(page.getByLabel('Order number')).toHaveValue(no)
+  // The order ID is on the invoice; searching the shop for it finds the order, no phone needed.
+  const orderId = (await page.getByTestId('order-id').textContent())!.replace('Order ID: ', '')
+  expect(orderId).toMatch(new RegExp(`^${no}-[0-9A-F]{8}$`))
+  await expect(page.getByTestId('placed-order')).toContainText(`Order ID: ${orderId}`)
+  const mine = page.getByRole('region', { name: `#${no}` })
+  await page.goto('/search')
+  await page.getByRole('search').getByRole('searchbox').last().fill(orderId.toLowerCase())
+  await page.getByRole('search').getByRole('button', { name: 'Search' }).last().click()
+  await page.waitForURL(/\/track\?no=/)
+  await expect(mine).toContainText(`${tea} × 2`)
+  await expect(mine).toContainText(orderId)
+  await a11y()
+  // A wrong code, or the short number without the phone, shows nothing.
+  const box = page.getByLabel('Order ID or number')
+  for (const typed of [`${no}-00000000`, no, 'attar']) {
+    await box.fill(typed)
+    await page.getByRole('button', { name: 'Track order' }).click()
+    await alert(page, 'No order found.')
+    await expect(mine).toHaveCount(0)
+    await page.goto('/track')
+  }
+  await page.goto(`/order/${no}`)
+  await page.locator('main').getByRole('link', { name: 'Track my order' }).click()
+  await expect(box).toHaveValue(orderId)
+  await expect(mine).toBeVisible()
+  await box.fill(no)
   await page.getByLabel('Phone number').fill('01812345678')
   await page.getByRole('button', { name: 'Track order' }).click()
-  await alert(page, 'No order found with that number and phone.')
+  await alert(page, 'No order found. Check the order ID, or the order number and phone.')
+  await box.fill(no)
   await page.getByLabel('Phone number').fill('+880 1712-345678')
   await page.getByRole('button', { name: 'Track order' }).click()
   await expect(page.getByTestId('track-status')).toHaveText('Pending')
@@ -121,7 +146,7 @@ test('shopper browses, carts, checks out and tracks; owner confirms then cancels
   await page.goto(
     (await page.getByRole('link', { name: 'বাং', exact: true }).getAttribute('href'))!,
   )
-  await page.getByLabel('অর্ডার নম্বর').fill(no)
+  await page.getByLabel('অর্ডার আইডি বা নম্বর').fill(no)
   await page.getByLabel('ফোন নম্বর').fill('01712345678')
   await page.getByRole('button', { name: 'ট্র্যাক করুন' }).click()
   await expect(page.getByTestId('track-status')).toHaveText('অপেক্ষমাণ')
@@ -278,7 +303,7 @@ test('cart and checkout edge cases', async ({ page, a11y }) => {
   await page.goto('/search')
   await expect(page.getByRole('navigation', { name: 'All products' })).toBeVisible()
   await page.goto('/track')
-  await expect(page.getByLabel('Order number')).toHaveValue('')
+  await expect(page.getByLabel('Order ID or number')).toHaveValue('')
 })
 
 test('product content tabs: owner fills them, the page shows them, FAQ feeds JSON-LD', async ({
@@ -1102,7 +1127,7 @@ test('uploads that fail say so, keep the form usable, and several photos go up a
 
 test('order tracking is rate limited per connection', async ({ page }) => {
   await page.goto('/track')
-  await page.getByLabel('Order number').fill('999999')
+  await page.getByLabel('Order ID or number').fill('999999')
   await page.getByLabel('Phone number').fill('01712345678')
   const submit = page.getByRole('button', { name: 'Track order' })
   await submit.click()
@@ -1111,8 +1136,8 @@ test('order tracking is rate limited per connection', async ({ page }) => {
   // 20 tries per 10 minutes: keep submitting (each waits for its answer) until refused.
   for (let i = 0; i < 25 && !(await limited.isVisible()); i++) {
     // The form clears after each answer (React form actions reset it): wait, then refill.
-    await expect(page.getByLabel('Order number')).toHaveValue('')
-    await page.getByLabel('Order number').fill('999999')
+    await expect(page.getByLabel('Order ID or number')).toHaveValue('')
+    await page.getByLabel('Order ID or number').fill('999999')
     await page.getByLabel('Phone number').fill('01712345678')
     const answered = page.waitForResponse((r) => r.request().method() === 'POST')
     await submit.click()
@@ -1425,6 +1450,7 @@ test('invoices and packing slips: bulk print, designs, 80 mm, Bangla, barcode (C
   await page.getByRole('button', { name: 'Print selected' }).click()
   await page.waitForURL(/\/admin\/orders\/print\?/)
   await expect(page.getByTestId('invoice')).toHaveCount(2)
+  await expect(page.getByTestId('invoice').first()).toContainText(/Order ID: \d+-[0-9A-F]{8}/)
   for (const no of nos) await expect(page.getByText(`Invoice #${no}`)).toBeVisible()
   await a11y()
   // Both invoices download as one PDF, one A4 page each.

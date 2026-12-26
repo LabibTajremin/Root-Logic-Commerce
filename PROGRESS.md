@@ -14,6 +14,8 @@ Now: all phases done (0–19). Open gaps are listed in the Phase 19 entries belo
 - Colours: `product_media.option_value` (migration 0051) ties a photo to a colour; picking the colour shows it. Product form: main details and photos first, the rest folded.
 - Delivery charge per area is editable in Shop info (it could only be changed in the database before).
 - Delivery zone is automatic: shoppers pick one of the 64 districts from a searchable list (`district-picker.tsx`), the server derives the zone (`zoneFor`), nobody chooses inside/outside Dhaka. The free-text/list setting is gone. Staff can fix a wrong zone on the order; charge and total follow.
+- On an order and on "New order", typing a district moves the delivery zone with it (`orders/district-input.tsx`); staff can still pick another zone.
+- Order ID = order number + random code (`orders.track_code`, migration 0052, `order-id.ts`): on the invoice, enough by itself on Track and in the shop search. A bare number still needs the phone (numbers run in sequence).
 
 ## Industry themes (2026-12-16)
 - 12 themes from Figma AI designs: thread volt pocket stride bloom tiny hearth folio pulse lumen tanti care.

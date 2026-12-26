@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cookies, headers } from 'next/headers'
 import { notFound } from 'next/navigation'
+import { orderIdOf } from '@/modules/orders'
 import { textOr } from '@/modules/site-settings'
 import { PLACED_COOKIE, readPreview } from '@/server/preview'
 import { runtime } from '@/server/runtime'
@@ -87,6 +88,14 @@ export default async function OrderPlaced({
         <span data-testid="order-no" className="font-heading text-3xl">
           #{no}
         </span>
+        {order && (
+          <>
+            <span data-testid="order-id" className="font-semibold tabular-nums">
+              {t('order.id')}: {orderIdOf(order)}
+            </span>
+            <span className="text-xs text-muted">{t('order.idHint')}</span>
+          </>
+        )}
       </p>
       {paid === '1' && (
         <p role="status" className="rlc-note" data-tone="success">
@@ -132,7 +141,7 @@ export default async function OrderPlaced({
       )}
       <div className="flex flex-wrap justify-center gap-2 print:hidden">
         <Link
-          href={`/track?no=${no}`}
+          href={`/track?no=${order ? orderIdOf(order) : no}`}
           className="inline-flex min-h-11 items-center rounded-control bg-button px-6 font-semibold text-button-text"
         >
           {t('success.track')}

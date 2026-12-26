@@ -1,5 +1,7 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { didYouMean, searchProducts } from '@/modules/catalog'
+import { parseOrderId } from '@/modules/orders'
 import { ProductGrid } from '../product-grid'
 import { ProductListing } from '../product-listing'
 import { storefront } from '../storefront'
@@ -10,6 +12,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function SearchPage({ searchParams }: Props) {
   const params = await searchParams
   const q = String(params.q ?? '').trim()
+  // An order ID from an invoice opens that order.
+  if (parseOrderId(q)?.code) redirect(`/track?no=${encodeURIComponent(q)}`)
   const { store, catalog, theme, categories, allCategories, t } = await storefront()
   const { CategoryNav } = theme.slots
   const [active, brands] = await Promise.all([

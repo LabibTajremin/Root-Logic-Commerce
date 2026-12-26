@@ -3,10 +3,11 @@
 import { formatDate } from '@/modules/shared'
 import { currentIp } from '@/server/request'
 import { shopper } from '../shopper'
-import { lineName } from '@/modules/orders'
+import { lineName, orderIdOf, parseOrderId } from '@/modules/orders'
 
 export type Tracked = {
   orderNo: number
+  id: string
   status: string
   placed: string
   items: { name: string; qty: number; total: string }[]
@@ -25,11 +26,19 @@ export const trackOrder = async (_: TrackState, form: FormData): Promise<TrackSt
   } catch {
     return { limited: true }
   }
-  const o = await orders.trackOrder(store.id, Number(form.get('no')), String(form.get('phone')))
+  const typed = String(form.get('no'))
+  const o =
+    (await orders.findByOrderId(store.id, typed)) ??
+    (await orders.trackOrder(
+      store.id,
+      parseOrderId(typed)?.orderNo ?? NaN,
+      String(form.get('phone')),
+    ))
   if (!o) return { notFound: true }
   return {
     order: {
       orderNo: o.orderNo,
+      id: orderIdOf(o),
       status: t(`status.${o.status}`),
       placed: formatDate(o.createdAt, {
         format: business.dateFormat,

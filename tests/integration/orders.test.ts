@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { createCatalog } from '@/modules/catalog'
 import { createCatalogRepo } from '@/infrastructure/db/repositories/catalog-repo'
-import { createOrders, shopRules, type OrderEvents, type Orders } from '@/modules/orders'
+import { createOrders, orderIdOf, shopRules, type OrderEvents, type Orders } from '@/modules/orders'
 import { createStock, type Stock } from '@/modules/stock'
 import { createEventBus } from '@/modules/shared'
 import { createOrdersRepo } from '@/infrastructure/db/repositories/orders-repo'
@@ -368,6 +368,23 @@ describe('listing and tracking', () => {
     expect(await orders.trackOrder(store, orderNo, '01812345678')).toBeNull()
     expect(await orders.trackOrder(store, orderNo, 'nope')).toBeNull()
     expect(await orders.trackOrder(store, Number.NaN, '+8801712345678')).toBeNull()
+  })
+
+  it('finds an order by the ID on its invoice, and by nothing less', async () => {
+    const p = await product(store)
+    const a = await orders.placeOrder(store, checkout(p.id), zones)
+    const b = await orders.placeOrder(store, checkout(p.id), zones)
+    const [oa, ob] = [(await orders.getOrder(store, a.id))!, (await orders.getOrder(store, b.id))!]
+    expect(oa.trackCode).toMatch(/^[0-9A-F]{8}$/)
+    expect(ob.trackCode).not.toBe(oa.trackCode)
+    const id = orderIdOf(oa)
+    expect(await orders.findByOrderId(store, id.toLowerCase())).toMatchObject({ id: a.id })
+    expect(await orders.findByOrderId(store, `${a.orderNo}`)).toBeNull()
+    expect(await orders.findByOrderId(store, `${b.orderNo}-${oa.trackCode}`)).toBeNull()
+    expect(await orders.findByOrderId(other, id)).toBeNull()
+    // Staff find it in the order list by the same ID.
+    const { rows } = await orders.listOrders(store, { search: id.toLowerCase() })
+    expect(rows.map((o) => o.id)).toEqual([a.id])
   })
 })
 

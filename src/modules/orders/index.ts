@@ -31,4 +31,5 @@ export {
 export { bdDistricts, zoneOf, type AddressRule } from './domain/districts'
 export { placeFromGeo, type GeoAddress, type GeocoderPort } from './domain/place'
 export { returnReasons, type ReturnInput } from './domain/returns'
+export { orderIdOf, parseOrderId } from './domain/order-id'
 export { posMethods, posSaleInput, type PosMethod, type PosSaleInput } from './domain/pos'
