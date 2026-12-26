@@ -1139,6 +1139,12 @@ test('order ID: on the invoice, and enough by itself to find the order again', a
   await page.locator('main').getByRole('link', { name: 'Track my order' }).click()
   await expect(box).toHaveValue(orderId)
   await expect(mine).toBeVisible()
+  // Staff find it by the same ID; cancelled, so no other test sees a pending order.
+  await page.goto(`/admin/orders?q=${orderId}`)
+  await page.getByRole('link', { name: new RegExp(`#${no}`) }).click()
+  await expect(page.getByTestId('order-id')).toHaveText(`Order ID: ${orderId}`)
+  await page.getByRole('button', { name: 'Cancel order' }).click()
+  await expect(page.getByTestId('order-events')).toContainText('Cancelled')
 })
 
 test('order tracking is rate limited per connection', async ({ page }) => {
